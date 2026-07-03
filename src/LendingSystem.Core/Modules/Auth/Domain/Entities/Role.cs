@@ -9,7 +9,6 @@ namespace LendingSystem.Core.Modules.Auth.Domain.Entities
         public string Name { get; private set; } = null!;
         public string Description { get; private set; } = null!;
         public bool IsActive { get; private set; }
-        public DateTime CreatedAt { get; private set; }
 
         private readonly List<RolePermission> _rolePermissions = new();
         public virtual IReadOnlyCollection<RolePermission> RolePermissions => _rolePermissions.AsReadOnly();
@@ -25,7 +24,6 @@ namespace LendingSystem.Core.Modules.Auth.Domain.Entities
             Name = name;
             Description = description;
             IsActive = true;
-            CreatedAt = DateTime.UtcNow;
         }
     }
 }

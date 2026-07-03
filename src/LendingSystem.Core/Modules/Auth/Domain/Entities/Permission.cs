@@ -8,7 +8,6 @@ namespace LendingSystem.Core.Modules.Auth.Domain.Entities
         public string Code { get; private set; } = null!;
         public string Description { get; private set; } = null!;
         public bool IsActive { get; private set; }
-        public DateTime CreatedAt { get; private set; }
 
         protected Permission() { }
 
@@ -21,7 +20,6 @@ namespace LendingSystem.Core.Modules.Auth.Domain.Entities
             Code = code;
             Description = description;
             IsActive = true;
-            CreatedAt = DateTime.UtcNow;
         }
     }
 }

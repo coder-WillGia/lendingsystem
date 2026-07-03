@@ -18,21 +18,30 @@ namespace LendingSystem.Core.Modules.Payments.Application.ProcessPayment
         private readonly IPaymentRepository _paymentRepository;
         private readonly ICashMovementRepository _cashMovementRepository;
         private readonly IUnitOfWork _unitOfWork;
+        private readonly ITenantProvider _tenantProvider;
 
         public ProcessPaymentCommandHandler(
             ILoanRepository loanRepository,
             IPaymentRepository paymentRepository,
             ICashMovementRepository cashMovementRepository,
-            IUnitOfWork unitOfWork)
+            IUnitOfWork unitOfWork,
+            ITenantProvider tenantProvider)
         {
             _loanRepository = loanRepository;
             _paymentRepository = paymentRepository;
             _cashMovementRepository = cashMovementRepository;
             _unitOfWork = unitOfWork;
+            _tenantProvider = tenantProvider;
         }
 
         public async Task Handle(ProcessPaymentCommand request, CancellationToken cancellationToken)
         {
+            var tenantId = _tenantProvider.GetTenantId();
+            if (tenantId == null || tenantId == Guid.Empty)
+            {
+                throw new InvalidOperationException("Active tenant context is required.");
+            }
+
             var loan = await _loanRepository.GetByIdAsync(request.LoanId, cancellationToken);
             if (loan == null)
             {
@@ -48,6 +57,7 @@ namespace LendingSystem.Core.Modules.Payments.Application.ProcessPayment
 
             var location = new Location(request.Latitude, request.Longitude);
             var payment = new Payment(
+                tenantId.Value,
                 request.LoanId,
                 request.CollectorId,
                 request.Amount,
@@ -57,6 +67,7 @@ namespace LendingSystem.Core.Modules.Payments.Application.ProcessPayment
             );
 
             var cashMovement = new CashMovement(
+                tenantId.Value,
                 request.CollectorId,
                 CashMovementType.Inflow,
                 request.Amount,

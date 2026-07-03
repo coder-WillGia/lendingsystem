@@ -4,21 +4,27 @@ using LendingSystem.Core.Modules.Shared.Domain.Entities;
 
 namespace LendingSystem.Core.Modules.Auth.Domain.Entities
 {
-    public class User : BaseEntity
+    public class User : BaseEntity, ISoftDelete
     {
+        public Guid TenantId { get; private set; }
         public string FullName { get; private set; } = null!;
         public string Email { get; private set; } = null!;
         public string PasswordHash { get; private set; } = null!;
         public bool IsActive { get; private set; }
-        public DateTime CreatedAt { get; private set; }
+
+        // ISoftDelete properties
+        public bool IsDeleted { get; private set; }
+        public DateTime? DeletedAt { get; private set; }
 
         private readonly List<UserRole> _userRoles = new();
         public virtual IReadOnlyCollection<UserRole> UserRoles => _userRoles.AsReadOnly();
 
         protected User() { }
 
-        public User(Guid id, string fullName, string email, string passwordHash)
+        public User(Guid id, Guid tenantId, string fullName, string email, string passwordHash)
         {
+            if (tenantId == Guid.Empty)
+                throw new ArgumentException("Tenant ID cannot be empty.", nameof(tenantId));
             if (string.IsNullOrWhiteSpace(fullName))
                 throw new ArgumentException("Full name cannot be empty.", nameof(fullName));
             if (string.IsNullOrWhiteSpace(email))
@@ -27,11 +33,26 @@ namespace LendingSystem.Core.Modules.Auth.Domain.Entities
                 throw new ArgumentException("Password hash cannot be empty.", nameof(passwordHash));
 
             Id = id;
+            TenantId = tenantId;
             FullName = fullName;
             Email = email;
             PasswordHash = passwordHash;
             IsActive = true;
-            CreatedAt = DateTime.UtcNow;
+        }
+
+        public void Deactivate() => IsActive = false;
+        public void Activate() => IsActive = true;
+
+        public void Delete()
+        {
+            IsDeleted = true;
+            DeletedAt = DateTime.UtcNow;
+        }
+
+        public void UndoDelete()
+        {
+            IsDeleted = false;
+            DeletedAt = null;
         }
     }
 }

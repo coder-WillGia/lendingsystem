@@ -14,19 +14,28 @@ namespace LendingSystem.Core.Modules.Loans.Application.CreateLoan
         private readonly ICustomerRepository _customerRepository;
         private readonly ILoanRepository _loanRepository;
         private readonly IUnitOfWork _unitOfWork;
+        private readonly ITenantProvider _tenantProvider;
 
         public CreateLoanCommandHandler(
             ICustomerRepository customerRepository,
             ILoanRepository loanRepository,
-            IUnitOfWork unitOfWork)
+            IUnitOfWork unitOfWork,
+            ITenantProvider tenantProvider)
         {
             _customerRepository = customerRepository;
             _loanRepository = loanRepository;
             _unitOfWork = unitOfWork;
+            _tenantProvider = tenantProvider;
         }
 
         public async Task<Guid> Handle(CreateLoanCommand request, CancellationToken cancellationToken)
         {
+            var tenantId = _tenantProvider.GetTenantId();
+            if (tenantId == null || tenantId == Guid.Empty)
+            {
+                throw new InvalidOperationException("Active tenant context is required.");
+            }
+
             var customer = await _customerRepository.GetByIdAsync(request.CustomerId, cancellationToken);
             if (customer == null)
             {
@@ -40,6 +49,7 @@ namespace LendingSystem.Core.Modules.Loans.Application.CreateLoan
             }
 
             var loan = new Loan(
+                tenantId.Value,
                 request.CustomerId,
                 request.CreatedByCollectorId,
                 request.Amount,

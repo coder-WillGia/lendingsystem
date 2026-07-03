@@ -7,6 +7,7 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Entities
 {
     public class Installment : BaseEntity
     {
+        public Guid TenantId { get; private set; }
         public Guid LoanId { get; private set; }
         public int InstallmentNumber { get; private set; }
         public DateTime DueDate { get; private set; }
@@ -17,10 +18,10 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Entities
 
         protected Installment() { }
 
-        public Installment(Guid loanId, int installmentNumber, DateTime dueDate, decimal amount)
+        public Installment(Guid loanId, Guid tenantId, int installmentNumber, DateTime dueDate, decimal amount)
         {
-            Id = Guid.NewGuid();
             LoanId = loanId;
+            TenantId = tenantId;
             InstallmentNumber = installmentNumber;
             DueDate = dueDate;
             Amount = amount;

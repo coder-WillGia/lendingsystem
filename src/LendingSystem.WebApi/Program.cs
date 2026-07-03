@@ -4,6 +4,7 @@ using LendingSystem.Core.Modules.Loans.Domain.Repositories;
 using LendingSystem.Core.Modules.Payments.Domain.Repositories;
 using LendingSystem.Core.Modules.CashMovements.Domain.Repositories;
 using LendingSystem.Infrastructure.Persistence;
+using LendingSystem.Infrastructure.Persistence.Seed;
 using LendingSystem.Infrastructure.Modules.Clients.Infrastructure;
 using LendingSystem.Infrastructure.Modules.Loans.Infrastructure;
 using LendingSystem.Infrastructure.Modules.Payments.Infrastructure;
@@ -19,6 +20,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
 builder.Services.AddEndpoints();
 builder.Services.AddAuthorization();
+
+// Register HTTP Context Accessor for tenant retrieval
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ITenantProvider, HttpTenantProvider>();
 
 // Register RBAC requirement handlers
 builder.Services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
@@ -39,13 +44,6 @@ builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(Lendi
 
 var app = builder.Build();
 
-// Natively apply pending database migrations on startup
-using (var scope = app.Services.CreateScope())
-{
-    var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    dbContext.Database.Migrate();
-}
-
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
@@ -53,6 +51,15 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseAuthorization();
+
+// Ensure the database is created directly from models (Prisma db push equivalent)
+// Then run the minimum technical seed (roles, permissions, platform admin)
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    dbContext.Database.EnsureCreated();
+    DatabaseSeeder.Seed(dbContext);
+}
 
 // Natively map all Minimal API Endpoint slices
 app.MapEndpoints();

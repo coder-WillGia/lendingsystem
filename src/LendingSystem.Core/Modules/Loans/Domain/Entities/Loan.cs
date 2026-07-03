@@ -8,8 +8,9 @@ using LendingSystem.Core.Modules.Payments.Domain.Entities;
 
 namespace LendingSystem.Core.Modules.Loans.Domain.Entities
 {
-    public class Loan : BaseEntity
+    public class Loan : BaseEntity, ISoftDelete
     {
+        public Guid TenantId { get; private set; }
         public Guid CustomerId { get; private set; }
         public LendingSystem.Core.Modules.Clients.Domain.Entities.Customer Customer { get; private set; } = null!;
         public Guid CreatedByCollectorId { get; private set; }
@@ -22,6 +23,10 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Entities
         public DateTime StartDate { get; private set; }
         public DateTime DueDate { get; private set; }
 
+        // ISoftDelete properties
+        public bool IsDeleted { get; private set; }
+        public DateTime? DeletedAt { get; private set; }
+
         private readonly List<Installment> _installments = new();
         public virtual IReadOnlyCollection<Installment> Installments => _installments.AsReadOnly();
 
@@ -30,8 +35,10 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Entities
 
         protected Loan() { }
 
-        public Loan(Guid customerId, Guid createdByCollectorId, decimal principalAmount, decimal interestRate, int termInDays, DateTime startDate)
+        public Loan(Guid tenantId, Guid customerId, Guid createdByCollectorId, decimal principalAmount, decimal interestRate, int termInDays, DateTime startDate)
         {
+            if (tenantId == Guid.Empty)
+                throw new ArgumentException("Tenant ID cannot be empty.", nameof(tenantId));
             if (principalAmount <= 0)
                 throw new ArgumentException("Amount must be greater than zero.", nameof(principalAmount));
             if (interestRate < 0)
@@ -39,7 +46,7 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Entities
             if (termInDays <= 0)
                 throw new ArgumentException("Term in days must be greater than zero.", nameof(termInDays));
 
-            Id = Guid.NewGuid();
+            TenantId = tenantId;
             CustomerId = customerId;
             CreatedByCollectorId = createdByCollectorId;
             PrincipalAmount = principalAmount;
@@ -75,7 +82,7 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Entities
                     ? (TotalDue.Amount - totalGenerated) 
                     : installmentBaseAmount;
 
-                _installments.Add(new Installment(Id, i, currentDate, amount));
+                _installments.Add(new Installment(Id, TenantId, i, currentDate, amount));
                 totalGenerated += amount;
                 currentDate = currentDate.AddDays(1);
             }
@@ -114,6 +121,7 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Entities
             {
                 Status = LoanStatus.Paid;
             }
+            UpdateModifiedDate();
         }
 
         public void Refinance()
@@ -122,6 +130,7 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Entities
                 throw new InvalidOperationException("Only active or overdue loans can be refinanced.");
 
             Status = LoanStatus.Refinanced;
+            UpdateModifiedDate();
         }
 
         public void MarkAsOverdue()
@@ -129,7 +138,24 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Entities
             if (Status == LoanStatus.Active)
             {
                 Status = LoanStatus.Overdue;
+                UpdateModifiedDate();
             }
+        }
+
+        public void Delete()
+        {
+            IsDeleted = true;
+            DeletedAt = DateTime.UtcNow;
+            foreach (var installment in _installments)
+            {
+                // Note: Cascaded deletion conceptually applies logically
+            }
+        }
+
+        public void UndoDelete()
+        {
+            IsDeleted = false;
+            DeletedAt = null;
         }
     }
 }

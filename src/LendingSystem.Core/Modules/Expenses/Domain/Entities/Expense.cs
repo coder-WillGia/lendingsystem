@@ -11,8 +11,9 @@ namespace LendingSystem.Core.Modules.Expenses.Domain.Entities
         Rejected
     }
 
-    public class Expense : BaseEntity
+    public class Expense : BaseEntity, ISoftDelete
     {
+        public Guid TenantId { get; private set; }
         public Guid CollectorId { get; private set; }
         public DateTime ExpenseDate { get; private set; }
         public Guid ExpenseCategoryId { get; private set; }
@@ -26,14 +27,20 @@ namespace LendingSystem.Core.Modules.Expenses.Domain.Entities
         public Guid? ApprovedById { get; private set; }
         public DateTime? ApprovedAt { get; private set; }
 
+        // ISoftDelete properties
+        public bool IsDeleted { get; private set; }
+        public DateTime? DeletedAt { get; private set; }
+
         protected Expense() { }
 
-        public Expense(Guid collectorId, Guid expenseCategoryId, decimal amount, string? description, string? receiptPhotoUrl, Location location, string? expenseAddress)
+        public Expense(Guid tenantId, Guid collectorId, Guid expenseCategoryId, decimal amount, string? description, string? receiptPhotoUrl, Location location, string? expenseAddress)
         {
+            if (tenantId == Guid.Empty)
+                throw new ArgumentException("Tenant ID cannot be empty.", nameof(tenantId));
             if (amount <= 0)
                 throw new ArgumentException("Amount must be greater than zero.", nameof(amount));
 
-            Id = Guid.NewGuid();
+            TenantId = tenantId;
             CollectorId = collectorId;
             ExpenseDate = DateTime.UtcNow;
             ExpenseCategoryId = expenseCategoryId;
@@ -54,6 +61,7 @@ namespace LendingSystem.Core.Modules.Expenses.Domain.Entities
             ApprovedById = adminId;
             ApprovedAt = DateTime.UtcNow;
             AdminComment = comment;
+            UpdateModifiedDate();
         }
 
         public void Reject(Guid adminId, string reason)
@@ -67,6 +75,19 @@ namespace LendingSystem.Core.Modules.Expenses.Domain.Entities
             ApprovedById = adminId;
             ApprovedAt = DateTime.UtcNow;
             AdminComment = reason;
+            UpdateModifiedDate();
+        }
+
+        public void Delete()
+        {
+            IsDeleted = true;
+            DeletedAt = DateTime.UtcNow;
+        }
+
+        public void UndoDelete()
+        {
+            IsDeleted = false;
+            DeletedAt = null;
         }
     }
 }
