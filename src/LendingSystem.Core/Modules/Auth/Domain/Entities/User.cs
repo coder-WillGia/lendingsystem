@@ -6,7 +6,7 @@ namespace LendingSystem.Core.Modules.Auth.Domain.Entities
 {
     public class User : BaseEntity, ISoftDelete
     {
-        public Guid TenantId { get; private set; }
+        public Guid? TenantId { get; private set; }
         public string FullName { get; private set; } = null!;
         public string Email { get; private set; } = null!;
         public string PasswordHash { get; private set; } = null!;
@@ -21,9 +21,9 @@ namespace LendingSystem.Core.Modules.Auth.Domain.Entities
 
         protected User() { }
 
-        public User(Guid id, Guid tenantId, string fullName, string email, string passwordHash)
+        public User(Guid id, Guid? tenantId, string fullName, string email, string passwordHash)
         {
-            if (tenantId == Guid.Empty)
+            if (tenantId.HasValue && tenantId.Value == Guid.Empty)
                 throw new ArgumentException("Tenant ID cannot be empty.", nameof(tenantId));
             if (string.IsNullOrWhiteSpace(fullName))
                 throw new ArgumentException("Full name cannot be empty.", nameof(fullName));

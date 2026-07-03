@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using LendingSystem.Core.Modules.Auth.Domain.Entities;
+using LendingSystem.Infrastructure.Modules.Auth.Infrastructure.Jwt;
 using Microsoft.EntityFrameworkCore;
 
 namespace LendingSystem.Infrastructure.Persistence.Seed
@@ -9,10 +10,10 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
     public static class DatabaseSeeder
     {
         // ─── System entity IDs (fixed, idempotent, real UUIDs) ───────────────────
-        private static readonly Guid SystemTenantId  = Guid.Parse("e6088b90-77b4-4ad5-89d4-be2bd81bb642");
-        private static readonly Guid AdminRoleId     = Guid.Parse("5f09a412-85f9-4729-aad1-c374c159cdf7");
-        private static readonly Guid CollectorRoleId = Guid.Parse("f0f1d0f1-08a5-41f0-af9d-3035311ca6a3");
-        private static readonly Guid AdminUserId     = Guid.Parse("60d666ba-d4a4-4dd7-8ac4-f313fcbc8466");
+        private static readonly Guid SuperAdminRoleId = Guid.Parse("e3b7fdbc-c419-4a15-95a6-8527d65a9210");
+        private static readonly Guid AdminRoleId      = Guid.Parse("5f09a412-85f9-4729-aad1-c374c159cdf7");
+        private static readonly Guid CollectorRoleId  = Guid.Parse("f0f1d0f1-08a5-41f0-af9d-3035311ca6a3");
+        private static readonly Guid SuperAdminUserId = Guid.Parse("60d666ba-d4a4-4dd7-8ac4-f313fcbc8466");
 
         // ─── Permission IDs (fixed, idempotent, real UUIDs) ──────────────────────
         private static readonly Guid PermUsersManage          = Guid.Parse("ef8cada2-ac01-4395-9c69-5feeb19c7c75");
@@ -62,7 +63,28 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
         // ─── Role → Permission assignments ───────────────────────────────────────
         private static readonly (Guid RoleId, Guid PermissionId)[] AllRolePermissions =
         [
-            // Admin — full platform access
+            // SuperAdmin — full platform access to absolutely everything
+            (SuperAdminRoleId, PermUsersManage),
+            (SuperAdminRoleId, PermCollectorsManage),
+            (SuperAdminRoleId, PermCustomersRead),
+            (SuperAdminRoleId, PermCustomersCreate),
+            (SuperAdminRoleId, PermCustomersUpdate),
+            (SuperAdminRoleId, PermLoansRead),
+            (SuperAdminRoleId, PermLoansReadOwn),
+            (SuperAdminRoleId, PermLoansCreate),
+            (SuperAdminRoleId, PermPaymentsRead),
+            (SuperAdminRoleId, PermPaymentsReadOwn),
+            (SuperAdminRoleId, PermPaymentsCreate),
+            (SuperAdminRoleId, PermExpensesRead),
+            (SuperAdminRoleId, PermExpensesReadOwn),
+            (SuperAdminRoleId, PermExpensesCreate),
+            (SuperAdminRoleId, PermExpensesApprove),
+            (SuperAdminRoleId, PermCashMovementsRead),
+            (SuperAdminRoleId, PermCashMovementsReadOwn),
+            (SuperAdminRoleId, PermCashMovementsCreate),
+            (SuperAdminRoleId, PermReportsRead),
+
+            // Admin — full access within their specific Tenant
             (AdminRoleId, PermUsersManage),
             (AdminRoleId, PermCollectorsManage),
             (AdminRoleId, PermCustomersRead),
@@ -99,27 +121,14 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
         // ─── Entry point ──────────────────────────────────────────────────────────
         public static void Seed(ApplicationDbContext context)
         {
-            SeedSystemTenant(context);
             SeedRoles(context);
             SeedPermissions(context);
-            SeedAdminUser(context);
+            SeedSuperAdminUser(context);
             SeedRolePermissions(context);
             SeedUserRole(context);
 
             // Single SaveChanges for all pending changes above
             context.SaveChanges();
-        }
-
-        // ─── System Tenant ────────────────────────────────────────────────────────
-        private static void SeedSystemTenant(ApplicationDbContext context)
-        {
-            var existingIds = context.Tenants
-                .IgnoreQueryFilters()
-                .Select(t => t.Id)
-                .ToHashSet();
-
-            if (!existingIds.Contains(SystemTenantId))
-                context.Tenants.Add(new Tenant(SystemTenantId, "System", "LendingSystem Platform", "00000000000"));
         }
 
         // ─── Roles ────────────────────────────────────────────────────────────────
@@ -130,8 +139,10 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
                 .ToHashSet();
 
             var missing = new List<Role>();
+            if (!existingIds.Contains(SuperAdminRoleId))
+                missing.Add(new Role(SuperAdminRoleId, "SuperAdmin", "Platform Owner - Unlimited global access"));
             if (!existingIds.Contains(AdminRoleId))
-                missing.Add(new Role(AdminRoleId, "Admin", "System Administrator - Full access to the platform"));
+                missing.Add(new Role(AdminRoleId, "Admin", "Tenant Business Administrator - Full access to tenant data"));
             if (!existingIds.Contains(CollectorRoleId))
                 missing.Add(new Role(CollectorRoleId, "Collector", "Field Money Collector - Mobile app access"));
 
@@ -152,19 +163,27 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
             context.Permissions.AddRange(missing);
         }
 
-        // ─── Admin User ───────────────────────────────────────────────────────────
-        private static void SeedAdminUser(ApplicationDbContext context)
+        // ─── Super Admin User (tenantId = null) ───────────────────────────────────
+        private static void SeedSuperAdminUser(ApplicationDbContext context)
         {
             var existingIds = context.Users
                 .IgnoreQueryFilters()
                 .Select(u => u.Id)
                 .ToHashSet();
 
-            if (!existingIds.Contains(AdminUserId))
+            if (!existingIds.Contains(SuperAdminUserId))
             {
-                // Password: Admin123! — PBKDF2/SHA256 (replace before going live)
-                const string passwordHash = "AQAAAAIAAYagAAAAEK5t0KuLPLJCo6LsP8mqFVFcPJ5LCxO2qXZPDpxFWxHtl2nQXd0fjDcjXiFV3GUd3A==";
-                context.Users.Add(new User(AdminUserId, SystemTenantId, "Platform Administrator", "admin@lending.com", passwordHash));
+                // Hash password dynamically using the new Argon2id hasher
+                var hasher = new Argon2PasswordHasherService();
+                var passwordHash = hasher.Hash("Admin123!");
+
+                context.Users.Add(new User(
+                    SuperAdminUserId,
+                    null, // SuperAdmin does NOT belong to any tenant
+                    "Super Administrator",
+                    "superadmin@lending.com",
+                    passwordHash
+                ));
             }
         }
 
@@ -190,8 +209,8 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
                 .Select(ur => new ValueTuple<Guid, Guid>(ur.UserId, ur.RoleId))
                 .ToHashSet();
 
-            if (!existingPairs.Contains((AdminUserId, AdminRoleId)))
-                context.UserRoles.Add(new UserRole(AdminUserId, AdminRoleId));
+            if (!existingPairs.Contains((SuperAdminUserId, SuperAdminRoleId)))
+                context.UserRoles.Add(new UserRole(SuperAdminUserId, SuperAdminRoleId));
         }
     }
 }

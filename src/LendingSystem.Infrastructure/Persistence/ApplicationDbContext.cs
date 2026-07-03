@@ -50,17 +50,17 @@ namespace LendingSystem.Infrastructure.Persistence
             base.OnModelCreating(modelBuilder);
 
             // Multitenancy + Soft Delete Global Query Filters
-            modelBuilder.Entity<User>().HasQueryFilter(e => e.TenantId == CurrentTenantId && !e.IsDeleted);
-            modelBuilder.Entity<Customer>().HasQueryFilter(e => e.TenantId == CurrentTenantId && !e.IsDeleted);
-            modelBuilder.Entity<Loan>().HasQueryFilter(e => e.TenantId == CurrentTenantId && !e.IsDeleted);
-            modelBuilder.Entity<Payment>().HasQueryFilter(e => e.TenantId == CurrentTenantId && !e.IsDeleted);
-            modelBuilder.Entity<Collector>().HasQueryFilter(e => e.TenantId == CurrentTenantId && !e.IsDeleted);
-            modelBuilder.Entity<CashMovement>().HasQueryFilter(e => e.TenantId == CurrentTenantId && !e.IsDeleted);
-            modelBuilder.Entity<Expense>().HasQueryFilter(e => e.TenantId == CurrentTenantId && !e.IsDeleted);
+            modelBuilder.Entity<User>().HasQueryFilter(e => (CurrentTenantId == null || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+            modelBuilder.Entity<Customer>().HasQueryFilter(e => (CurrentTenantId == null || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+            modelBuilder.Entity<Loan>().HasQueryFilter(e => (CurrentTenantId == null || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+            modelBuilder.Entity<Payment>().HasQueryFilter(e => (CurrentTenantId == null || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+            modelBuilder.Entity<Collector>().HasQueryFilter(e => (CurrentTenantId == null || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+            modelBuilder.Entity<CashMovement>().HasQueryFilter(e => (CurrentTenantId == null || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+            modelBuilder.Entity<Expense>().HasQueryFilter(e => (CurrentTenantId == null || e.TenantId == CurrentTenantId) && !e.IsDeleted);
             
             // Installment does not support soft-delete directly (it is cascaded in database or modified via status)
-            modelBuilder.Entity<Installment>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
-            modelBuilder.Entity<UserRole>().HasQueryFilter(e => e.User.TenantId == CurrentTenantId && !e.User.IsDeleted);
+            modelBuilder.Entity<Installment>().HasQueryFilter(e => CurrentTenantId == null || e.TenantId == CurrentTenantId);
+            modelBuilder.Entity<UserRole>().HasQueryFilter(e => (CurrentTenantId == null || e.User.TenantId == CurrentTenantId) && !e.User.IsDeleted);
 
             // Global mapping loop for BaseEntity properties (Id, CreatedAt, UpdatedAt)
             foreach (var entityType in modelBuilder.Model.GetEntityTypes())
