@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using LendingSystem.Core.Modules.Auth.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -7,14 +8,95 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
 {
     public static class DatabaseSeeder
     {
-        // Fixed GUIDs so they are idempotent (won't duplicate on every restart)
-        private static readonly Guid AdminRoleId     = Guid.Parse("11111111-1111-1111-1111-111111111111");
-        private static readonly Guid CollectorRoleId = Guid.Parse("22222222-2222-2222-2222-222222222222");
-        private static readonly Guid AdminUserId     = Guid.Parse("33333333-3333-3333-3333-333333333333");
+        // ─── System entity IDs (fixed, idempotent, real UUIDs) ───────────────────
+        private static readonly Guid SystemTenantId  = Guid.Parse("e6088b90-77b4-4ad5-89d4-be2bd81bb642");
+        private static readonly Guid AdminRoleId     = Guid.Parse("5f09a412-85f9-4729-aad1-c374c159cdf7");
+        private static readonly Guid CollectorRoleId = Guid.Parse("f0f1d0f1-08a5-41f0-af9d-3035311ca6a3");
+        private static readonly Guid AdminUserId     = Guid.Parse("60d666ba-d4a4-4dd7-8ac4-f313fcbc8466");
 
-        // System tenant used exclusively for the platform admin (not a real business company)
-        private static readonly Guid SystemTenantId  = Guid.Parse("00000000-0000-0000-0000-000000000001");
+        // ─── Permission IDs (fixed, idempotent, real UUIDs) ──────────────────────
+        private static readonly Guid PermUsersManage          = Guid.Parse("ef8cada2-ac01-4395-9c69-5feeb19c7c75");
+        private static readonly Guid PermCollectorsManage     = Guid.Parse("0ad8c14c-2544-43f7-98f8-4c1033b97020");
+        private static readonly Guid PermCustomersRead        = Guid.Parse("225159cf-0d85-49fe-8ad3-22a3d2f664cd");
+        private static readonly Guid PermCustomersCreate      = Guid.Parse("e1737220-2218-4cad-a84d-e900130a8d57");
+        private static readonly Guid PermCustomersUpdate      = Guid.Parse("ef230a45-87b8-4e16-8fe2-d8505c8f96a0");
+        private static readonly Guid PermLoansRead            = Guid.Parse("c28ad005-3360-4f59-b3d6-89e83d35a360");
+        private static readonly Guid PermLoansReadOwn         = Guid.Parse("fd916aec-5c07-4027-a8dd-987b43136bf7");
+        private static readonly Guid PermLoansCreate          = Guid.Parse("bd975ccb-87f0-4124-a091-e1e014f0bb0d");
+        private static readonly Guid PermPaymentsRead         = Guid.Parse("b1efc574-418b-4947-b2fa-62f0bb2d7e33");
+        private static readonly Guid PermPaymentsReadOwn      = Guid.Parse("7377c587-b0c1-4a29-8760-aeb74aa95136");
+        private static readonly Guid PermPaymentsCreate       = Guid.Parse("504d9303-d830-49f3-938a-fb1803ab7172");
+        private static readonly Guid PermExpensesRead         = Guid.Parse("015ddaa9-99f4-4198-bd5d-239265925077");
+        private static readonly Guid PermExpensesReadOwn      = Guid.Parse("4e1428de-40ba-4566-8154-42f9d3a73c0a");
+        private static readonly Guid PermExpensesCreate       = Guid.Parse("da038e79-7d90-47b3-af01-d161779e501b");
+        private static readonly Guid PermExpensesApprove      = Guid.Parse("18169a58-838c-4bb5-aff1-6113173a2d8c");
+        private static readonly Guid PermCashMovementsRead    = Guid.Parse("0cda5131-8f3f-4de1-810f-ffdba0f0db03");
+        private static readonly Guid PermCashMovementsReadOwn = Guid.Parse("cade92b9-3915-4088-813f-4bae1fe3ad5d");
+        private static readonly Guid PermCashMovementsCreate  = Guid.Parse("3aea11bf-c5f7-4eb2-9c16-5ab390fa5dc8");
+        private static readonly Guid PermReportsRead          = Guid.Parse("3f0059bb-b43e-4b7d-93fe-5e35a7998b20");
 
+        // ─── Permission catalog ───────────────────────────────────────────────────
+        private static readonly (Guid Id, string Code, string Description)[] AllPermissions =
+        [
+            (PermUsersManage,          "users.manage",            "Manage platform users"),
+            (PermCollectorsManage,     "collectors.manage",       "Manage field collectors"),
+            (PermCustomersRead,        "customers.read",          "View customer profiles"),
+            (PermCustomersCreate,      "customers.create",        "Create new customers"),
+            (PermCustomersUpdate,      "customers.update",        "Update customer profiles"),
+            (PermLoansRead,            "loans.read",              "View all loans"),
+            (PermLoansReadOwn,         "loans.read.own",          "View own assigned loans"),
+            (PermLoansCreate,          "loans.create",            "Request a loan for a customer"),
+            (PermPaymentsRead,         "payments.read",           "View all payment history"),
+            (PermPaymentsReadOwn,      "payments.read.own",       "View own recorded payments"),
+            (PermPaymentsCreate,       "payments.create",         "Record payment for loan installments"),
+            (PermExpensesRead,         "expenses.read",           "View all route expenses"),
+            (PermExpensesReadOwn,      "expenses.read.own",       "View own route expenses"),
+            (PermExpensesCreate,       "expenses.create",         "Register fuel/route expenses"),
+            (PermExpensesApprove,      "expenses.approve",        "Approve or reject collector expenses"),
+            (PermCashMovementsRead,    "cash_movements.read",     "View cash register audits"),
+            (PermCashMovementsReadOwn, "cash_movements.read.own", "View own cash balances"),
+            (PermCashMovementsCreate,  "cash_movements.create",   "Log manual box movements"),
+            (PermReportsRead,          "reports.read",            "Access financial analytics reports"),
+        ];
+
+        // ─── Role → Permission assignments ───────────────────────────────────────
+        private static readonly (Guid RoleId, Guid PermissionId)[] AllRolePermissions =
+        [
+            // Admin — full platform access
+            (AdminRoleId, PermUsersManage),
+            (AdminRoleId, PermCollectorsManage),
+            (AdminRoleId, PermCustomersRead),
+            (AdminRoleId, PermCustomersCreate),
+            (AdminRoleId, PermCustomersUpdate),
+            (AdminRoleId, PermLoansRead),
+            (AdminRoleId, PermLoansReadOwn),
+            (AdminRoleId, PermLoansCreate),
+            (AdminRoleId, PermPaymentsRead),
+            (AdminRoleId, PermPaymentsReadOwn),
+            (AdminRoleId, PermPaymentsCreate),
+            (AdminRoleId, PermExpensesRead),
+            (AdminRoleId, PermExpensesReadOwn),
+            (AdminRoleId, PermExpensesCreate),
+            (AdminRoleId, PermExpensesApprove),
+            (AdminRoleId, PermCashMovementsRead),
+            (AdminRoleId, PermCashMovementsReadOwn),
+            (AdminRoleId, PermCashMovementsCreate),
+            (AdminRoleId, PermReportsRead),
+
+            // Collector — field-level access only
+            (CollectorRoleId, PermCustomersRead),
+            (CollectorRoleId, PermCustomersCreate),
+            (CollectorRoleId, PermLoansReadOwn),
+            (CollectorRoleId, PermLoansCreate),
+            (CollectorRoleId, PermPaymentsReadOwn),
+            (CollectorRoleId, PermPaymentsCreate),
+            (CollectorRoleId, PermExpensesReadOwn),
+            (CollectorRoleId, PermExpensesCreate),
+            (CollectorRoleId, PermCashMovementsReadOwn),
+            (CollectorRoleId, PermCashMovementsCreate),
+        ];
+
+        // ─── Entry point ──────────────────────────────────────────────────────────
         public static void Seed(ApplicationDbContext context)
         {
             SeedSystemTenant(context);
@@ -23,129 +105,93 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
             SeedAdminUser(context);
             SeedRolePermissions(context);
             SeedUserRole(context);
+
+            // Single SaveChanges for all pending changes above
+            context.SaveChanges();
         }
 
         // ─── System Tenant ────────────────────────────────────────────────────────
         private static void SeedSystemTenant(ApplicationDbContext context)
         {
-            if (context.Tenants.IgnoreQueryFilters().Any(t => t.Id == SystemTenantId))
-                return;
+            var existingIds = context.Tenants
+                .IgnoreQueryFilters()
+                .Select(t => t.Id)
+                .ToHashSet();
 
-            context.Tenants.Add(new Tenant(
-                SystemTenantId,
-                "System",
-                "LendingSystem Platform",
-                "00000000000"
-            ));
-            context.SaveChanges();
+            if (!existingIds.Contains(SystemTenantId))
+                context.Tenants.Add(new Tenant(SystemTenantId, "System", "LendingSystem Platform", "00000000000"));
         }
 
         // ─── Roles ────────────────────────────────────────────────────────────────
         private static void SeedRoles(ApplicationDbContext context)
         {
-            if (!context.Roles.Any(r => r.Id == AdminRoleId))
-            {
-                context.Roles.Add(new Role(AdminRoleId, "Admin", "System Administrator - Full access to the platform"));
-                context.SaveChanges();
-            }
+            var existingIds = context.Roles
+                .Select(r => r.Id)
+                .ToHashSet();
 
-            if (!context.Roles.Any(r => r.Id == CollectorRoleId))
-            {
-                context.Roles.Add(new Role(CollectorRoleId, "Collector", "Field Money Collector - Mobile app access"));
-                context.SaveChanges();
-            }
+            var missing = new List<Role>();
+            if (!existingIds.Contains(AdminRoleId))
+                missing.Add(new Role(AdminRoleId, "Admin", "System Administrator - Full access to the platform"));
+            if (!existingIds.Contains(CollectorRoleId))
+                missing.Add(new Role(CollectorRoleId, "Collector", "Field Money Collector - Mobile app access"));
+
+            context.Roles.AddRange(missing);
         }
 
         // ─── Permissions ──────────────────────────────────────────────────────────
         private static void SeedPermissions(ApplicationDbContext context)
         {
-            var permissions = new[]
-            {
-                (Guid.Parse("44444444-4444-4444-4444-000000000001"), "users.manage",            "Manage platform users"),
-                (Guid.Parse("44444444-4444-4444-4444-000000000002"), "collectors.manage",       "Manage field collectors"),
-                (Guid.Parse("44444444-4444-4444-4444-000000000003"), "customers.read",          "View customer profiles"),
-                (Guid.Parse("44444444-4444-4444-4444-000000000004"), "customers.create",        "Create new customers"),
-                (Guid.Parse("44444444-4444-4444-4444-000000000005"), "customers.update",        "Update customer profiles"),
-                (Guid.Parse("44444444-4444-4444-4444-000000000006"), "loans.read",              "View all loans"),
-                (Guid.Parse("44444444-4444-4444-4444-000000000007"), "loans.read.own",          "View own assigned loans"),
-                (Guid.Parse("44444444-4444-4444-4444-000000000008"), "loans.create",            "Request a loan for a customer"),
-                (Guid.Parse("44444444-4444-4444-4444-000000000009"), "payments.read",           "View all payment history"),
-                (Guid.Parse("44444444-4444-4444-4444-000000000010"), "payments.read.own",       "View own recorded payments"),
-                (Guid.Parse("44444444-4444-4444-4444-000000000011"), "payments.create",         "Record payment for loan installments"),
-                (Guid.Parse("44444444-4444-4444-4444-000000000012"), "expenses.read",           "View all route expenses"),
-                (Guid.Parse("44444444-4444-4444-4444-000000000013"), "expenses.read.own",       "View own route expenses"),
-                (Guid.Parse("44444444-4444-4444-4444-000000000014"), "expenses.create",         "Register fuel/route expenses"),
-                (Guid.Parse("44444444-4444-4444-4444-000000000015"), "expenses.approve",        "Approve or reject collector expenses"),
-                (Guid.Parse("44444444-4444-4444-4444-000000000016"), "cash_movements.read",     "View cash register audits"),
-                (Guid.Parse("44444444-4444-4444-4444-000000000017"), "cash_movements.read.own", "View own cash balances"),
-                (Guid.Parse("44444444-4444-4444-4444-000000000018"), "cash_movements.create",   "Log manual box movements"),
-                (Guid.Parse("44444444-4444-4444-4444-000000000019"), "reports.read",            "Access financial analytics reports"),
-            };
+            var existingIds = context.Permissions
+                .Select(p => p.Id)
+                .ToHashSet();
 
-            foreach (var (id, code, description) in permissions)
-            {
-                if (!context.Permissions.Any(p => p.Id == id))
-                {
-                    context.Permissions.Add(new Permission(id, code, description));
-                }
-            }
-            context.SaveChanges();
+            var missing = AllPermissions
+                .Where(p => !existingIds.Contains(p.Id))
+                .Select(p => new Permission(p.Id, p.Code, p.Description));
+
+            context.Permissions.AddRange(missing);
         }
 
         // ─── Admin User ───────────────────────────────────────────────────────────
         private static void SeedAdminUser(ApplicationDbContext context)
         {
-            if (context.Users.IgnoreQueryFilters().Any(u => u.Id == AdminUserId))
-                return;
+            var existingIds = context.Users
+                .IgnoreQueryFilters()
+                .Select(u => u.Id)
+                .ToHashSet();
 
-            // Password: Admin123! — hashed with PBKDF2/SHA256 (replace with a real hash before going live)
-            const string passwordHash = "AQAAAAIAAYagAAAAEK5t0KuLPLJCo6LsP8mqFVFcPJ5LCxO2qXZPDpxFWxHtl2nQXd0fjDcjXiFV3GUd3A==";
-
-            context.Users.Add(new User(
-                AdminUserId,
-                SystemTenantId,
-                "Platform Administrator",
-                "admin@lending.com",
-                passwordHash
-            ));
-            context.SaveChanges();
+            if (!existingIds.Contains(AdminUserId))
+            {
+                // Password: Admin123! — PBKDF2/SHA256 (replace before going live)
+                const string passwordHash = "AQAAAAIAAYagAAAAEK5t0KuLPLJCo6LsP8mqFVFcPJ5LCxO2qXZPDpxFWxHtl2nQXd0fjDcjXiFV3GUd3A==";
+                context.Users.Add(new User(AdminUserId, SystemTenantId, "Platform Administrator", "admin@lending.com", passwordHash));
+            }
         }
 
         // ─── Role → Permission assignments ────────────────────────────────────────
         private static void SeedRolePermissions(ApplicationDbContext context)
         {
-            // Admin gets all permissions
-            var adminPermissionNumbers = new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 };
-            foreach (var num in adminPermissionNumbers)
-            {
-                var permId = Guid.Parse($"44444444-4444-4444-4444-0000000000{num:D2}");
-                if (!context.RolePermissions.Any(rp => rp.RoleId == AdminRoleId && rp.PermissionId == permId))
-                {
-                    context.RolePermissions.Add(new RolePermission(AdminRoleId, permId));
-                }
-            }
+            var existingPairs = context.RolePermissions
+                .Select(rp => new ValueTuple<Guid, Guid>(rp.RoleId, rp.PermissionId))
+                .ToHashSet();
 
-            // Collector gets field-level permissions only
-            var collectorPermissionNumbers = new[] { 3, 4, 7, 8, 10, 11, 13, 14, 17, 18 };
-            foreach (var num in collectorPermissionNumbers)
-            {
-                var permId = Guid.Parse($"44444444-4444-4444-4444-0000000000{num:D2}");
-                if (!context.RolePermissions.Any(rp => rp.RoleId == CollectorRoleId && rp.PermissionId == permId))
-                {
-                    context.RolePermissions.Add(new RolePermission(CollectorRoleId, permId));
-                }
-            }
-            context.SaveChanges();
+            var missing = AllRolePermissions
+                .Where(rp => !existingPairs.Contains((rp.RoleId, rp.PermissionId)))
+                .Select(rp => new RolePermission(rp.RoleId, rp.PermissionId));
+
+            context.RolePermissions.AddRange(missing);
         }
 
         // ─── User → Role assignment ───────────────────────────────────────────────
         private static void SeedUserRole(ApplicationDbContext context)
         {
-            if (!context.UserRoles.IgnoreQueryFilters().Any(ur => ur.UserId == AdminUserId && ur.RoleId == AdminRoleId))
-            {
+            var existingPairs = context.UserRoles
+                .IgnoreQueryFilters()
+                .Select(ur => new ValueTuple<Guid, Guid>(ur.UserId, ur.RoleId))
+                .ToHashSet();
+
+            if (!existingPairs.Contains((AdminUserId, AdminRoleId)))
                 context.UserRoles.Add(new UserRole(AdminUserId, AdminRoleId));
-                context.SaveChanges();
-            }
         }
     }
 }
