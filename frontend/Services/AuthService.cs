@@ -34,6 +34,8 @@ namespace LendingSystem.Frontend.Services
                             result.Token,
                             result.UserId,
                             result.Role,
+                            result.FullName,
+                            result.Email,
                             result.Permissions,
                             result.DefaultLandingRoute,
                             result.Routes);

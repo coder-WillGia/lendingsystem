@@ -45,6 +45,7 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
         private static readonly Guid PermCashMovementsReadOwn = Guid.Parse("cade92b9-3915-4088-813f-4bae1fe3ad5d");
         private static readonly Guid PermCashMovementsCreate  = Guid.Parse("3aea11bf-c5f7-4eb2-9c16-5ab390fa5dc8");
         private static readonly Guid PermReportsRead          = Guid.Parse("3f0059bb-b43e-4b7d-93fe-5e35a7998b20");
+        private static readonly Guid PermTenantDashboardView  = Guid.Parse("9a5d7c8e-2f3b-4c1d-8e9a-7b6c5d4e3f2a");
 
         // ─── Permission catalog ───────────────────────────────────────────────────
         private static readonly (Guid Id, string Code, string Description)[] AllPermissions =
@@ -72,6 +73,7 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
             (PermCashMovementsReadOwn, "cash_movements.read.own", "View own cash balances"),
             (PermCashMovementsCreate,  "cash_movements.create",   "Log manual box movements"),
             (PermReportsRead,          "reports.read",            "Access financial analytics reports"),
+            (PermTenantDashboardView,  "tenant.dashboard.view",   "Allow viewing general tenant dashboard"),
         ];
 
         // ─── Role → Permission assignments ───────────────────────────────────────
@@ -80,12 +82,6 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
             // SuperAdmin — full platform level access only (no tenant operations)
             (SuperAdminRoleId, PermPlatformUsersManage),
             (SuperAdminRoleId, PermPlatformTenantsManage),
-            (SuperAdminRoleId, PermCustomersRead),
-            (SuperAdminRoleId, PermLoansRead),
-            (SuperAdminRoleId, PermPaymentsRead),
-            (SuperAdminRoleId, PermExpensesRead),
-            (SuperAdminRoleId, PermCashMovementsRead),
-            (SuperAdminRoleId, PermReportsRead),
 
             // Admin — full access within their specific Tenant
             (AdminRoleId, PermTenantUsersManage),
@@ -109,6 +105,7 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
             (AdminRoleId, PermCashMovementsReadOwn),
             (AdminRoleId, PermCashMovementsCreate),
             (AdminRoleId, PermReportsRead),
+            (AdminRoleId, PermTenantDashboardView),
 
             // Collector — field-level access only
             (CollectorRoleId, PermCustomersRead),
@@ -121,11 +118,13 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
             (CollectorRoleId, PermExpensesCreate),
             (CollectorRoleId, PermCashMovementsReadOwn),
             (CollectorRoleId, PermCashMovementsCreate),
+            (CollectorRoleId, PermTenantDashboardView),
 
             // Customer (Client) — view own profile, loans, and payments
             (CustomerRoleId, PermCustomersRead),
             (CustomerRoleId, PermLoansReadOwn),
             (CustomerRoleId, PermPaymentsReadOwn),
+            (CustomerRoleId, PermTenantDashboardView),
         ];
 
         // ─── Entry point ──────────────────────────────────────────────────────────
@@ -152,7 +151,7 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
             var missing = new List<RbacRoute>();
 
             var superadminPermissionId = Guid.Parse("2a0e24cf-75a9-4678-831e-450f757270b2"); // PermPlatformTenantsManage
-            var generalDashboardPermissionId = Guid.Parse("225159cf-0d85-49fe-8ad3-22a3d2f664cd"); // PermCustomersRead
+            var generalDashboardPermissionId = Guid.Parse("9a5d7c8e-2f3b-4c1d-8e9a-7b6c5d4e3f2a"); // PermTenantDashboardView
 
             if (!existingIds.Contains(Guid.Parse("d0a6c6b4-2b7e-4091-a1b7-d1cb77b4d1c9")))
                 missing.Add(new RbacRoute(Guid.Parse("d0a6c6b4-2b7e-4091-a1b7-d1cb77b4d1c9"), "/superadmin/dashboard", "SuperAdmin Dashboard", true, superadminPermissionId));

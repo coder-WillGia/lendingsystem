@@ -10,6 +10,8 @@ namespace LendingSystem.Frontend.State
         public string?           Token               { get; private set; }
         public string?           UserRole            { get; private set; }
         public Guid?             UserId              { get; private set; }
+        public string?           FullName            { get; private set; }
+        public string?           Email               { get; private set; }
         public List<string>      Permissions         { get; private set; } = new();
         public string            DefaultLandingRoute { get; private set; } = "/dashboard";
         public List<RouteDto>    Routes              { get; private set; } = new();
@@ -20,6 +22,8 @@ namespace LendingSystem.Frontend.State
             string token,
             Guid userId,
             string role,
+            string fullName,
+            string email,
             List<string> permissions,
             string defaultLandingRoute,
             List<RouteDto> routes)
@@ -27,6 +31,8 @@ namespace LendingSystem.Frontend.State
             Token               = token;
             UserId              = userId;
             UserRole            = role;
+            FullName            = fullName;
+            Email               = email;
             Permissions         = permissions         ?? new List<string>();
             DefaultLandingRoute = string.IsNullOrWhiteSpace(defaultLandingRoute)
                                     ? "/dashboard"
@@ -44,6 +50,8 @@ namespace LendingSystem.Frontend.State
             Token               = null;
             UserId              = null;
             UserRole            = null;
+            FullName            = null;
+            Email               = null;
             Permissions         = new List<string>();
             DefaultLandingRoute = "/dashboard";
             Routes              = new List<RouteDto>();

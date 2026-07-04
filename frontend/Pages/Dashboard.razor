@@ -93,6 +93,12 @@
     protected override void OnInitialized()
     {
         AuthState.OnChange += StateHasChanged;
+
+        // Si es SuperAdmin (tiene platform.tenants.manage), no debe ver este dashboard, redirigir
+        if (AuthState.IsAuthenticated && AuthState.HasPermission("platform.tenants.manage"))
+        {
+            Navigation.NavigateTo("/superadmin/dashboard");
+        }
     }
 
     public void Dispose()

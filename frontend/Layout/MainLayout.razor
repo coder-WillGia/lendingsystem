@@ -14,8 +14,14 @@
             @if (AuthState.IsAuthenticated)
             {
                 <div class="user-badge-header">
+                    <div class="avatar-circle">
+                        @GetInitials(AuthState.FullName)
+                    </div>
+                    <div class="user-details">
+                        <span class="user-name">@AuthState.FullName</span>
+                        <span class="user-email-text">@AuthState.Email</span>
+                    </div>
                     <span class="role-badge">@AuthState.UserRole</span>
-                    <span class="user-email">@AuthState.UserId</span>
                 </div>
             }
         </div>
@@ -36,6 +42,14 @@
         {
             Navigation.NavigateTo("/login");
         }
+    }
+
+    private string GetInitials(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "U";
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 1) return parts[0][0].ToString().ToUpper();
+        return (parts[0][0].ToString() + parts[parts.Length - 1][0].ToString()).ToUpper();
     }
 
     public void Dispose()
