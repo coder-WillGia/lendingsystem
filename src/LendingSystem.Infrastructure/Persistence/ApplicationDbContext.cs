@@ -35,6 +35,7 @@ namespace LendingSystem.Infrastructure.Persistence
         public DbSet<Permission> Permissions => Set<Permission>();
         public DbSet<UserRole> UserRoles => Set<UserRole>();
         public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
+        public DbSet<RoleAssignment> RoleAssignments => Set<RoleAssignment>();
         
         // Tenants table
         public DbSet<Tenant> Tenants => Set<Tenant>();
@@ -302,6 +303,24 @@ namespace LendingSystem.Infrastructure.Persistence
                 entity.HasIndex(e => e.Code).IsUnique();
                 entity.Property(e => e.Description).HasColumnName("description").HasMaxLength(250);
                 entity.Property(e => e.IsActive).HasColumnName("is_active");
+            });
+
+            modelBuilder.Entity<RoleAssignment>(entity =>
+            {
+                entity.ToTable("rbac_role_assignments");
+                entity.HasKey(e => new { e.SourceRoleId, e.TargetRoleId });
+                entity.Property(e => e.SourceRoleId).HasColumnName("source_role_id");
+                entity.Property(e => e.TargetRoleId).HasColumnName("target_role_id");
+
+                entity.HasOne(e => e.SourceRole)
+                    .WithMany()
+                    .HasForeignKey(e => e.SourceRoleId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(e => e.TargetRole)
+                    .WithMany()
+                    .HasForeignKey(e => e.TargetRoleId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
 
             modelBuilder.Entity<RolePermission>(entity =>

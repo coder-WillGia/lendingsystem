@@ -43,6 +43,13 @@ namespace LendingSystem.Core.Modules.Auth.Domain.Entities
         public void Deactivate() => IsActive = false;
         public void Activate() => IsActive = true;
 
+        public void AssignRole(Guid roleId)
+        {
+            if (roleId == Guid.Empty)
+                throw new ArgumentException("Role ID cannot be empty.", nameof(roleId));
+            _userRoles.Add(new UserRole(Id, roleId));
+        }
+
         public void Delete()
         {
             IsDeleted = true;

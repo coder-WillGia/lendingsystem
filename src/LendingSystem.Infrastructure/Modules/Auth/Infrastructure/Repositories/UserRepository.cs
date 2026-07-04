@@ -42,5 +42,17 @@ namespace LendingSystem.Infrastructure.Modules.Auth.Infrastructure.Repositories
                             .ThenInclude(rp => rp.Permission)
                 .FirstOrDefaultAsync(u => u.Id == userId && !u.IsDeleted);
         }
+
+        public async Task AddAsync(User user)
+        {
+            await _context.Users.AddAsync(user);
+        }
+
+        public async Task<bool> ExistsByEmailAsync(string email)
+        {
+            return await _context.Users
+                .IgnoreQueryFilters()
+                .AnyAsync(u => u.Email == email);
+        }
     }
 }

@@ -16,6 +16,8 @@ namespace LendingSystem.Core.Modules.Auth.Domain.Entities
         {
             if (string.IsNullOrWhiteSpace(name))
                 throw new ArgumentException("Tenant name cannot be empty.", nameof(name));
+            if (string.IsNullOrWhiteSpace(businessName))
+                throw new ArgumentException("Business name cannot be empty.", nameof(businessName));
             if (string.IsNullOrWhiteSpace(ruc))
                 throw new ArgumentException("RUC cannot be empty.", nameof(ruc));
 

@@ -2,6 +2,7 @@ using System;
 using System.Text;
 using LendingSystem.Core.Modules.Auth.Application.Login;
 using LendingSystem.Core.Modules.Auth.Domain.Repositories;
+using LendingSystem.Core.Modules.Auth.Domain.Policies;
 using LendingSystem.Core.Modules.Shared.Domain.Repositories;
 using LendingSystem.Core.Modules.Clients.Domain.Repositories;
 using LendingSystem.Core.Modules.Loans.Domain.Repositories;
@@ -93,6 +94,9 @@ builder.Services.AddScoped<ITenantProvider, HttpTenantProvider>();
 builder.Services.AddSingleton<IPasswordHasherService, Argon2PasswordHasherService>();
 builder.Services.AddScoped<ITokenGenerator,        JwtTokenGenerator>();
 builder.Services.AddScoped<IUserRepository,        UserRepository>();
+builder.Services.AddScoped<ITenantRepository,      TenantRepository>();
+builder.Services.AddScoped<IRoleRepository,        RoleRepository>();
+builder.Services.AddScoped<IRoleAssignmentPolicy, RoleAssignmentPolicy>();
 builder.Services.AddValidatorsFromAssemblyContaining<LoginValidator>();
 
 // 4. Resolve Database Connection string from Environment or AppSettings (no hardcode)

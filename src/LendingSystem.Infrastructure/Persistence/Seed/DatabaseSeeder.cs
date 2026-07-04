@@ -13,10 +13,20 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
         private static readonly Guid SuperAdminRoleId = Guid.Parse("e3b7fdbc-c419-4a15-95a6-8527d65a9210");
         private static readonly Guid AdminRoleId      = Guid.Parse("5f09a412-85f9-4729-aad1-c374c159cdf7");
         private static readonly Guid CollectorRoleId  = Guid.Parse("f0f1d0f1-08a5-41f0-af9d-3035311ca6a3");
+        private static readonly Guid CustomerRoleId   = Guid.Parse("031dc53e-e319-4b12-9680-e73f3e183510");
         private static readonly Guid SuperAdminUserId = Guid.Parse("60d666ba-d4a4-4dd7-8ac4-f313fcbc8466");
 
         // ─── Permission IDs (fixed, idempotent, real UUIDs) ──────────────────────
-        private static readonly Guid PermUsersManage          = Guid.Parse("ef8cada2-ac01-4395-9c69-5feeb19c7c75");
+        // Platform Permissions (SuperAdmin only)
+        private static readonly Guid PermPlatformUsersManage   = Guid.Parse("ef8cada2-ac01-4395-9c69-5feeb19c7c75");
+        private static readonly Guid PermPlatformTenantsManage = Guid.Parse("2a0e24cf-75a9-4678-831e-450f757270b2");
+
+        // Tenant Permissions (Admin only)
+        private static readonly Guid PermTenantUsersManage     = Guid.Parse("a4f89d3c-ea39-4402-be20-1b7bd5e0a0a5");
+        private static readonly Guid PermTenantUsersCreate     = Guid.Parse("c5fa34e6-a0bc-467f-94d1-817ab5e1f0e2");
+        private static readonly Guid PermTenantRolesAssign     = Guid.Parse("b6fb45f7-b0cd-478f-85d2-927bc6e2f1f3");
+
+        // General Business Permissions
         private static readonly Guid PermCollectorsManage     = Guid.Parse("0ad8c14c-2544-43f7-98f8-4c1033b97020");
         private static readonly Guid PermCustomersRead        = Guid.Parse("225159cf-0d85-49fe-8ad3-22a3d2f664cd");
         private static readonly Guid PermCustomersCreate      = Guid.Parse("e1737220-2218-4cad-a84d-e900130a8d57");
@@ -39,7 +49,11 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
         // ─── Permission catalog ───────────────────────────────────────────────────
         private static readonly (Guid Id, string Code, string Description)[] AllPermissions =
         [
-            (PermUsersManage,          "users.manage",            "Manage platform users"),
+            (PermPlatformUsersManage,   "platform.users.manage",   "Manage platform global users"),
+            (PermPlatformTenantsManage, "platform.tenants.manage", "Manage business tenants"),
+            (PermTenantUsersManage,     "tenant.users.manage",     "Manage tenant users"),
+            (PermTenantUsersCreate,     "tenant.users.create",     "Create users within tenant"),
+            (PermTenantRolesAssign,     "tenant.roles.assign",     "Assign permitted roles within tenant"),
             (PermCollectorsManage,     "collectors.manage",       "Manage field collectors"),
             (PermCustomersRead,        "customers.read",          "View customer profiles"),
             (PermCustomersCreate,      "customers.create",        "Create new customers"),
@@ -63,29 +77,20 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
         // ─── Role → Permission assignments ───────────────────────────────────────
         private static readonly (Guid RoleId, Guid PermissionId)[] AllRolePermissions =
         [
-            // SuperAdmin — full platform access to absolutely everything
-            (SuperAdminRoleId, PermUsersManage),
-            (SuperAdminRoleId, PermCollectorsManage),
+            // SuperAdmin — full platform level access only (no tenant operations)
+            (SuperAdminRoleId, PermPlatformUsersManage),
+            (SuperAdminRoleId, PermPlatformTenantsManage),
             (SuperAdminRoleId, PermCustomersRead),
-            (SuperAdminRoleId, PermCustomersCreate),
-            (SuperAdminRoleId, PermCustomersUpdate),
             (SuperAdminRoleId, PermLoansRead),
-            (SuperAdminRoleId, PermLoansReadOwn),
-            (SuperAdminRoleId, PermLoansCreate),
             (SuperAdminRoleId, PermPaymentsRead),
-            (SuperAdminRoleId, PermPaymentsReadOwn),
-            (SuperAdminRoleId, PermPaymentsCreate),
             (SuperAdminRoleId, PermExpensesRead),
-            (SuperAdminRoleId, PermExpensesReadOwn),
-            (SuperAdminRoleId, PermExpensesCreate),
-            (SuperAdminRoleId, PermExpensesApprove),
             (SuperAdminRoleId, PermCashMovementsRead),
-            (SuperAdminRoleId, PermCashMovementsReadOwn),
-            (SuperAdminRoleId, PermCashMovementsCreate),
             (SuperAdminRoleId, PermReportsRead),
 
             // Admin — full access within their specific Tenant
-            (AdminRoleId, PermUsersManage),
+            (AdminRoleId, PermTenantUsersManage),
+            (AdminRoleId, PermTenantUsersCreate),
+            (AdminRoleId, PermTenantRolesAssign),
             (AdminRoleId, PermCollectorsManage),
             (AdminRoleId, PermCustomersRead),
             (AdminRoleId, PermCustomersCreate),
@@ -116,6 +121,11 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
             (CollectorRoleId, PermExpensesCreate),
             (CollectorRoleId, PermCashMovementsReadOwn),
             (CollectorRoleId, PermCashMovementsCreate),
+
+            // Customer (Client) — view own profile, loans, and payments
+            (CustomerRoleId, PermCustomersRead),
+            (CustomerRoleId, PermLoansReadOwn),
+            (CustomerRoleId, PermPaymentsReadOwn),
         ];
 
         // ─── Entry point ──────────────────────────────────────────────────────────
@@ -126,6 +136,7 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
             SeedSuperAdminUser(context);
             SeedRolePermissions(context);
             SeedUserRole(context);
+            SeedRoleAssignments(context);
 
             // Single SaveChanges for all pending changes above
             context.SaveChanges();
@@ -145,6 +156,8 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
                 missing.Add(new Role(AdminRoleId, "Admin", "Tenant Business Administrator - Full access to tenant data"));
             if (!existingIds.Contains(CollectorRoleId))
                 missing.Add(new Role(CollectorRoleId, "Collector", "Field Money Collector - Mobile app access"));
+            if (!existingIds.Contains(CustomerRoleId))
+                missing.Add(new Role(CustomerRoleId, "Customer", "Client/Customer - View own loans and payments"));
 
             context.Roles.AddRange(missing);
         }
@@ -211,6 +224,25 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
 
             if (!existingPairs.Contains((SuperAdminUserId, SuperAdminRoleId)))
                 context.UserRoles.Add(new UserRole(SuperAdminUserId, SuperAdminRoleId));
+        }
+
+        // ─── Role Assignments (Dynamic RBAC relations) ────────────────────────────
+        private static void SeedRoleAssignments(ApplicationDbContext context)
+        {
+            var existingPairs = context.RoleAssignments
+                .IgnoreQueryFilters()
+                .Select(ra => new ValueTuple<Guid, Guid>(ra.SourceRoleId, ra.TargetRoleId))
+                .ToHashSet();
+
+            var missing = new List<RoleAssignment>();
+            if (!existingPairs.Contains((SuperAdminRoleId, AdminRoleId)))
+                missing.Add(new RoleAssignment(SuperAdminRoleId, AdminRoleId));
+            if (!existingPairs.Contains((AdminRoleId, CollectorRoleId)))
+                missing.Add(new RoleAssignment(AdminRoleId, CollectorRoleId));
+            if (!existingPairs.Contains((AdminRoleId, CustomerRoleId)))
+                missing.Add(new RoleAssignment(AdminRoleId, CustomerRoleId));
+
+            context.RoleAssignments.AddRange(missing);
         }
     }
 }
