@@ -1,0 +1,172 @@
+@page "/superadmin/tenants/create"
+@layout SuperAdminLayout
+@inject SuperAdminTenantService TenantService
+@inject AuthState AuthState
+@inject AuthService AuthService
+@inject NavigationManager Navigation
+@using LendingSystem.Frontend.Models.Requests
+@implements IDisposable
+
+<PageTitle>Registrar Empresa - LendingSystem</PageTitle>
+
+<div class="p-4 rounded-4" style="background: rgba(30, 41, 59, 0.45); backdrop-filter: blur(16px); border: 1px solid var(--glass-border); max-width: 900px; margin: 0 auto;">
+    
+    <!-- Header -->
+    <div class="mb-4 pb-3" style="border-bottom: 1px solid var(--glass-border);">
+        <h1 style="font-size: 1.8rem; font-weight: 700; margin: 0; background: linear-gradient(to right, #ffffff, #a5b4fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+            Registrar Nueva Empresa
+        </h1>
+        <p style="color: var(--text-secondary); margin: 0.2rem 0 0 0; font-size: 0.9rem;">
+            Crea una empresa cliente junto con su cuenta de administrador inicial.
+        </p>
+    </div>
+
+    <!-- Alertas de Feedback -->
+    @if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="alert-premium mb-4" style="background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.3); color: #fca5a5; display: flex; align-items: center; gap: 0.6rem;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-exclamation-circle" viewBox="0 0 16 16">
+                <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+                <path d="M7.002 11a1 1 0 1 1 2 0 1 1 0 0 1-2 0zM7.1-3.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0L7.1-3.995z"/>
+            </svg>
+            <span>@errorMessage</span>
+        </div>
+    }
+
+    @if (isSuccess)
+    {
+        <div class="alert-premium mb-4" style="background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.3); color: #a7f3d0; display: flex; align-items: center; gap: 0.6rem;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-check-circle" viewBox="0 0 16 16">
+                <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+                <path d="M10.97 4.97a.235.235 0 0 0-.02.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-1.071-1.05z"/>
+            </svg>
+            <span>¡Empresa y Administrador principal registrados exitosamente! Redirigiendo...</span>
+        </div>
+    }
+
+    <form @onsubmit="HandleCreate">
+        <div class="row">
+            <!-- Sección Empresa -->
+            <div class="col-md-6 mb-4">
+                <h2 style="font-size: 1.1rem; font-weight: 600; color: #a5b4fc; margin-bottom: 1.2rem; border-left: 3px solid #818cf8; padding-left: 0.5rem;">
+                    1. Datos de la Empresa
+                </h2>
+
+                <div class="mb-3">
+                    <label class="label-premium">Nombre Comercial</label>
+                    <input type="text" class="input-premium" placeholder="Nombre comercial de la empresa" @bind="request.TenantName" required disabled="@isLoading" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="label-premium">Razón Social</label>
+                    <input type="text" class="input-premium" placeholder="Ej. Inversiones SAC" @bind="request.BusinessName" required disabled="@isLoading" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="label-premium">RUC (11 dígitos)</label>
+                    <input type="text" class="input-premium" placeholder="Ej. 20123456789" @bind="request.Ruc" required maxlength="11" disabled="@isLoading" style="font-family: monospace;" />
+                    <small style="font-size: 0.75rem; color: var(--text-secondary); display: block; margin-top: 0.2rem;">Debe comenzar con 10, 15, 17 o 20 y tener 11 números.</small>
+                </div>
+            </div>
+
+            <!-- Sección Admin Inicial -->
+            <div class="col-md-6 mb-4">
+                <h2 style="font-size: 1.1rem; font-weight: 600; color: #a5b4fc; margin-bottom: 1.2rem; border-left: 3px solid #818cf8; padding-left: 0.5rem;">
+                    2. Administrador Principal
+                </h2>
+
+                <div class="mb-3">
+                    <label class="label-premium">Nombre Completo</label>
+                    <input type="text" class="input-premium" placeholder="Nombre completo del administrador" @bind="request.AdminFullName" required disabled="@isLoading" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="label-premium">Correo Electrónico</label>
+                    <input type="email" class="input-premium" placeholder="admin@empresa.com" @bind="request.AdminEmail" required disabled="@isLoading" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="label-premium">Contraseña Temporal</label>
+                    <input type="password" class="input-premium" placeholder="Contraseña temporal" @bind="request.AdminPassword" required disabled="@isLoading" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Botones -->
+        <div class="d-flex justify-content-end gap-2 mt-2" style="border-top: 1px solid var(--glass-border); padding-top: 1.5rem;">
+            <button type="button" class="btn-premium" style="margin: 0; width: auto; padding: 0.6rem 1.5rem; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);" @onclick="Cancel" disabled="@isLoading">
+                Cancelar
+            </button>
+            <button type="submit" class="btn-premium" style="margin: 0; width: auto; padding: 0.6rem 2rem;" disabled="@isLoading">
+                @if (isLoading)
+                {
+                    <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                    <span>Procesando...</span>
+                }
+                else
+                {
+                    <span>Crear Empresa</span>
+                }
+            </button>
+        </div>
+    </form>
+</div>
+
+@code {
+    private CreateTenantWithAdminRequest request = new();
+    private bool isLoading;
+    private bool isSuccess;
+    private string? errorMessage;
+
+    protected override void OnInitialized()
+    {
+        AuthState.OnChange += StateHasChanged;
+    }
+
+    private async Task HandleCreate()
+    {
+        errorMessage = null;
+        isLoading = true;
+        isSuccess = false;
+
+        var error = await TenantService.CreateTenantAsync(request);
+        
+        if (error == "UNAUTHORIZED")
+        {
+            AuthService.Logout();
+            Navigation.NavigateTo("/login");
+            return;
+        }
+        
+        if (error == "FORBIDDEN")
+        {
+            errorMessage = "No tienes permisos para realizar esta acción.";
+            isLoading = false;
+            return;
+        }
+
+        if (error == null)
+        {
+            isSuccess = true;
+            StateHasChanged();
+            await Task.Delay(1800);
+            Navigation.NavigateTo("/superadmin/tenants");
+        }
+        else
+        {
+            errorMessage = error;
+        }
+
+        isLoading = false;
+    }
+
+    private void Cancel()
+    {
+        Navigation.NavigateTo("/superadmin/tenants");
+    }
+
+    public void Dispose()
+    {
+        AuthState.OnChange -= StateHasChanged;
+    }
+}

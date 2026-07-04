@@ -1,0 +1,241 @@
+@page "/superadmin/tenants/{tenantId}"
+@layout SuperAdminLayout
+@inject SuperAdminTenantService TenantService
+@inject AuthService AuthService
+@inject AuthState AuthState
+@inject NavigationManager Navigation
+@using LendingSystem.Frontend.Models.Responses
+@implements IDisposable
+
+<PageTitle>Detalle de Empresa - LendingSystem</PageTitle>
+
+<div class="p-4 rounded-4" style="background: rgba(30, 41, 59, 0.45); backdrop-filter: blur(16px); border: 1px solid var(--glass-border); max-width: 1000px; margin: 0 auto;">
+    
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-3" style="border-bottom: 1px solid var(--glass-border);">
+        <div>
+            <h1 style="font-size: 1.8rem; font-weight: 700; margin: 0; background: linear-gradient(to right, #ffffff, #a5b4fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                Detalle de Empresa
+            </h1>
+            <p style="color: var(--text-secondary); margin: 0.2rem 0 0 0; font-size: 0.9rem;">
+                Ficha corporativa y cuentas de administrador asociadas.
+            </p>
+        </div>
+        <button class="btn-premium" style="margin: 0; width: auto; padding: 0.6rem 1.2rem; font-size: 0.9rem; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);" @onclick="NavigateBack">
+            Volver a la Lista
+        </button>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="d-flex justify-content-center align-items-center py-5">
+            <div class="spinner-border text-indigo" role="status" style="width: 3rem; height: 3rem; color: #818cf8;">
+                <span class="visually-hidden">Cargando...</span>
+            </div>
+        </div>
+    }
+    else if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="alert-premium mb-4" style="background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.3); color: #fca5a5; display: flex; align-items: center; gap: 0.6rem;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-exclamation-circle" viewBox="0 0 16 16">
+                <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+                <path d="M7.002 11a1 1 0 1 1 2 0 1 1 0 0 1-2 0zM7.1-3.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0L7.1-3.995z"/>
+            </svg>
+            <span>@errorMessage</span>
+        </div>
+    }
+    else if (tenant != null)
+    {
+        <!-- Información Ficha Técnica -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <div class="p-3 rounded-4" style="background: rgba(15, 23, 42, 0.4); border: 1px solid var(--glass-border); height: 100%;">
+                    <div style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 500;">Nombre Comercial</div>
+                    <div style="font-size: 1.2rem; font-weight: 700; color: #ffffff; margin-top: 0.2rem;">@tenant.TenantName</div>
+
+                    <div style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 500; margin-top: 1rem;">Razón Social</div>
+                    <div style="font-size: 1.1rem; font-weight: 700; color: #ffffff; margin-top: 0.2rem;">@tenant.BusinessName</div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="p-3 rounded-4" style="background: rgba(15, 23, 42, 0.4); border: 1px solid var(--glass-border); height: 100%;">
+                    <div style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 500;">RUC de la Empresa</div>
+                    <div style="font-size: 1.15rem; font-weight: 700; color: #818cf8; margin-top: 0.2rem; font-family: monospace;">@tenant.Ruc</div>
+
+                    <div style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 500; margin-top: 1rem;">Fecha de Creación</div>
+                    <div style="font-size: 1.05rem; font-weight: 600; color: #cbd5e1; margin-top: 0.2rem;">@tenant.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <div class="p-3 rounded-4" style="background: rgba(15, 23, 42, 0.4); border: 1px solid var(--glass-border);">
+                    <div style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 500;">Administrador Principal</div>
+                    <div style="font-size: 1.1rem; font-weight: 700; color: #ffffff; margin-top: 0.2rem;">@(GetPrimaryAdminName())</div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="p-3 rounded-4" style="background: rgba(15, 23, 42, 0.4); border: 1px solid var(--glass-border);">
+                    <div style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 500;">Email del Administrador</div>
+                    <div style="font-size: 1.1rem; font-weight: 700; color: #cbd5e1; margin-top: 0.2rem;">@(GetPrimaryAdminEmail())</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-3 rounded-4 mb-4" style="background: rgba(15, 23, 42, 0.4); border: 1px solid var(--glass-border); display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 500; display: block;">Estado de la Empresa</span>
+                @if (tenant.IsActive)
+                {
+                    <span style="font-size: 1.1rem; font-weight: 700; color: var(--success-color); display: flex; align-items: center; gap: 0.4rem; margin-top: 0.2rem;">
+                        <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--success-color); display: inline-block;"></span>
+                        Operativa / Activa
+                    </span>
+                }
+                else
+                {
+                    <span style="font-size: 1.1rem; font-weight: 700; color: #f87171; display: flex; align-items: center; gap: 0.4rem; margin-top: 0.2rem;">
+                        <span style="width: 8px; height: 8px; border-radius: 50%; background: #f87171; display: inline-block;"></span>
+                        Suspendida / Inactiva
+                    </span>
+                }
+            </div>
+        </div>
+
+        <!-- Bloque Administradores -->
+        <div class="mt-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 style="font-size: 1.2rem; font-weight: 600; color: #a5b4fc; margin: 0;">
+                    Lista Completa de Administradores
+                </h2>
+                <button class="btn-premium" style="margin: 0; width: auto; padding: 0.4rem 1rem; font-size: 0.8rem; background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.35);" @onclick="NavigateToAddAdmin">
+                    + Agregar Administrador
+                </button>
+            </div>
+
+            @if (tenant.Admins == null || tenant.Admins.Count == 0)
+            {
+                <div class="text-center py-4 rounded-4" style="background: rgba(15, 23, 42, 0.3); border: 1px dashed var(--glass-border);">
+                    <p style="color: var(--text-secondary); margin: 0; font-size: 0.95rem;">No hay administradores registrados para esta empresa.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive rounded-4" style="background: rgba(15, 23, 42, 0.35); border: 1px solid var(--glass-border); overflow: hidden;">
+                    <table class="table table-dark table-hover" style="margin: 0; font-size: 0.9rem; background: transparent;">
+                        <thead>
+                            <tr style="background: rgba(30, 41, 59, 0.7); border-bottom: 1px solid var(--glass-border);">
+                                <th class="p-3">Nombre Completo</th>
+                                <th class="p-3">Email</th>
+                                <th class="p-3" style="text-align: center;">Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var admin in tenant.Admins)
+                            {
+                                <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); vertical-align: middle;">
+                                    <td class="p-3" style="font-weight: 600; color: #ffffff;">@admin.FullName</td>
+                                    <td class="p-3" style="color: var(--text-secondary);">@admin.Email</td>
+                                    <td class="p-3" style="text-align: center;">
+                                        @if (admin.IsActive)
+                                        {
+                                            <span class="badge" style="background: rgba(16, 185, 129, 0.15); color: var(--success-color); border: 1px solid rgba(16, 185, 129, 0.25); padding: 0.3rem 0.6rem; border-radius: 12px; font-weight: 500; font-size: 0.75rem;">Activo</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge" style="background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.25); padding: 0.3rem 0.6rem; border-radius: 12px; font-weight: 500; font-size: 0.75rem;">Inactivo</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public string TenantId { get; set; } = string.Empty;
+
+    private TenantDetailResponse? tenant;
+    private bool isLoading = true;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        AuthState.OnChange += StateHasChanged;
+        await LoadTenantDetail();
+    }
+
+    private async Task LoadTenantDetail()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        if (!Guid.TryParse(TenantId, out var tenantIdGuid))
+        {
+            errorMessage = "El identificador de empresa no es un formato válido.";
+            isLoading = false;
+            return;
+        }
+
+        var result = await TenantService.GetTenantDetailAsync(tenantIdGuid);
+        
+        if (result.Error == "UNAUTHORIZED")
+        {
+            AuthService.Logout();
+            Navigation.NavigateTo("/login");
+            return;
+        }
+        
+        if (result.Error == "FORBIDDEN")
+        {
+            errorMessage = "No tienes permisos para realizar esta acción.";
+            isLoading = false;
+            return;
+        }
+
+        tenant = result.Tenant;
+        errorMessage = result.Error;
+        isLoading = false;
+    }
+
+    private string GetPrimaryAdminName()
+    {
+        if (tenant?.Admins != null && tenant.Admins.Count > 0)
+        {
+            return tenant.Admins[0].FullName;
+        }
+        return "-";
+    }
+
+    private string GetPrimaryAdminEmail()
+    {
+        if (tenant?.Admins != null && tenant.Admins.Count > 0)
+        {
+            return tenant.Admins[0].Email;
+        }
+        return "-";
+    }
+
+    private void NavigateToAddAdmin()
+    {
+        Navigation.NavigateTo($"/superadmin/tenants/{TenantId}/admins/create");
+    }
+
+    private void NavigateBack()
+    {
+        Navigation.NavigateTo("/superadmin/tenants");
+    }
+
+    public void Dispose()
+    {
+        AuthState.OnChange -= StateHasChanged;
+    }
+}

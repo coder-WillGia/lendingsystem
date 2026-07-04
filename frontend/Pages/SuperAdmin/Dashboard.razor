@@ -1,0 +1,73 @@
+@page "/superadmin/dashboard"
+@layout SuperAdminLayout
+@inject NavigationManager Navigation
+
+<PageTitle>SuperAdmin Dashboard - LendingSystem</PageTitle>
+
+<div class="p-4 rounded-4" style="background: rgba(30, 41, 59, 0.45); backdrop-filter: blur(16px); border: 1px solid var(--glass-border); max-width: 1200px; margin: 0 auto;">
+    
+    <!-- Bienvenida al SuperAdmin -->
+    <div class="mb-4 pb-3" style="border-bottom: 1px solid var(--glass-border);">
+        <h1 style="font-size: 2rem; font-weight: 700; margin: 0; background: linear-gradient(to right, #ffffff, #a5b4fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+            Bienvenido al Panel de SuperAdministrador
+        </h1>
+        <p style="color: var(--text-secondary); margin: 0.2rem 0 0 0; font-size: 0.95rem;">
+            Consola central para la administración global de la plataforma, empresas inquilinas y aprovisionamiento.
+        </p>
+    </div>
+
+    <!-- Panel de Acciones Limpias -->
+    <div class="row g-4 justify-content-center" style="margin-top: 1rem;">
+        <div class="col-md-5">
+            <div class="p-4 rounded-4 text-center h-100" style="background: rgba(15, 23, 42, 0.4); border: 1px solid var(--glass-border); display: flex; flex-direction: column; justify-content: space-between;">
+                <div>
+                    <div style="font-size: 3rem; color: #818cf8; margin-bottom: 1rem;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" class="bi bi-briefcase" viewBox="0 0 16 16">
+                            <path d="M6.5 1A1.5 1.5 0 0 0 5 2.5V3H1.5A1.5 1.5 0 0 0 0 4.5v8gA1.5 1.5 0 0 0 1.5 14h13a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 14.5 3H11v-.5A1.5 1.5 0 0 0 9.5 1h-3zm0 1h3a.5.5 0 0 1 .5.5V3H6v-.5a.5.5 0 0 1 .5-.5z"/>
+                        </svg>
+                    </div>
+                    <h2 style="font-size: 1.3rem; font-weight: 600; color: #ffffff; margin-bottom: 0.5rem;">Ver Empresas</h2>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; line-height: 1.5;">
+                        Consulta la lista de empresas registradas, su RUC, razón social y estado actual.
+                    </p>
+                </div>
+                <button class="btn-premium w-100 mt-3" @onclick="NavigateToTenants">
+                    Ver Empresas
+                </button>
+            </div>
+        </div>
+
+        <div class="col-md-5">
+            <div class="p-4 rounded-4 text-center h-100" style="background: rgba(15, 23, 42, 0.4); border: 1px solid var(--glass-border); display: flex; flex-direction: column; justify-content: space-between;">
+                <div>
+                    <div style="font-size: 3rem; color: #10b981; margin-bottom: 1rem;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" class="bi bi-patch-plus" viewBox="0 0 16 16">
+                            <path fill-rule="evenodd" d="M8 5.5a.5.5 0 0 1 .5.5v1.5H10a.5.5 0 0 1 0 1H8.5V10a.5.5 0 0 1-1 0V8.5H6a.5.5 0 0 1 0-1h1.5V6a.5.5 0 0 1 .5-.5z"/>
+                            <path d="m10.273 2.513-.921-.944.525-.658.92.943-.524.659zm-1.808 1.458-.87-.887.525-.658.87.888-.525.657zm-.922 1.458-.82-.832.526-.658.82.833-.526.657zm-.972 1.458-.771-.776.525-.658.77.777-.524.657zm-1.022 1.458-.72-.72.525-.658.72.721-.525.657zm-1.072 1.458-.67-.665.525-.658.67.665-.525.658zm-1.122 1.458-.62-.61.525-.658.62.61-.525.658zm-1.172 1.458-.57-.553.525-.658.57.553-.525.658zm-1.222 1.458-.52-.497.525-.658.52.497-.525.658zm-1.272 1.458-.47-.44.525-.658.47.44-.525.658zm-1.322 1.458-.42-.385.525-.658.42.385-.525.658zm-1.372 1.458-.37-.328.525-.658.37.329-.525.658z"/>
+                            <path d="M2.49 10.92 1.5 13.5l2.58-.99.98-2.54a1 1 0 0 0-.25-.33l-1.99-2a1 1 0 0 0-.33-.24z"/>
+                        </svg>
+                    </div>
+                    <h2 style="font-size: 1.3rem; font-weight: 600; color: #ffffff; margin-bottom: 0.5rem;">Crear Empresa</h2>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; line-height: 1.5;">
+                        Registra una nueva empresa inquilina y crea su administrador inicial en un solo formulario.
+                    </p>
+                </div>
+                <button class="btn-premium w-100 mt-3" style="background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(16, 185, 129, 0.4);" @onclick="NavigateToCreate">
+                    Crear Empresa
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private void NavigateToTenants()
+    {
+        Navigation.NavigateTo("/superadmin/tenants");
+    }
+
+    private void NavigateToCreate()
+    {
+        Navigation.NavigateTo("/superadmin/tenants/create");
+    }
+}
