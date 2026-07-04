@@ -34,7 +34,7 @@
 
         <!-- Grids de Métricas dependientes del Rol de Usuario -->
         <div class="row g-3">
-            @if (AuthState.UserRole == "SuperAdmin")
+            @if (AuthState.HasPermission("platform.tenants.manage"))
             {
                 <div class="col-md-4">
                     <div class="p-4 rounded-4" style="background: rgba(15, 23, 42, 0.4); border: 1px solid var(--glass-border);">

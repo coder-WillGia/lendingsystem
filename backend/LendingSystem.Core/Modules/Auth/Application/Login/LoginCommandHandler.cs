@@ -9,18 +9,21 @@ namespace LendingSystem.Core.Modules.Auth.Application.Login
 {
     public sealed class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResponse>
     {
-        private readonly IUserRepository       _userRepository;
-        private readonly ITokenGenerator       _tokenGenerator;
+        private readonly IUserRepository        _userRepository;
+        private readonly ITokenGenerator        _tokenGenerator;
         private readonly IPasswordHasherService _passwordHasher;
+        private readonly IRbacRouteRepository   _routeRepository;
 
         public LoginCommandHandler(
             IUserRepository userRepository,
             ITokenGenerator tokenGenerator,
-            IPasswordHasherService passwordHasher)
+            IPasswordHasherService passwordHasher,
+            IRbacRouteRepository routeRepository)
         {
-            _userRepository = userRepository;
-            _tokenGenerator = tokenGenerator;
-            _passwordHasher = passwordHasher;
+            _userRepository  = userRepository;
+            _tokenGenerator  = tokenGenerator;
+            _passwordHasher  = passwordHasher;
+            _routeRepository = routeRepository;
         }
 
         public async Task<LoginResponse> Handle(LoginCommand request, CancellationToken cancellationToken)
@@ -52,13 +55,21 @@ namespace LendingSystem.Core.Modules.Auth.Application.Login
             // 5. Generate JWT via hexagonal port
             var (token, expiresAt) = _tokenGenerator.Generate(user, roles, permissions);
 
+            // 6. Load dynamic routes from DB based on user permissions (zero hardcoded paths)
+            var routes = await _routeRepository.GetRoutesByPermissionsAsync(permissions);
+            var landingRoute = routes.FirstOrDefault(r => r.IsLanding)?.Path ?? "/dashboard";
+
             return new LoginResponse(
-                Token:     token,
-                FullName:  user.FullName,
-                Email:     user.Email,
-                UserId:    user.Id,
-                TenantId:  user.TenantId,
-                ExpiresAt: expiresAt
+                Token:               token,
+                FullName:            user.FullName,
+                Email:               user.Email,
+                UserId:              user.Id,
+                TenantId:            user.TenantId,
+                Role:                roles.FirstOrDefault() ?? "",
+                Permissions:         permissions,
+                DefaultLandingRoute: landingRoute,
+                Routes:              routes.Select(r => new RouteDto(r.Path, r.Name, r.IsLanding)).ToList(),
+                ExpiresAt:           expiresAt
             );
         }
     }

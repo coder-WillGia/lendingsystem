@@ -40,6 +40,9 @@ namespace LendingSystem.Infrastructure.Persistence
         // Tenants table
         public DbSet<Tenant> Tenants => Set<Tenant>();
 
+        // RbacRoutes table
+        public DbSet<RbacRoute> RbacRoutes => Set<RbacRoute>();
+
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options, ITenantProvider tenantProvider)
             : base(options)
         {
@@ -356,6 +359,21 @@ namespace LendingSystem.Infrastructure.Persistence
                 entity.HasOne(e => e.Role)
                     .WithMany()
                     .HasForeignKey(e => e.RoleId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<RbacRoute>(entity =>
+            {
+                entity.ToTable("rbac_routes");
+                entity.Property(e => e.Path).IsRequired().HasColumnName("path").HasMaxLength(250);
+                entity.HasIndex(e => e.Path).IsUnique();
+                entity.Property(e => e.Name).IsRequired().HasColumnName("name").HasMaxLength(100);
+                entity.Property(e => e.IsLanding).HasColumnName("is_landing");
+                entity.Property(e => e.PermissionId).HasColumnName("permission_id");
+
+                entity.HasOne(e => e.Permission)
+                    .WithMany()
+                    .HasForeignKey(e => e.PermissionId)
                     .OnDelete(DeleteBehavior.Cascade);
             });
 

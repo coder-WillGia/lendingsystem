@@ -30,7 +30,13 @@ namespace LendingSystem.Frontend.Services
                     var result = await response.Content.ReadFromJsonAsync<LoginResponse>();
                     if (result != null)
                     {
-                        _authState.Login(result.Token, result.UserId, result.Role);
+                        _authState.Login(
+                            result.Token,
+                            result.UserId,
+                            result.Role,
+                            result.Permissions,
+                            result.DefaultLandingRoute,
+                            result.Routes);
                         return null; // Retornar null indica éxito
                     }
                     return "No se pudo procesar la respuesta del servidor.";

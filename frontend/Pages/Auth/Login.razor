@@ -84,15 +84,9 @@
             isSuccess = true;
             StateHasChanged();
             await Task.Delay(1500);
-            
-            if (AuthState.UserRole == "SuperAdmin")
-            {
-                Navigation.NavigateTo("/superadmin/dashboard");
-            }
-            else
-            {
-                Navigation.NavigateTo("/dashboard");
-            }
+
+            // DefaultLandingRoute viene del backend (base de datos) — sin rutas quemadas
+            Navigation.NavigateTo(AuthState.DefaultLandingRoute);
         }
         else
         {

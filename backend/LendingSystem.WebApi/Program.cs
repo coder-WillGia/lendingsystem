@@ -96,7 +96,8 @@ builder.Services.AddScoped<ITokenGenerator,        JwtTokenGenerator>();
 builder.Services.AddScoped<IUserRepository,        UserRepository>();
 builder.Services.AddScoped<ITenantRepository,      TenantRepository>();
 builder.Services.AddScoped<IRoleRepository,        RoleRepository>();
-builder.Services.AddScoped<IRoleAssignmentPolicy, RoleAssignmentPolicy>();
+builder.Services.AddScoped<IRbacRouteRepository,   RbacRouteRepository>();
+builder.Services.AddScoped<IRoleAssignmentPolicy,  RoleAssignmentPolicy>();
 builder.Services.AddValidatorsFromAssemblyContaining<LoginValidator>();
 
 // 4. Resolve Database Connection string from Environment or AppSettings (no hardcode)
@@ -134,6 +135,20 @@ using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     dbContext.Database.EnsureCreated();
+    
+    // Programmatic DB synchronization: Ensure rbac_routes table exists without migration
+    dbContext.Database.ExecuteSqlRaw(@"
+        CREATE TABLE IF NOT EXISTS rbac_routes (
+            id UUID PRIMARY KEY,
+            path VARCHAR(250) NOT NULL UNIQUE,
+            name VARCHAR(100) NOT NULL,
+            is_landing BOOLEAN NOT NULL DEFAULT FALSE,
+            permission_id UUID NOT NULL REFERENCES rbac_permissions(id) ON DELETE CASCADE,
+            created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMP WITH TIME ZONE
+        );
+    ");
+    
     DatabaseSeeder.Seed(dbContext);
 }
 

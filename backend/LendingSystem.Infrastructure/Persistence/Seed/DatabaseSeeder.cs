@@ -137,9 +137,36 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
             SeedRolePermissions(context);
             SeedUserRole(context);
             SeedRoleAssignments(context);
+            SeedRoutes(context);
 
             // Single SaveChanges for all pending changes above
             context.SaveChanges();
+        }
+
+        private static void SeedRoutes(ApplicationDbContext context)
+        {
+            var existingIds = context.RbacRoutes
+                .Select(r => r.Id)
+                .ToHashSet();
+
+            var missing = new List<RbacRoute>();
+
+            var superadminPermissionId = Guid.Parse("2a0e24cf-75a9-4678-831e-450f757270b2"); // PermPlatformTenantsManage
+            var generalDashboardPermissionId = Guid.Parse("225159cf-0d85-49fe-8ad3-22a3d2f664cd"); // PermCustomersRead
+
+            if (!existingIds.Contains(Guid.Parse("d0a6c6b4-2b7e-4091-a1b7-d1cb77b4d1c9")))
+                missing.Add(new RbacRoute(Guid.Parse("d0a6c6b4-2b7e-4091-a1b7-d1cb77b4d1c9"), "/superadmin/dashboard", "SuperAdmin Dashboard", true, superadminPermissionId));
+            
+            if (!existingIds.Contains(Guid.Parse("d1a6c6b4-2b7e-4091-a1b7-d1cb77b4d1c9")))
+                missing.Add(new RbacRoute(Guid.Parse("d1a6c6b4-2b7e-4091-a1b7-d1cb77b4d1c9"), "/superadmin/tenants", "Listar Empresas", false, superadminPermissionId));
+
+            if (!existingIds.Contains(Guid.Parse("d2a6c6b4-2b7e-4091-a1b7-d1cb77b4d1c9")))
+                missing.Add(new RbacRoute(Guid.Parse("d2a6c6b4-2b7e-4091-a1b7-d1cb77b4d1c9"), "/superadmin/tenants/create", "Crear Empresa", false, superadminPermissionId));
+
+            if (!existingIds.Contains(Guid.Parse("d3a6c6b4-2b7e-4091-a1b7-d1cb77b4d1c9")))
+                missing.Add(new RbacRoute(Guid.Parse("d3a6c6b4-2b7e-4091-a1b7-d1cb77b4d1c9"), "/dashboard", "Dashboard General", true, generalDashboardPermissionId));
+
+            context.RbacRoutes.AddRange(missing);
         }
 
         // ─── Roles ────────────────────────────────────────────────────────────────
