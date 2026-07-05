@@ -46,6 +46,11 @@ namespace LendingSystem.Core.Modules.CollectorAppCredentials.Application.UseCase
                 return Result<LoginApkResult>.Failure(ResultErrorType.ValidationError, "La credencial de la APK es requerida.");
             }
 
+            if (request.InstallationId == Guid.Empty)
+            {
+                return Result<LoginApkResult>.Failure(ResultErrorType.ValidationError, "El identificador de instalación (InstallationId) es requerido.");
+            }
+
             // 2. Calcular el hash HMAC-SHA256 de la credencial enviada
             string hash = _hasher.HashCredential(request.Credential);
 
@@ -70,14 +75,29 @@ namespace LendingSystem.Core.Modules.CollectorAppCredentials.Application.UseCase
                 return Result<LoginApkResult>.Failure(ResultErrorType.Unauthorized, "La credencial ha expirado.");
             }
 
-            // 5. Cargar el usuario asociado y validar estado activo
+            // 5. Validar o registrar vinculación física (Device Binding) a nivel lógico (InstallationId)
+            if (credential.InstallationId.HasValue)
+            {
+                if (credential.InstallationId.Value != request.InstallationId)
+                {
+                    return Result<LoginApkResult>.Failure(ResultErrorType.Unauthorized, "Acceso denegado: Esta credencial ya está vinculada a otra instalación.");
+                }
+            }
+            else
+            {
+                // En el primer inicio de sesión, vinculamos esta credencial con el InstallationId
+                credential.Use(request.InstallationId, request.DeviceName ?? "unknown_device_name");
+                _repository.Update(credential);
+            }
+
+            // 6. Cargar el usuario asociado y validar estado activo
             var user = await _userRepository.FindByIdWithRolesAsync(credential.UserId);
             if (user == null || !user.IsActive || user.IsDeleted)
             {
                 return Result<LoginApkResult>.Failure(ResultErrorType.Unauthorized, "El usuario asociado a este cobrador está inactivo o no existe.");
             }
 
-            // 6. Validar que el usuario tenga asignado el rol de cobrador "Collector"
+            // 7. Validar que el usuario tenga asignado el rol de cobrador "Collector"
             var roles = user.UserRoles
                 .Select(ur => ur.Role.Name)
                 .Distinct()
@@ -94,9 +114,12 @@ namespace LendingSystem.Core.Modules.CollectorAppCredentials.Application.UseCase
                 .Distinct()
                 .ToList();
 
-            // 7. Actualizar metadatos de uso en la credencial
-            credential.Use(request.DeviceId ?? "unknown_device", request.DeviceName ?? "unknown_device_name");
-            _repository.Update(credential);
+            // Si es posterior al primer login pero actualiza metadatos (e.g. last used at), lo guardamos:
+            if (credential.InstallationId.HasValue)
+            {
+                credential.Use(request.InstallationId, request.DeviceName ?? "unknown_device_name");
+                _repository.Update(credential);
+            }
 
             // 8. Gestionar la sesión única activa del cobrador (Revocar previas)
             await _sessionRepository.RevokeAllUserSessionsAsync(user.Id);
@@ -111,7 +134,7 @@ namespace LendingSystem.Core.Modules.CollectorAppCredentials.Application.UseCase
                 expiresAt
             );
             await _sessionRepository.AddAsync(newSession);
-            await _sessionRepository.SaveChangesAsync(); // Nota: user session repo guarda en su propio repo o a través del DB context
+            await _sessionRepository.SaveChangesAsync();
 
             // 9. Confirmar cambios globales
             await _unitOfWork.SaveChangesAsync(cancellationToken);

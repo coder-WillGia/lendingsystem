@@ -44,6 +44,21 @@ namespace LendingSystem.Infrastructure.Modules.CollectorAppCredentials
                 .HasMaxLength(20)
                 .HasConversion<string>();
 
+            builder.Property(e => e.CredentialVersion)
+                .IsRequired()
+                .HasColumnName("credential_version")
+                .HasDefaultValue(1);
+
+            builder.Property(e => e.RotationReason)
+                .HasColumnName("rotation_reason")
+                .HasMaxLength(100);
+
+            builder.Property(e => e.InstallationId)
+                .HasColumnName("installation_id");
+
+            builder.Property(e => e.DeviceName)
+                .HasColumnName("device_name");
+
             builder.Property(e => e.CreatedByUserId)
                 .HasColumnName("created_by_user_id");
 
@@ -59,12 +74,6 @@ namespace LendingSystem.Infrastructure.Modules.CollectorAppCredentials
 
             builder.Property(e => e.LastUsedAt)
                 .HasColumnName("last_used_at");
-
-            builder.Property(e => e.DeviceId)
-                .HasColumnName("device_id");
-
-            builder.Property(e => e.DeviceName)
-                .HasColumnName("device_name");
 
             builder.Property(e => e.UpdatedAt)
                 .HasColumnName("updated_at");

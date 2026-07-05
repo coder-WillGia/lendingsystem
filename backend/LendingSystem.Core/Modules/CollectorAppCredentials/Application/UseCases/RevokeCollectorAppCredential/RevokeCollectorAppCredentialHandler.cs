@@ -42,11 +42,13 @@ namespace LendingSystem.Core.Modules.CollectorAppCredentials.Application.UseCase
 
             // 3. Cargar y revocar todas las credenciales de la APK de este cobrador
             var credentials = await _repository.GetByCollectorIdAsync(request.CollectorId, cancellationToken);
+            string reason = request.RotationReason ?? "AdministrativeReset";
+
             foreach (var cred in credentials)
             {
                 if (cred.Status == CollectorAppCredentialStatus.Active)
                 {
-                    cred.Revoke();
+                    cred.Revoke(reason);
                     _repository.Update(cred);
                 }
             }

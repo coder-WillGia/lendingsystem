@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using MediatR;
 using LendingSystem.Core.Modules.CollectorAppCredentials.Domain.Entities;
+using LendingSystem.Core.Modules.CollectorAppCredentials.Domain.ValueObjects;
 using LendingSystem.Core.Modules.CollectorAppCredentials.Domain.Services;
 using LendingSystem.Core.Modules.CollectorAppCredentials.Application.Ports;
 using LendingSystem.Core.Modules.Shared.Domain.Repositories;
@@ -41,12 +42,23 @@ namespace LendingSystem.Core.Modules.CollectorAppCredentials.Application.UseCase
                 return Result<GenerateCollectorAppCredentialResult>.Failure(ResultErrorType.Unauthorized, "No está autorizado para administrar este cobrador.");
             }
 
-            // 3. Revocar credenciales activas previas (sólo se permite una sesión de APK activa a la vez)
+            // 3. Revocar credenciales activas previas e incrementar versión
             var existingCredentials = await _repository.GetByCollectorIdAsync(request.CollectorId, cancellationToken);
+            int nextVersion = 1;
+            string reason = request.RotationReason ?? "ManualRotation";
+
             foreach (var cred in existingCredentials)
             {
-                cred.Revoke();
-                _repository.Update(cred);
+                if (cred.CredentialVersion >= nextVersion)
+                {
+                    nextVersion = cred.CredentialVersion + 1;
+                }
+
+                if (cred.Status == CollectorAppCredentialStatus.Active)
+                {
+                    cred.Revoke(reason);
+                    _repository.Update(cred);
+                }
             }
 
             // 4. Generar 32 bytes de seguridad
@@ -68,7 +80,7 @@ namespace LendingSystem.Core.Modules.CollectorAppCredentials.Application.UseCase
             // Calcular HMAC-SHA256
             string hash = _hasher.HashCredential(credentialPlainText);
 
-            // 5. Crear la entidad Credential
+            // 5. Crear la entidad Credential con versión incrementada
             var credential = new CollectorAppCredential(
                 id: Guid.NewGuid(),
                 collectorId: request.CollectorId,
@@ -76,7 +88,8 @@ namespace LendingSystem.Core.Modules.CollectorAppCredentials.Application.UseCase
                 tenantId: request.TenantId,
                 credentialHash: hash,
                 credentialPrefix: credentialPrefix,
-                createdByUserId: request.CreatedByUserId
+                createdByUserId: request.CreatedByUserId,
+                credentialVersion: nextVersion
             );
 
             // 6. Guardar en base de datos

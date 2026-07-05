@@ -5,6 +5,7 @@ namespace LendingSystem.Core.Modules.CollectorAppCredentials.Application.UseCase
 {
     public sealed record RevokeCollectorAppCredentialCommand(
         Guid TenantId,
-        Guid CollectorId
+        Guid CollectorId,
+        string? RotationReason = null
     ) : IRequest<Result<bool>>;
 }

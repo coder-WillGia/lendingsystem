@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using LendingSystem.Core.Modules.CollectorAppCredentials.Application.UseCases;
 using LendingSystem.Core.Modules.CollectorAppCredentials.Application.UseCases.RevokeCollectorAppCredential;
@@ -28,6 +29,7 @@ namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
 
         private static async Task<IResult> Handle(
             Guid collectorId,
+            [FromBody] RevokeRequest request,
             ClaimsPrincipal claimsPrincipal,
             IMediator mediator,
             CancellationToken ct)
@@ -39,7 +41,7 @@ namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
                 return Results.Json(new { Message = "No se pudo identificar el Tenant del usuario autenticado." }, statusCode: StatusCodes.Status403Forbidden);
             }
 
-            var command = new RevokeCollectorAppCredentialCommand(tenantId, collectorId);
+            var command = new RevokeCollectorAppCredentialCommand(tenantId, collectorId, request.RotationReason);
             var result = await mediator.Send(command, ct);
 
             if (result.IsSuccess)
@@ -54,5 +56,9 @@ namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
                 _                            => Results.BadRequest(new { Message = result.ErrorMessage })
             };
         }
+
+        private sealed record RevokeRequest(
+            string? RotationReason
+        );
     }
 }

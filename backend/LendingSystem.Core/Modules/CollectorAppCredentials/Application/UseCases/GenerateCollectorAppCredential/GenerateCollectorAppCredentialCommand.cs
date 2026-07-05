@@ -6,6 +6,7 @@ namespace LendingSystem.Core.Modules.CollectorAppCredentials.Application.UseCase
     public sealed record GenerateCollectorAppCredentialCommand(
         Guid TenantId,
         Guid CollectorId,
-        Guid CreatedByUserId
+        Guid CreatedByUserId,
+        string? RotationReason = null
     ) : IRequest<Result<GenerateCollectorAppCredentialResult>>;
 }

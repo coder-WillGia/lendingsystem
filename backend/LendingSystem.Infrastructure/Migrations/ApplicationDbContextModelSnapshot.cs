@@ -449,9 +449,11 @@ namespace LendingSystem.Infrastructure.Migrations
                         .HasColumnType("character varying(16)")
                         .HasColumnName("credential_prefix");
 
-                    b.Property<string>("DeviceId")
-                        .HasColumnType("text")
-                        .HasColumnName("device_id");
+                    b.Property<int>("CredentialVersion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("credential_version");
 
                     b.Property<string>("DeviceName")
                         .HasColumnType("text")
@@ -461,6 +463,10 @@ namespace LendingSystem.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expires_at");
 
+                    b.Property<Guid?>("InstallationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("installation_id");
+
                     b.Property<DateTime?>("LastUsedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_used_at");
@@ -468,6 +474,11 @@ namespace LendingSystem.Infrastructure.Migrations
                     b.Property<DateTime?>("RevokedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("revoked_at");
+
+                    b.Property<string>("RotationReason")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("rotation_reason");
 
                     b.Property<string>("Status")
                         .IsRequired()

@@ -12,12 +12,14 @@ namespace LendingSystem.Core.Modules.CollectorAppCredentials.Domain.Entities
         public string CredentialHash { get; private set; } = null!;
         public string CredentialPrefix { get; private set; } = null!;
         public CollectorAppCredentialStatus Status { get; private set; }
+        public int CredentialVersion { get; private set; }
+        public string? RotationReason { get; private set; }
+        public Guid? InstallationId { get; private set; }
+        public string? DeviceName { get; private set; }
         public Guid? CreatedByUserId { get; private set; }
         public DateTime? ExpiresAt { get; private set; }
         public DateTime? RevokedAt { get; private set; }
         public DateTime? LastUsedAt { get; private set; }
-        public string? DeviceId { get; private set; }
-        public string? DeviceName { get; private set; }
 
         protected CollectorAppCredential() { }
 
@@ -29,6 +31,7 @@ namespace LendingSystem.Core.Modules.CollectorAppCredentials.Domain.Entities
             string credentialHash,
             string credentialPrefix,
             Guid? createdByUserId,
+            int credentialVersion = 1,
             DateTime? expiresAt = null)
         {
             if (id == Guid.Empty)
@@ -43,6 +46,8 @@ namespace LendingSystem.Core.Modules.CollectorAppCredentials.Domain.Entities
                 throw new ArgumentException("Credential hash cannot be empty.", nameof(credentialHash));
             if (string.IsNullOrWhiteSpace(credentialPrefix))
                 throw new ArgumentException("Credential prefix cannot be empty.", nameof(credentialPrefix));
+            if (credentialVersion <= 0)
+                throw new ArgumentException("Credential version must be positive.", nameof(credentialVersion));
 
             Id = id;
             CollectorId = collectorId;
@@ -51,22 +56,24 @@ namespace LendingSystem.Core.Modules.CollectorAppCredentials.Domain.Entities
             CredentialHash = credentialHash;
             CredentialPrefix = credentialPrefix;
             Status = CollectorAppCredentialStatus.Active;
+            CredentialVersion = credentialVersion;
             CreatedByUserId = createdByUserId;
             ExpiresAt = expiresAt;
         }
 
-        public void Revoke()
+        public void Revoke(string? rotationReason = null)
         {
             if (Status == CollectorAppCredentialStatus.Revoked) return;
             Status = CollectorAppCredentialStatus.Revoked;
             RevokedAt = DateTime.UtcNow;
+            RotationReason = rotationReason;
             UpdatedAt = DateTime.UtcNow;
         }
 
-        public void Use(string deviceId, string deviceName)
+        public void Use(Guid installationId, string deviceName)
         {
             LastUsedAt = DateTime.UtcNow;
-            DeviceId = deviceId;
+            InstallationId = installationId;
             DeviceName = deviceName;
             UpdatedAt = DateTime.UtcNow;
         }

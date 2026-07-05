@@ -1,3 +1,4 @@
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using MediatR;
@@ -15,7 +16,6 @@ namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
     {
         public void MapEndpoint(IEndpointRouteBuilder app)
         {
-            // Nota: Este endpoint es público ya que sirve para iniciar sesión desde la APK
             app.MapPost("/api/v1/auth/login-apk", Handle)
                .WithName("LoginApk")
                .WithTags("Auth")
@@ -32,7 +32,7 @@ namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
         {
             var command = new LoginApkCommand(
                 request.Credential,
-                request.DeviceId,
+                request.InstallationId,
                 request.DeviceName
             );
 
@@ -53,7 +53,7 @@ namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
 
         private sealed record LoginApkRequest(
             string Credential,
-            string? DeviceId,
+            Guid InstallationId,
             string? DeviceName
         );
     }

@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using LendingSystem.Core.Modules.CollectorAppCredentials.Application.UseCases;
 using LendingSystem.Core.Modules.CollectorAppCredentials.Application.UseCases.GenerateCollectorAppCredential;
@@ -29,6 +30,7 @@ namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
 
         private static async Task<IResult> Handle(
             Guid collectorId,
+            [FromBody] GenerateRequest request,
             ClaimsPrincipal claimsPrincipal,
             IMediator mediator,
             CancellationToken ct)
@@ -48,7 +50,13 @@ namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
                 return Results.Unauthorized();
             }
 
-            var command = new GenerateCollectorAppCredentialCommand(tenantId, collectorId, creatorUserId);
+            var command = new GenerateCollectorAppCredentialCommand(
+                tenantId, 
+                collectorId, 
+                creatorUserId, 
+                request.RotationReason
+            );
+            
             var result = await mediator.Send(command, ct);
 
             if (result.IsSuccess)
@@ -63,5 +71,9 @@ namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
                 _                            => Results.BadRequest(new { Message = result.ErrorMessage })
             };
         }
+
+        private sealed record GenerateRequest(
+            string? RotationReason
+        );
     }
 }
