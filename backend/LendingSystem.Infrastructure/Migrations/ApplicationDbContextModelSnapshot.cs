@@ -97,13 +97,15 @@ namespace LendingSystem.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id");
+                        .HasColumnName("id")
+                        .HasComment("Identificador único del permiso.");
 
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
-                        .HasColumnName("code");
+                        .HasColumnName("code")
+                        .HasComment("Código técnico granular único del permiso usado en validaciones (ej: 'collectors.credentials.generate').");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -113,11 +115,13 @@ namespace LendingSystem.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(250)
                         .HasColumnType("character varying(250)")
-                        .HasColumnName("description");
+                        .HasColumnName("description")
+                        .HasComment("Descripción legible del propósito de este permiso en la aplicación.");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
-                        .HasColumnName("is_active");
+                        .HasColumnName("is_active")
+                        .HasComment("Indica si el permiso está activo y habilitado para control de accesos.");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -128,7 +132,10 @@ namespace LendingSystem.Infrastructure.Migrations
                     b.HasIndex("Code")
                         .IsUnique();
 
-                    b.ToTable("rbac_permissions", (string)null);
+                    b.ToTable("rbac_permissions", null, t =>
+                        {
+                            t.HasComment("Almacena los permisos atómicos o privilegios del sistema (ej: 'loans.create', 'collectors.credentials.generate').");
+                        });
                 });
 
             modelBuilder.Entity("LendingSystem.Core.Modules.Auth.Domain.Entities.RbacRoute", b =>
@@ -181,7 +188,8 @@ namespace LendingSystem.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id");
+                        .HasColumnName("id")
+                        .HasComment("Identificador único del rol.");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -191,17 +199,20 @@ namespace LendingSystem.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(250)
                         .HasColumnType("character varying(250)")
-                        .HasColumnName("description");
+                        .HasColumnName("description")
+                        .HasComment("Explicación corta de las capacidades y responsabilidades del rol.");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
-                        .HasColumnName("is_active");
+                        .HasColumnName("is_active")
+                        .HasComment("Indica si el rol está habilitado en el sistema.");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
-                        .HasColumnName("name");
+                        .HasColumnName("name")
+                        .HasComment("Nombre único del rol de seguridad.");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -212,7 +223,10 @@ namespace LendingSystem.Infrastructure.Migrations
                     b.HasIndex("Name")
                         .IsUnique();
 
-                    b.ToTable("rbac_roles", (string)null);
+                    b.ToTable("rbac_roles", null, t =>
+                        {
+                            t.HasComment("Define los roles de seguridad del sistema (ej: Admin, Collector).");
+                        });
                 });
 
             modelBuilder.Entity("LendingSystem.Core.Modules.Auth.Domain.Entities.RoleAssignment", b =>
@@ -254,13 +268,15 @@ namespace LendingSystem.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id");
+                        .HasColumnName("id")
+                        .HasComment("Identificador único de la empresa.");
 
                     b.Property<string>("BusinessName")
                         .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)")
-                        .HasColumnName("business_name");
+                        .HasColumnName("business_name")
+                        .HasComment("Nombre comercial descriptivo de la empresa.");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -268,19 +284,22 @@ namespace LendingSystem.Infrastructure.Migrations
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
-                        .HasColumnName("is_active");
+                        .HasColumnName("is_active")
+                        .HasComment("Indica si la empresa está activa o suspendida en el sistema.");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)")
-                        .HasColumnName("name");
+                        .HasColumnName("name")
+                        .HasComment("Nombre oficial o razón social de la empresa.");
 
                     b.Property<string>("Ruc")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
-                        .HasColumnName("ruc");
+                        .HasColumnName("ruc")
+                        .HasComment("Registro único de contribuyente (identificador tributario único).");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -291,7 +310,10 @@ namespace LendingSystem.Infrastructure.Migrations
                     b.HasIndex("Ruc")
                         .IsUnique();
 
-                    b.ToTable("tenants", (string)null);
+                    b.ToTable("tenants", null, t =>
+                        {
+                            t.HasComment("Almacena las empresas o inquilinos de la plataforma para aislamiento multi-empresa.");
+                        });
                 });
 
             modelBuilder.Entity("LendingSystem.Core.Modules.Auth.Domain.Entities.User", b =>
@@ -299,7 +321,8 @@ namespace LendingSystem.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id");
+                        .HasColumnName("id")
+                        .HasComment("Identificador único de la cuenta de usuario.");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -313,17 +336,20 @@ namespace LendingSystem.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)")
-                        .HasColumnName("email");
+                        .HasColumnName("email")
+                        .HasComment("Correo electrónico único (utilizado como identificador de login).");
 
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)")
-                        .HasColumnName("full_name");
+                        .HasColumnName("full_name")
+                        .HasComment("Nombre completo del operador.");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
-                        .HasColumnName("is_active");
+                        .HasColumnName("is_active")
+                        .HasComment("Indica si el usuario está activo o suspendido.");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean")
@@ -332,11 +358,13 @@ namespace LendingSystem.Infrastructure.Migrations
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("text")
-                        .HasColumnName("password_hash");
+                        .HasColumnName("password_hash")
+                        .HasComment("Hash encriptado de la contraseña del usuario (Bcrypt/Argon2).");
 
                     b.Property<Guid?>("TenantId")
                         .HasColumnType("uuid")
-                        .HasColumnName("tenant_id");
+                        .HasColumnName("tenant_id")
+                        .HasComment("Identificador de la empresa (tenant) a la que pertenece el usuario. Nulo para administradores globales.");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -347,24 +375,32 @@ namespace LendingSystem.Infrastructure.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
-                    b.ToTable("users", (string)null);
+                    b.ToTable("users", null, t =>
+                        {
+                            t.HasComment("Almacena las cuentas de usuario globales del sistema (credenciales de acceso).");
+                        });
                 });
 
             modelBuilder.Entity("LendingSystem.Core.Modules.Auth.Domain.Entities.UserRole", b =>
                 {
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid")
-                        .HasColumnName("user_id");
+                        .HasColumnName("user_id")
+                        .HasComment("Identificador único del usuario asociado.");
 
                     b.Property<Guid>("RoleId")
                         .HasColumnType("uuid")
-                        .HasColumnName("role_id");
+                        .HasColumnName("role_id")
+                        .HasComment("Identificador único del rol asignado.");
 
                     b.HasKey("UserId", "RoleId");
 
                     b.HasIndex("RoleId");
 
-                    b.ToTable("rbac_user_roles", (string)null);
+                    b.ToTable("rbac_user_roles", null, t =>
+                        {
+                            t.HasComment("Tabla intermedia relacional que asocia usuarios con sus respectivos roles de seguridad.");
+                        });
                 });
 
             modelBuilder.Entity("LendingSystem.Core.Modules.Auth.Domain.Entities.UserSession", b =>
@@ -372,56 +408,69 @@ namespace LendingSystem.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id");
+                        .HasColumnName("id")
+                        .HasComment("Identificador único del registro de sesión.");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
+                        .HasColumnName("created_at")
+                        .HasComment("Fecha de inicio de la sesión.");
 
                     b.Property<string>("DeviceId")
                         .HasColumnType("text")
-                        .HasColumnName("device_id");
+                        .HasColumnName("device_id")
+                        .HasComment("Identificador lógico del dispositivo (UUID de instalación en móviles).");
 
                     b.Property<string>("DeviceName")
                         .HasColumnType("text")
-                        .HasColumnName("device_name");
+                        .HasColumnName("device_name")
+                        .HasComment("Nombre legible del dispositivo (ej: 'Samsung Galaxy S23' o 'Chrome/Windows').");
 
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("expires_at");
+                        .HasColumnName("expires_at")
+                        .HasComment("Fecha de expiración de la sesión.");
 
                     b.Property<string>("IpAddress")
                         .HasMaxLength(45)
                         .HasColumnType("character varying(45)")
-                        .HasColumnName("ip_address");
+                        .HasColumnName("ip_address")
+                        .HasComment("Dirección IP desde donde se inició sesión.");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
-                        .HasColumnName("is_active");
+                        .HasColumnName("is_active")
+                        .HasComment("Indica si la sesión sigue activa y es válida para refrescar tokens.");
 
                     b.Property<DateTime?>("LastActivityAt")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("last_activity_at");
+                        .HasColumnName("last_activity_at")
+                        .HasComment("Fecha de última actividad/petición de esta sesión (para expiración por inactividad).");
 
                     b.Property<DateTime?>("RevokedAt")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("revoked_at");
+                        .HasColumnName("revoked_at")
+                        .HasComment("Fecha y hora exacta en la que la sesión fue cerrada o revocada.");
 
                     b.Property<Guid>("SessionId")
                         .HasColumnType("uuid")
-                        .HasColumnName("session_id");
+                        .HasColumnName("session_id")
+                        .HasComment("Identificador único UUID de la sesión (enviado como Refresh Token).");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
+                        .HasColumnName("updated_at")
+                        .HasComment("Fecha de última actualización del registro.");
 
                     b.Property<string>("UserAgent")
                         .HasColumnType("text")
-                        .HasColumnName("user_agent");
+                        .HasColumnName("user_agent")
+                        .HasComment("User Agent del navegador o cliente HTTP que realizó la conexión.");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid")
-                        .HasColumnName("user_id");
+                        .HasColumnName("user_id")
+                        .HasComment("Identificador del usuario asociado a la sesión.");
 
                     b.HasKey("Id");
 
@@ -430,7 +479,10 @@ namespace LendingSystem.Infrastructure.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("user_sessions", (string)null);
+                    b.ToTable("user_sessions", null, t =>
+                        {
+                            t.HasComment("Registra las sesiones de usuario activas, utilizadas para el control de Refresh Tokens y auditoría de accesos.");
+                        });
                 });
 
             modelBuilder.Entity("LendingSystem.Core.Modules.CashMovements.Domain.Entities.CashMovement", b =>
