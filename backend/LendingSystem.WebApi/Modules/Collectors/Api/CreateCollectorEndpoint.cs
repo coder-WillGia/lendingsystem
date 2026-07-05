@@ -61,7 +61,7 @@ namespace LendingSystem.WebApi.Modules.Collectors.Api
 
             if (result.IsSuccess)
             {
-                return Results.Created($"/api/v1/tenant/collectors/{result.Value!.CollectorId}", result.Value);
+                return Results.Created($"/api/v1/tenant/collectors/{result.Value!.Collector.Id}", result.Value);
             }
 
             return result.ErrorType switch

@@ -6,7 +6,11 @@ namespace LendingSystem.Core.Modules.Auth.Domain.Entities
 {
     public class Role : BaseEntity
     {
+        public const string CollectorRoleCode = "Collector";
+        public const string AdminRoleCode = "Admin";
+
         public string Name { get; private set; } = null!;
+        public string Code => Name; // Technical immutable code alias
         public string Description { get; private set; } = null!;
         public bool IsActive { get; private set; }
 

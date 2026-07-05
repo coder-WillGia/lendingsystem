@@ -10,6 +10,7 @@ namespace LendingSystem.Infrastructure.Modules.CollectorAppCredentials
         {
             services.AddScoped<ICollectorAppCredentialRepository, CollectorAppCredentialRepository>();
             services.AddSingleton<ICredentialHasher, HmacSha256CredentialHasher>();
+            services.AddScoped<ICollectorCredentialGenerator, CollectorCredentialGenerator>();
             return services;
         }
     }

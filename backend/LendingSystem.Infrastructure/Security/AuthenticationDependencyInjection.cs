@@ -36,6 +36,7 @@ namespace LendingSystem.Infrastructure.Security
 
             services.AddSingleton(jwtSettings);
             services.AddSingleton<IPasswordHasherService, Argon2PasswordHasherService>();
+            services.AddScoped<LendingSystem.Core.Modules.Auth.Application.Services.IPasswordGenerator, PasswordGenerator>();
 
             services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 .AddJwtBearer(options =>

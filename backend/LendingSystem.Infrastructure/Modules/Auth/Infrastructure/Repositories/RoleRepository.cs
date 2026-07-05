@@ -22,6 +22,14 @@ namespace LendingSystem.Infrastructure.Modules.Auth.Infrastructure.Repositories
                 .FirstOrDefaultAsync(r => r.Name == name && r.IsActive);
         }
 
+        public async Task<Role?> FindByCodeAsync(string code)
+        {
+            // Ojo: Actualmente buscamos por Name en base de datos ya que representa el código estable.
+            // Si en el futuro agregamos una columna 'code', solo cambiaremos esta línea.
+            return await _context.Roles
+                .FirstOrDefaultAsync(r => r.Name == code && r.IsActive);
+        }
+
         public async Task<List<Role>> FindByIdsAsync(IEnumerable<Guid> ids)
         {
             return await _context.Roles
