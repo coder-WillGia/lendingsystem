@@ -14,6 +14,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
+builder.Services.AddAuthorization();
+
 // Load environment variables from frontend/.env file
 EnvLoader.Load();
 
@@ -31,6 +33,8 @@ if (string.IsNullOrWhiteSpace(backendUrl))
 {
     throw new InvalidOperationException("La variable de entorno 'BACKEND_URL' no está configurada en el archivo frontend/.env.");
 }
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddControllers();
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(backendUrl) });
 builder.Services.AddScoped<AuthState>();
 builder.Services.AddScoped<ApiClient>();
@@ -47,11 +51,15 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
+app.UseStaticFiles();
+
+app.UseRouting();
+app.UseAuthorization();
 app.UseAntiforgery();
 
 app.MapStaticAssets();
+app.MapControllers(); // Habilita los endpoints locales como bff/login
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

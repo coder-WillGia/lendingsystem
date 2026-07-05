@@ -27,21 +27,43 @@
         </div>
 
         <article class="content px-4 py-4">
-            @Body
+            @if (isCheckingAuth)
+            {
+                <div class="d-flex justify-content-center align-items-center" style="height: 50vh;">
+                    <div class="spinner-premium"></div>
+                </div>
+            }
+            else
+            {
+                @Body
+            }
         </article>
     </main>
 </div>
 
 @code {
+    private bool isCheckingAuth = true;
+
     protected override void OnInitialized()
     {
         AuthState.OnChange += StateHasChanged;
-        
-        // Secure all private dashboard pages
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        isCheckingAuth = true;
+
         if (!AuthState.IsAuthenticated)
         {
-            Navigation.NavigateTo("/login");
+            // Intentar recuperar la sesión desde la cookie (soporte F5)
+            var sessionRestored = await AuthService.InitializeSessionAsync();
+            if (!sessionRestored)
+            {
+                Navigation.NavigateTo("/login");
+            }
         }
+
+        isCheckingAuth = false;
     }
 
     private string GetInitials(string? name)

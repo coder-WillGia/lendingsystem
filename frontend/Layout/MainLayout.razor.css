@@ -4,7 +4,7 @@
     flex-direction: column;
     min-height: 100vh;
     background: var(--bg-gradient);
-    color: #ffffff;
+    color: var(--text-primary);
     font-family: 'Outfit', sans-serif;
 }
 
@@ -16,15 +16,15 @@ main {
 }
 
 .sidebar {
-    background: rgba(15, 23, 42, 0.45);
-    backdrop-filter: blur(12px);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    background: rgba(255, 255, 255, 0.4);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(99, 102, 241, 0.08);
 }
 
 .top-row {
-    background: rgba(15, 23, 42, 0.25);
+    background: rgba(255, 255, 255, 0.25);
     backdrop-filter: blur(12px);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid rgba(99, 102, 241, 0.08);
     justify-content: flex-end;
     height: 4rem;
     display: flex;

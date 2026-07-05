@@ -11,14 +11,11 @@
 
 <PageTitle>Agregar Administrador - LendingSystem</PageTitle>
 
-<div class="p-4 rounded-4" style="background: rgba(30, 41, 59, 0.45); backdrop-filter: blur(16px); border: 1px solid var(--glass-border); max-width: 600px; margin: 0 auto;">
-    
-    <!-- Header -->
-    <div class="mb-4 pb-3" style="border-bottom: 1px solid var(--glass-border);">
-        <h1 style="font-size: 1.8rem; font-weight: 700; margin: 0; background: linear-gradient(to right, #ffffff, #a5b4fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
-            Agregar Administrador
-        </h1>
-        <p style="color: var(--text-secondary); margin: 0.2rem 0 0 0; font-size: 0.9rem;">
+<section class="tenant-admin-create-shell">
+    <div class="tenant-admin-create-header">
+        <span class="tenant-admin-kicker">Usuarios de plataforma</span>
+        <h1>Agregar Administrador</h1>
+        <p>
             @if (tenant != null)
             {
                 <span>Registra una nueva cuenta de administrador para <strong>@tenant.TenantName</strong>.</span>
@@ -32,7 +29,7 @@
 
     @if (isLoadingTenant || isLoadingRoles)
     {
-        <div class="d-flex justify-content-center align-items-center py-4">
+        <div class="tenant-admin-loading">
             <div class="spinner-border text-indigo" role="status" style="width: 2rem; height: 2rem; color: #818cf8;">
                 <span class="visually-hidden">Cargando datos...</span>
             </div>
@@ -43,7 +40,7 @@
         <!-- Alertas de Feedback -->
         @if (!string.IsNullOrEmpty(errorMessage))
         {
-            <div class="alert-premium mb-4" style="background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.3); color: #fca5a5; display: flex; align-items: center; gap: 0.6rem;">
+            <div class="alert-premium tenant-admin-alert-error">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-exclamation-circle" viewBox="0 0 16 16">
                     <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
                     <path d="M7.002 11a1 1 0 1 1 2 0 1 1 0 0 1-2 0zM7.1-3.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0L7.1-3.995z"/>
@@ -54,7 +51,7 @@
 
         @if (isSuccess)
         {
-            <div class="alert-premium mb-4" style="background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.3); color: #a7f3d0; display: flex; align-items: center; gap: 0.6rem;">
+            <div class="alert-premium tenant-admin-alert-success">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-check-circle" viewBox="0 0 16 16">
                     <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
                     <path d="M10.97 4.97a.235.235 0 0 0-.02.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-1.071-1.05z"/>
@@ -63,43 +60,41 @@
             </div>
         }
 
-        <form @onsubmit="HandleCreate">
-            <!-- Campo Empresa Informativo -->
-            <div class="mb-3">
-                <label class="label-premium">Empresa Seleccionada</label>
-                <input type="text" class="input-premium" value="@(tenant?.TenantName ?? TenantId)" disabled style="background: rgba(15, 23, 42, 0.3); color: #94a3b8;" />
+        <form class="tenant-admin-form" @onsubmit="HandleCreate">
+            <div class="tenant-admin-field">
+                <label class="tenant-admin-label">Empresa Seleccionada</label>
+                <input type="text" class="tenant-admin-input tenant-admin-input-readonly" value="@(tenant?.TenantName ?? TenantId)" disabled />
             </div>
 
-            <div class="mb-3">
-                <label class="label-premium">Nombre Completo</label>
-                <input type="text" class="input-premium" placeholder="Ej. Alejandro Admin" @bind="request.FullName" required disabled="@(isLoading || !isRoleReady)" />
+            <div class="tenant-admin-field">
+                <label class="tenant-admin-label">Nombre Completo</label>
+                <input type="text" class="tenant-admin-input" placeholder="Ej. Alejandro Admin" @bind="request.FullName" required disabled="@(isLoading || !isRoleReady)" />
             </div>
 
-            <div class="mb-3">
-                <label class="label-premium">Correo Electrónico</label>
-                <input type="email" class="input-premium" placeholder="admin@empresa.com" @bind="request.Email" required disabled="@(isLoading || !isRoleReady)" />
+            <div class="tenant-admin-field">
+                <label class="tenant-admin-label">Correo Electrónico</label>
+                <input type="email" class="tenant-admin-input" placeholder="admin@empresa.com" @bind="request.Email" required disabled="@(isLoading || !isRoleReady)" />
             </div>
 
-            <div class="mb-3">
-                <label class="label-premium">Contraseña Temporal</label>
-                <input type="password" class="input-premium" placeholder="Contraseña temporal" @bind="request.Password" required disabled="@(isLoading || !isRoleReady)" />
+            <div class="tenant-admin-field">
+                <label class="tenant-admin-label">Contraseña Temporal</label>
+                <input type="password" class="tenant-admin-input" placeholder="Contraseña temporal" @bind="request.Password" required disabled="@(isLoading || !isRoleReady)" />
             </div>
 
-            <div class="mb-4">
-                <label class="label-premium">Rol Asignado (Obtenido de BD)</label>
-                <input type="text" class="input-premium" value="Admin" disabled style="background: rgba(15, 23, 42, 0.3); color: #94a3b8;" />
+            <div class="tenant-admin-field tenant-admin-field-last">
+                <label class="tenant-admin-label">Rol Asignado (Obtenido de BD)</label>
+                <input type="text" class="tenant-admin-input tenant-admin-input-readonly" value="Admin" disabled />
                 @if (!isRoleReady && !isLoadingRoles)
                 {
-                    <span class="text-danger" style="font-size: 0.75rem; display: block; margin-top: 0.3rem;">Error: No se pudo resolver el ID del Rol 'Admin' desde la base de datos.</span>
+                    <span class="tenant-admin-help-error">Error: No se pudo resolver el ID del Rol 'Admin' desde la base de datos.</span>
                 }
             </div>
 
-            <!-- Botones -->
-            <div class="d-flex justify-content-end gap-2" style="border-top: 1px solid var(--glass-border); padding-top: 1.5rem;">
-                <button type="button" class="btn-premium" style="margin: 0; width: auto; padding: 0.6rem 1.5rem; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);" @onclick="Cancel" disabled="@isLoading">
+            <div class="tenant-admin-actions">
+                <button type="button" class="tenant-admin-btn tenant-admin-btn-ghost" @onclick="Cancel" disabled="@isLoading">
                     Cancelar
                 </button>
-                <button type="submit" class="btn-premium" style="margin: 0; width: auto; padding: 0.6rem 2rem;" disabled="@(isLoading || !isRoleReady)">
+                <button type="submit" class="tenant-admin-btn tenant-admin-btn-primary" disabled="@(isLoading || !isRoleReady)">
                     @if (isLoading)
                     {
                         <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
@@ -113,7 +108,7 @@
             </div>
         </form>
     }
-</div>
+</section>
 
 @code {
     [Parameter]
@@ -145,8 +140,7 @@
         
         if (tenantResult.Error == "UNAUTHORIZED")
         {
-            AuthService.Logout();
-            Navigation.NavigateTo("/login");
+            await AuthService.Logout();
             return;
         }
         
@@ -177,8 +171,7 @@
         
         if (rolesResult.Error == "UNAUTHORIZED")
         {
-            AuthService.Logout();
-            Navigation.NavigateTo("/login");
+            await AuthService.Logout();
             return;
         }
 
@@ -226,8 +219,7 @@
         
         if (error == "UNAUTHORIZED")
         {
-            AuthService.Logout();
-            Navigation.NavigateTo("/login");
+            await AuthService.Logout();
             return;
         }
         
@@ -253,9 +245,10 @@
         isLoading = false;
     }
 
-    private void Cancel()
+    private Task Cancel()
     {
         Navigation.NavigateTo($"/superadmin/tenants/{TenantId}");
+        return Task.CompletedTask;
     }
 
     public void Dispose()

@@ -43,6 +43,9 @@ namespace LendingSystem.Infrastructure.Persistence
         // RbacRoutes table
         public DbSet<RbacRoute> RbacRoutes => Set<RbacRoute>();
 
+        // UserSessions table
+        public DbSet<UserSession> UserSessions => Set<UserSession>();
+
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options, ITenantProvider tenantProvider)
             : base(options)
         {
@@ -374,6 +377,29 @@ namespace LendingSystem.Infrastructure.Persistence
                 entity.HasOne(e => e.Permission)
                     .WithMany()
                     .HasForeignKey(e => e.PermissionId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<UserSession>(entity =>
+            {
+                entity.ToTable("user_sessions");
+                entity.Property(e => e.UserId).IsRequired().HasColumnName("user_id");
+                entity.Property(e => e.SessionId).IsRequired().HasColumnName("session_id");
+                entity.HasIndex(e => e.SessionId).IsUnique();
+                entity.Property(e => e.CreatedAt).IsRequired().HasColumnName("created_at");
+                entity.Property(e => e.ExpiresAt).IsRequired().HasColumnName("expires_at");
+                entity.Property(e => e.RevokedAt).HasColumnName("revoked_at");
+                entity.Property(e => e.IsActive).IsRequired().HasColumnName("is_active");
+                entity.Property(e => e.DeviceId).HasColumnName("device_id");
+                entity.Property(e => e.DeviceName).HasColumnName("device_name");
+                entity.Property(e => e.IpAddress).HasColumnName("ip_address");
+                entity.Property(e => e.UserAgent).HasColumnName("user_agent");
+                entity.Property(e => e.LastActivityAt).HasColumnName("last_activity_at");
+                entity.Property(e => e.UpdatedAt).HasColumnName("updated_at");
+
+                entity.HasOne(e => e.User)
+                    .WithMany()
+                    .HasForeignKey(e => e.UserId)
                     .OnDelete(DeleteBehavior.Cascade);
             });
 

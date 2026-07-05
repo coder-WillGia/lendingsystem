@@ -41,6 +41,18 @@ if (!string.IsNullOrEmpty(port))
 builder.Services.AddOpenApi();
 builder.Services.AddEndpoints();
 
+// Configurar política de CORS para permitir cookies desde el Frontend (puerto 5001)
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("BlazorClient", policy =>
+    {
+        policy.WithOrigins("http://localhost:5001")
+              .AllowAnyMethod()
+              .AllowAnyHeader()
+              .AllowCredentials(); // Obligatorio para permitir el envío de cookies HttpOnly
+    });
+});
+
 // 3. Resolve JWT Settings dynamically from Environment or AppSettings (no fallback/hardcode)
 var jwtSecret = Environment.GetEnvironmentVariable("JWT_SECRET")
                 ?? builder.Configuration["JwtSettings:SecretKey"]
@@ -80,6 +92,44 @@ builder.Services
                                            Encoding.UTF8.GetBytes(jwtSettings.SecretKey)),
             ClockSkew                = TimeSpan.Zero
         };
+
+        options.Events = new JwtBearerEvents
+        {
+            // 1. Extraer JWT desde Cookie (si existe) o desde el Header (APK Móvil)
+            OnMessageReceived = context =>
+            {
+                var token = context.Request.Cookies["LendingSystem.Auth"];
+                if (!string.IsNullOrEmpty(token))
+                {
+                    context.Token = token;
+                }
+                return Task.CompletedTask;
+            },
+            
+            // 2. Validar que la sesión siga activa y no haya sido revocada (Sesión Única Activa)
+            OnTokenValidated = async context =>
+            {
+                var sessionRepo = context.HttpContext.RequestServices.GetRequiredService<IUserSessionRepository>();
+                var jtiClaim = context.Principal?.FindFirst(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Jti)?.Value;
+                
+                if (string.IsNullOrEmpty(jtiClaim) || !Guid.TryParse(jtiClaim, out var sessionId))
+                {
+                    context.Fail("Token JWT no contiene un Session ID (jti) válido.");
+                    return;
+                }
+
+                var session = await sessionRepo.GetBySessionIdAsync(sessionId);
+                if (session == null || !session.IsActive || session.ExpiresAt <= DateTime.UtcNow || session.RevokedAt != null)
+                {
+                    context.Fail("La sesión ha sido revocada o ha expirado.");
+                    return;
+                }
+
+                // Actualizar marca de actividad
+                session.UpdateActivity();
+                await sessionRepo.SaveChangesAsync();
+            }
+        };
     });
 
 // ─── Authorization & RBAC ─────────────────────────────────────────────────────
@@ -97,6 +147,7 @@ builder.Services.AddScoped<IUserRepository,        UserRepository>();
 builder.Services.AddScoped<ITenantRepository,      TenantRepository>();
 builder.Services.AddScoped<IRoleRepository,        RoleRepository>();
 builder.Services.AddScoped<IRbacRouteRepository,   RbacRouteRepository>();
+builder.Services.AddScoped<IUserSessionRepository, UserSessionRepository>();
 builder.Services.AddScoped<IRoleAssignmentPolicy,  RoleAssignmentPolicy>();
 builder.Services.AddValidatorsFromAssemblyContaining<LoginValidator>();
 
@@ -126,6 +177,8 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 
+app.UseCors("BlazorClient");
+
 // Order matters: Authentication must come before Authorization
 app.UseAuthentication();
 app.UseAuthorization();
@@ -136,7 +189,7 @@ using (var scope = app.Services.CreateScope())
     var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     dbContext.Database.EnsureCreated();
     
-    // Programmatic DB synchronization: Ensure rbac_routes table exists without migration
+    // Programmatic DB synchronization: Ensure rbac_routes and user_sessions tables exist
     dbContext.Database.ExecuteSqlRaw(@"
         CREATE TABLE IF NOT EXISTS rbac_routes (
             id UUID PRIMARY KEY,
@@ -145,6 +198,22 @@ using (var scope = app.Services.CreateScope())
             is_landing BOOLEAN NOT NULL DEFAULT FALSE,
             permission_id UUID NOT NULL REFERENCES rbac_permissions(id) ON DELETE CASCADE,
             created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMP WITH TIME ZONE
+        );
+
+        CREATE TABLE IF NOT EXISTS user_sessions (
+            id UUID PRIMARY KEY,
+            user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            session_id UUID NOT NULL UNIQUE,
+            created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+            expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+            revoked_at TIMESTAMP WITH TIME ZONE,
+            is_active BOOLEAN NOT NULL DEFAULT TRUE,
+            device_id TEXT,
+            device_name TEXT,
+            ip_address VARCHAR(45),
+            user_agent TEXT,
+            last_activity_at TIMESTAMP WITH TIME ZONE,
             updated_at TIMESTAMP WITH TIME ZONE
         );
     ");

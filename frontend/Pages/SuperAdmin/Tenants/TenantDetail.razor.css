@@ -1,0 +1,266 @@
+.tenant-detail-shell {
+    max-width: 1120px;
+    margin: 0 auto;
+    display: grid;
+    gap: 1.2rem;
+}
+
+.tenant-detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: 1rem;
+}
+
+.tenant-detail-kicker {
+    display: inline-flex;
+    margin-bottom: 0.45rem;
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    background: rgba(79, 70, 229, 0.10);
+    color: var(--accent-primary);
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+}
+
+.tenant-detail-header h1 {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: clamp(2rem, 3.4vw, 2.8rem);
+    letter-spacing: -0.04em;
+}
+
+.tenant-detail-header p {
+    margin: 0.35rem 0 0;
+    color: var(--text-secondary);
+    line-height: 1.7;
+}
+
+.tenant-detail-back-btn,
+.tenant-admin-add-btn {
+    border: none;
+    border-radius: 16px;
+    padding: 0.92rem 1.25rem;
+    font-weight: 700;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.tenant-detail-back-btn {
+    background: rgba(255, 255, 255, 0.88);
+    color: var(--text-primary);
+    border: 1px solid rgba(131, 146, 184, 0.18);
+    box-shadow: 0 12px 24px rgba(64, 76, 115, 0.06);
+}
+
+.tenant-admin-add-btn {
+    background: linear-gradient(135deg, #4338ca 0%, #6366f1 100%);
+    color: #ffffff;
+    box-shadow: 0 16px 28px rgba(79, 70, 229, 0.18);
+}
+
+.tenant-detail-back-btn:hover,
+.tenant-admin-add-btn:hover {
+    transform: translateY(-1px);
+}
+
+.tenant-detail-loading,
+.tenant-admin-empty {
+    padding: 2.3rem 1.3rem;
+    border-radius: 28px;
+    background: rgba(255, 255, 255, 0.90);
+    border: 1px solid rgba(131, 146, 184, 0.14);
+    box-shadow: 0 22px 50px rgba(64, 76, 115, 0.07);
+    text-align: center;
+}
+
+.tenant-admin-empty p {
+    margin: 0;
+    color: var(--text-secondary);
+}
+
+.tenant-detail-alert-error {
+    background: rgba(239, 68, 68, 0.09);
+    border-color: rgba(239, 68, 68, 0.16);
+    color: #b91c1c;
+}
+
+.tenant-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.tenant-detail-card,
+.tenant-status-card {
+    padding: 1.35rem;
+    border-radius: 24px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(247, 249, 252, 0.92) 100%);
+    border: 1px solid rgba(131, 146, 184, 0.14);
+    box-shadow: 0 22px 50px rgba(64, 76, 115, 0.07);
+}
+
+.tenant-detail-label {
+    display: block;
+    margin-bottom: 0.35rem;
+    color: var(--text-muted);
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.10em;
+}
+
+.tenant-detail-label.secondary {
+    margin-top: 1rem;
+}
+
+.tenant-detail-card strong {
+    display: block;
+    color: var(--text-primary);
+    font-size: 1.25rem;
+    letter-spacing: -0.02em;
+}
+
+.tenant-detail-text,
+.tenant-detail-email {
+    color: var(--text-secondary);
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.tenant-detail-mono {
+    font-family: "Consolas", "SFMono-Regular", monospace;
+    color: var(--accent-primary) !important;
+}
+
+.tenant-status-card {
+    margin-top: 0.2rem;
+}
+
+.tenant-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-top: 0.35rem;
+    font-size: 1.02rem;
+    font-weight: 700;
+}
+
+.tenant-status-pill.success {
+    color: #0f766e;
+}
+
+.tenant-status-pill.danger {
+    color: #b91c1c;
+}
+
+.tenant-status-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: currentColor;
+    display: inline-block;
+}
+
+.tenant-admins-section {
+    display: grid;
+    gap: 0.9rem;
+}
+
+.tenant-admins-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+}
+
+.tenant-admins-header h2 {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: 1.35rem;
+    letter-spacing: -0.03em;
+}
+
+.tenant-admin-table-card {
+    overflow: hidden;
+    border-radius: 28px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid rgba(131, 146, 184, 0.14);
+    box-shadow: 0 24px 56px rgba(64, 76, 115, 0.08);
+}
+
+.tenant-admin-table {
+    margin: 0;
+    color: var(--text-primary);
+}
+
+.tenant-admin-table thead th {
+    padding: 1rem 1.1rem;
+    background: rgba(243, 246, 255, 0.92);
+    color: var(--text-secondary);
+    border-bottom: 1px solid rgba(131, 146, 184, 0.16);
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.tenant-admin-table tbody td {
+    padding: 1rem 1.1rem;
+    border-bottom: 1px solid rgba(131, 146, 184, 0.10);
+    vertical-align: middle;
+    color: var(--text-secondary);
+}
+
+.tenant-admin-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.tenant-admin-table tbody tr:hover {
+    background: rgba(248, 250, 252, 0.85);
+}
+
+.tenant-admin-name {
+    color: var(--text-primary) !important;
+    font-weight: 700;
+}
+
+.align-center {
+    text-align: center;
+}
+
+.tenant-admin-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 84px;
+    padding: 0.4rem 0.8rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.tenant-admin-badge.success {
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.18);
+    color: #0f766e;
+}
+
+.tenant-admin-badge.danger {
+    background: rgba(239, 68, 68, 0.10);
+    border: 1px solid rgba(239, 68, 68, 0.16);
+    color: #b91c1c;
+}
+
+@media (max-width: 900px) {
+    .tenant-detail-header,
+    .tenant-admins-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .tenant-detail-grid {
+        grid-template-columns: 1fr;
+    }
+}

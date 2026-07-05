@@ -9,26 +9,23 @@
 
 <PageTitle>Empresas - LendingSystem</PageTitle>
 
-<div class="p-4 rounded-4" style="background: rgba(30, 41, 59, 0.45); backdrop-filter: blur(16px); border: 1px solid var(--glass-border); max-width: 1200px; margin: 0 auto;">
-    
-    <!-- Header de la sección -->
-    <div class="d-flex justify-content-between align-items-center mb-4 pb-3" style="border-bottom: 1px solid var(--glass-border);">
+<section class="tenant-list-shell">
+    <div class="tenant-list-header">
         <div>
-            <h1 style="font-size: 1.8rem; font-weight: 700; margin: 0; background: linear-gradient(to right, #ffffff, #a5b4fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
-                Gestión de Empresas (Tenants)
-            </h1>
-            <p style="color: var(--text-secondary); margin: 0.2rem 0 0 0; font-size: 0.9rem;">
+            <span class="tenant-list-kicker">Directorio</span>
+            <h1>Gestión de Empresas</h1>
+            <p>
                 Listado global de empresas clientes y sus administradores.
             </p>
         </div>
-        <button class="btn-premium" style="margin: 0; width: auto; padding: 0.6rem 1.2rem; font-size: 0.9rem; background: rgba(99, 102, 241, 0.2); border: 1px solid rgba(99, 102, 241, 0.4);" @onclick="NavigateToCreate">
+        <button class="tenant-list-create-btn" @onclick="NavigateToCreate">
             + Registrar Empresa
         </button>
     </div>
 
     @if (isLoading)
     {
-        <div class="d-flex justify-content-center align-items-center py-5">
+        <div class="tenant-loading-state">
             <div class="spinner-border text-indigo" role="status" style="width: 3rem; height: 3rem; color: #818cf8;">
                 <span class="visually-hidden">Cargando...</span>
             </div>
@@ -36,7 +33,7 @@
     }
     else if (!string.IsNullOrEmpty(errorMessage))
     {
-        <div class="alert-premium mb-4" style="background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.3); color: #fca5a5; display: flex; align-items: center; gap: 0.6rem;">
+        <div class="alert-premium tenant-list-alert-error">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-exclamation-triangle" viewBox="0 0 16 16">
                 <path d="M7.938 2.016A.13.13 0 0 1 8.002 2a.13.13 0 0 1 .063.016.146.146 0 0 1 .054.057l6.857 11.667c.036.06.035.124.002.183a.163.163 0 0 1-.054.06.116.116 0 0 1-.066.017H1.146a.115.115 0 0 1-.066-.017.163.163 0 0 1-.054-.06.176.176 0 0 1 .002-.183L7.884 2.073a.147.147 0 0 1 .054-.057zm1.044-.45a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566z"/>
                 <path d="M7.002 12a1 1 0 1 1 2 0 1 1 0 0 1-2 0zM7.1 5.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995z"/>
@@ -46,51 +43,51 @@
     }
     else if (tenants == null || tenants.Count == 0)
     {
-        <div class="text-center py-5 rounded-4" style="background: rgba(15, 23, 42, 0.4); border: 1px dashed var(--glass-border);">
-            <p style="color: var(--text-secondary); margin: 0; font-size: 1.1rem;">No se encontraron empresas registradas en la plataforma.</p>
-            <button class="btn-premium mt-3" style="width: auto; padding: 0.6rem 1.5rem;" @onclick="NavigateToCreate">Crear primera empresa</button>
+        <div class="tenant-empty-state">
+            <p>No se encontraron empresas registradas en la plataforma.</p>
+            <button class="tenant-list-create-btn tenant-list-create-btn-inline" @onclick="NavigateToCreate">Crear primera empresa</button>
         </div>
     }
     else
     {
-        <div class="table-responsive rounded-4" style="background: rgba(15, 23, 42, 0.35); border: 1px solid var(--glass-border); overflow: hidden;">
-            <table class="table table-dark table-hover" style="margin: 0; font-size: 0.95rem; background: transparent;">
+        <div class="tenant-table-card">
+            <table class="table tenant-table">
                 <thead>
-                    <tr style="background: rgba(30, 41, 59, 0.8); border-bottom: 2px solid var(--glass-border);">
-                        <th class="p-3" style="font-weight: 600;">Empresa</th>
-                        <th class="p-3" style="font-weight: 600;">Razón Social</th>
-                        <th class="p-3" style="font-weight: 600;">RUC</th>
-                        <th class="p-3" style="font-weight: 600;">Admin Principal</th>
-                        <th class="p-3" style="font-weight: 600;">Email Admin</th>
-                        <th class="p-3" style="font-weight: 600; text-align: center;">Estado</th>
-                        <th class="p-3" style="font-weight: 600; text-align: center;">Fecha de Creación</th>
-                        <th class="p-3" style="font-weight: 600; text-align: center;">Acciones</th>
+                    <tr>
+                        <th>Empresa</th>
+                        <th>Razón Social</th>
+                        <th>RUC</th>
+                        <th>Admin Principal</th>
+                        <th>Email Admin</th>
+                        <th class="align-center">Estado</th>
+                        <th class="align-center">Fecha de Creación</th>
+                        <th class="align-center">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var tenant in tenants)
                     {
-                        <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); vertical-align: middle;">
-                            <td class="p-3" style="font-weight: 600; color: #ffffff;">@tenant.TenantName</td>
-                            <td class="p-3" style="color: var(--text-secondary);">@tenant.BusinessName</td>
-                            <td class="p-3" style="color: var(--text-secondary); font-family: monospace;">@tenant.Ruc</td>
-                            <td class="p-3" style="color: #cbd5e1;">@(tenant.AdminFullName ?? "-")</td>
-                            <td class="p-3" style="color: var(--text-secondary);">@(tenant.AdminEmail ?? "-")</td>
-                            <td class="p-3" style="text-align: center;">
+                        <tr>
+                            <td class="tenant-name-cell">@tenant.TenantName</td>
+                            <td>@tenant.BusinessName</td>
+                            <td class="tenant-ruc-cell">@tenant.Ruc</td>
+                            <td>@(tenant.AdminFullName ?? "-")</td>
+                            <td>@(tenant.AdminEmail ?? "-")</td>
+                            <td class="align-center">
                                 @if (tenant.IsActive)
                                 {
-                                    <span class="badge" style="background: rgba(16, 185, 129, 0.15); color: var(--success-color); border: 1px solid rgba(16, 185, 129, 0.3); padding: 0.4rem 0.8rem; border-radius: 20px; font-weight: 500;">Activo</span>
+                                    <span class="tenant-status-badge success">Activo</span>
                                 }
                                 else
                                 {
-                                    <span class="badge" style="background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); padding: 0.4rem 0.8rem; border-radius: 20px; font-weight: 500;">Inactivo</span>
+                                    <span class="tenant-status-badge danger">Inactivo</span>
                                 }
                             </td>
-                            <td class="p-3" style="text-align: center; color: var(--text-secondary); font-size: 0.85rem;">
+                            <td class="align-center tenant-date-cell">
                                 @tenant.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
                             </td>
-                            <td class="p-3" style="text-align: center;">
-                                <button class="btn-premium" style="margin: 0; width: auto; padding: 0.4rem 0.9rem; font-size: 0.8rem; background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.3);" @onclick="() => NavigateToDetail(tenant.TenantId)">
+                            <td class="align-center">
+                                <button class="tenant-detail-btn" @onclick="() => NavigateToDetail(tenant.TenantId)">
                                     Ver Detalle
                                 </button>
                             </td>
@@ -100,7 +97,7 @@
             </table>
         </div>
     }
-</div>
+</section>
 
 @code {
     private List<TenantWithAdminResponse>? tenants;
@@ -122,8 +119,7 @@
         
         if (result.Error == "UNAUTHORIZED")
         {
-            AuthService.Logout();
-            Navigation.NavigateTo("/login");
+            await AuthService.Logout();
             return;
         }
         

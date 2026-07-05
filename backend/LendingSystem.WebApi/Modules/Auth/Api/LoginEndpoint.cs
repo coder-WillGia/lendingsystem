@@ -24,6 +24,7 @@ namespace LendingSystem.WebApi.Modules.Auth.Api
 
         private static async Task<IResult> Handle(
             LoginRequest request,
+            HttpContext httpContext,
             ISender sender,
             FluentValidation.IValidator<LoginCommand> validator)
         {
@@ -43,6 +44,18 @@ namespace LendingSystem.WebApi.Modules.Auth.Api
             try
             {
                 var response = await sender.Send(command);
+
+                // Configurar la Cookie Segura HttpOnly con el Token JWT
+                var cookieOptions = new CookieOptions
+                {
+                    HttpOnly = true,
+                    Secure   = httpContext.Request.IsHttps, // Solo requiere Secure (SSL) si la llamada es por HTTPS
+                    SameSite = SameSiteMode.Lax,
+                    Expires  = response.ExpiresAt
+                };
+
+                httpContext.Response.Cookies.Append("LendingSystem.Auth", response.Token, cookieOptions);
+
                 return Results.Ok(response);
             }
             catch (UnauthorizedAccessException ex)
@@ -51,7 +64,6 @@ namespace LendingSystem.WebApi.Modules.Auth.Api
             }
         }
 
-        // Local request DTO — only lives in the endpoint slice
         private sealed record LoginRequest(string Email, string Password);
     }
 }

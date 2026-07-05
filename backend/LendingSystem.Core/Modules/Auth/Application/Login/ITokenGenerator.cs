@@ -13,7 +13,8 @@ namespace LendingSystem.Core.Modules.Auth.Application.Login
         (string Token, DateTime ExpiresAt) Generate(
             User user,
             IEnumerable<string> roles,
-            IEnumerable<string> permissions
+            IEnumerable<string> permissions,
+            Guid sessionId
         );
     }
 }

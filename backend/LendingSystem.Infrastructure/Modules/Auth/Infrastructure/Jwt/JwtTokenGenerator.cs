@@ -22,7 +22,8 @@ namespace LendingSystem.Infrastructure.Modules.Auth.Infrastructure.Jwt
         public (string Token, DateTime ExpiresAt) Generate(
             User user,
             IEnumerable<string> roles,
-            IEnumerable<string> permissions)
+            IEnumerable<string> permissions,
+            Guid sessionId)
         {
             var expiresAt = DateTime.UtcNow.AddMinutes(_settings.ExpirationMinutes);
 
@@ -31,7 +32,7 @@ namespace LendingSystem.Infrastructure.Modules.Auth.Infrastructure.Jwt
                 new(JwtRegisteredClaimNames.Sub,   user.Id.ToString()),
                 new(JwtRegisteredClaimNames.Email, user.Email),
                 new(JwtRegisteredClaimNames.Name,  user.FullName),
-                new(JwtRegisteredClaimNames.Jti,   Guid.NewGuid().ToString()),
+                new(JwtRegisteredClaimNames.Jti,   sessionId.ToString()),
             };
 
             if (user.TenantId.HasValue)
