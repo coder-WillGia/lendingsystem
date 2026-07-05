@@ -14,7 +14,7 @@ namespace LendingSystem.Infrastructure.Persistence
                                   ?? throw new InvalidOperationException("Database connection string is missing.");
 
             services.AddDbContext<ApplicationDbContext>(options =>
-                options.UseNpgsql(connectionString));
+                options.UseNpgsql(connectionString, o => o.MigrationsHistoryTable("__ef_migrations_history")));
 
             services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<ApplicationDbContext>());
 

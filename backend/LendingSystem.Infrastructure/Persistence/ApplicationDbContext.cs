@@ -100,18 +100,7 @@ namespace LendingSystem.Infrastructure.Persistence
                 }
             }
 
-            // Tenant table mapping
-            modelBuilder.Entity<Tenant>(entity =>
-            {
-                entity.ToTable("tenants");
-                entity.Property(e => e.Name).IsRequired().HasColumnName("name").HasMaxLength(150);
-                entity.Property(e => e.BusinessName).HasColumnName("business_name").HasMaxLength(150);
-                entity.Property(e => e.Ruc).IsRequired().HasColumnName("ruc").HasMaxLength(20);
-                entity.Property(e => e.IsActive).HasColumnName("is_active");
-            });
-
-            // Customer mapping
-            modelBuilder.ApplyConfiguration(new LendingSystem.Infrastructure.Modules.Customers.Persistence.CustomerEntityConfiguration());
+            modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
 
             // Loan mapping
             modelBuilder.Entity<Loan>(entity =>
@@ -263,35 +252,6 @@ namespace LendingSystem.Infrastructure.Persistence
             });
 
             // RBAC Tables Mapping
-            modelBuilder.Entity<User>(entity =>
-            {
-                entity.ToTable("users");
-                entity.Property(e => e.TenantId).HasColumnName("tenant_id");
-                entity.Property(e => e.FullName).IsRequired().HasColumnName("full_name").HasMaxLength(150);
-                entity.Property(e => e.Email).IsRequired().HasColumnName("email").HasMaxLength(150);
-                entity.HasIndex(e => e.Email).IsUnique();
-                entity.Property(e => e.PasswordHash).IsRequired().HasColumnName("password_hash");
-                entity.Property(e => e.IsActive).HasColumnName("is_active");
-            });
-
-            modelBuilder.Entity<Role>(entity =>
-            {
-                entity.ToTable("rbac_roles");
-                entity.Property(e => e.Name).IsRequired().HasColumnName("name").HasMaxLength(50);
-                entity.HasIndex(e => e.Name).IsUnique();
-                entity.Property(e => e.Description).HasColumnName("description").HasMaxLength(250);
-                entity.Property(e => e.IsActive).HasColumnName("is_active");
-            });
-
-            modelBuilder.Entity<Permission>(entity =>
-            {
-                entity.ToTable("rbac_permissions");
-                entity.Property(e => e.Code).IsRequired().HasColumnName("code").HasMaxLength(50);
-                entity.HasIndex(e => e.Code).IsUnique();
-                entity.Property(e => e.Description).HasColumnName("description").HasMaxLength(250);
-                entity.Property(e => e.IsActive).HasColumnName("is_active");
-            });
-
             modelBuilder.Entity<RoleAssignment>(entity =>
             {
                 entity.ToTable("rbac_role_assignments");
@@ -361,31 +321,6 @@ namespace LendingSystem.Infrastructure.Persistence
                     .OnDelete(DeleteBehavior.Cascade);
             });
 
-            modelBuilder.Entity<UserSession>(entity =>
-            {
-                entity.ToTable("user_sessions");
-                entity.Property(e => e.UserId).IsRequired().HasColumnName("user_id");
-                entity.Property(e => e.SessionId).IsRequired().HasColumnName("session_id");
-                entity.HasIndex(e => e.SessionId).IsUnique();
-                entity.Property(e => e.CreatedAt).IsRequired().HasColumnName("created_at");
-                entity.Property(e => e.ExpiresAt).IsRequired().HasColumnName("expires_at");
-                entity.Property(e => e.RevokedAt).HasColumnName("revoked_at");
-                entity.Property(e => e.IsActive).IsRequired().HasColumnName("is_active");
-                entity.Property(e => e.DeviceId).HasColumnName("device_id");
-                entity.Property(e => e.DeviceName).HasColumnName("device_name");
-                entity.Property(e => e.IpAddress).HasColumnName("ip_address");
-                entity.Property(e => e.UserAgent).HasColumnName("user_agent");
-                entity.Property(e => e.LastActivityAt).HasColumnName("last_activity_at");
-                entity.Property(e => e.UpdatedAt).HasColumnName("updated_at");
-
-                entity.HasOne(e => e.User)
-                    .WithMany()
-                    .HasForeignKey(e => e.UserId)
-                    .OnDelete(DeleteBehavior.Cascade);
-            });
-
-            // Seed data is managed in Infrastructure/Persistence/Seed/DatabaseSeeder.cs
-            // It is executed at application startup via Program.cs (EnsureCreated + DatabaseSeeder.Seed)
         }
 
         public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)

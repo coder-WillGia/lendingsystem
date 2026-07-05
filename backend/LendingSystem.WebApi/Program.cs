@@ -2,7 +2,6 @@ using System;
 using LendingSystem.Core.Modules.Auth.Application.Login;
 using LendingSystem.Core.Modules.Shared.Domain.Repositories;
 using LendingSystem.Infrastructure;
-using LendingSystem.Infrastructure.Persistence;
 using LendingSystem.WebApi.Modules.Shared.Api;
 using LendingSystem.WebApi.Modules.Shared.Infrastructure;
 using FluentValidation;
@@ -66,9 +65,6 @@ app.UseCors("BlazorClient");
 // Order matters: Authentication must come before Authorization
 app.UseAuthentication();
 app.UseAuthorization();
-
-// ─── Database Initialization & Startup Seed ──────────────────────────────────
-app.InitializeInfrastructureDatabase();
 
 // ─── Map Minimal API Endpoints (Vertical Slices) ──────────────────────────────
 app.MapEndpoints();
