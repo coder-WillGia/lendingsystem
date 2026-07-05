@@ -32,6 +32,7 @@ namespace LendingSystem.WebApi.Modules.Customers.Api
             [FromBody] CreateCustomerRequest request,
             ClaimsPrincipal claimsPrincipal,
             IMediator mediator,
+            FluentValidation.IValidator<CreateCustomerCommand> validator,
             CancellationToken ct)
         {
             // 1. Extraer tenant_id desde los claims del usuario autenticado
@@ -53,7 +54,14 @@ namespace LendingSystem.WebApi.Modules.Customers.Api
                 Longitude:    request.Longitude
             );
 
-            // 3. Invocar al caso de uso
+            // 3. Validar formatos e inputs usando FluentValidation
+            var validationResult = await validator.ValidateAsync(command, ct);
+            if (!validationResult.IsValid)
+            {
+                return Results.BadRequest(new { Message = validationResult.Errors[0].ErrorMessage });
+            }
+
+            // 4. Invocar al caso de uso
             var result = await mediator.Send(command, ct);
 
             // 4. Traducir el resultado tipado a códigos HTTP sin lógica de negocio en el endpoint

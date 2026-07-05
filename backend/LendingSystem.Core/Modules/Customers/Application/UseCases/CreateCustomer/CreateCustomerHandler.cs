@@ -6,6 +6,7 @@ using LendingSystem.Core.Modules.Customers.Domain;
 using LendingSystem.Core.Modules.Customers.Domain.ValueObjects;
 using LendingSystem.Core.Modules.Customers.Domain.Services;
 using LendingSystem.Core.Modules.Customers.Application.Ports;
+using LendingSystem.Core.Modules.Shared.Domain.Repositories;
 
 namespace LendingSystem.Core.Modules.Customers.Application.UseCases.CreateCustomer
 {
@@ -13,13 +14,16 @@ namespace LendingSystem.Core.Modules.Customers.Application.UseCases.CreateCustom
     {
         private readonly ICustomerRepository _customerRepository;
         private readonly CustomerDomainService _customerDomainService;
+        private readonly IUnitOfWork _unitOfWork;
 
         public CreateCustomerHandler(
             ICustomerRepository customerRepository, 
-            CustomerDomainService customerDomainService)
+            CustomerDomainService customerDomainService,
+            IUnitOfWork unitOfWork)
         {
             _customerRepository = customerRepository;
             _customerDomainService = customerDomainService;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<Result<CreateCustomerResult>> Handle(CreateCustomerCommand request, CancellationToken cancellationToken)
@@ -49,24 +53,33 @@ namespace LendingSystem.Core.Modules.Customers.Application.UseCases.CreateCustom
             }
 
             // 3. Validar regla de negocio de DNI único usando el Domain Service
-            var isUnique = await _customerDomainService.IsNationalIdUniqueAsync(request.TenantId, request.NationalId, cancellationToken);
-            if (!isUnique)
+            var isDniUnique = await _customerDomainService.IsNationalIdUniqueAsync(request.TenantId, request.NationalId, cancellationToken);
+            if (!isDniUnique)
             {
                 return Result<CreateCustomerResult>.Failure(ResultErrorType.Conflict, $"El cliente con documento '{request.NationalId}' ya está registrado en esta empresa.");
             }
 
-            // 4. Construir Location si se envían coordenadas
-            CustomerLocation? location = null;
-            if (request.Latitude.HasValue && request.Longitude.HasValue)
+            // 4. Validar regla de negocio de Teléfono celular único usando el Domain Service
+            var isPhoneUnique = await _customerDomainService.IsPhoneNumberUniqueAsync(request.TenantId, request.PhoneNumber, cancellationToken);
+            if (!isPhoneUnique)
             {
-                try
-                {
-                    location = new CustomerLocation(request.Latitude.Value, request.Longitude.Value);
-                }
-                catch (ArgumentOutOfRangeException ex)
-                {
-                    return Result<CreateCustomerResult>.Failure(ResultErrorType.ValidationError, ex.Message);
-                }
+                return Result<CreateCustomerResult>.Failure(ResultErrorType.Conflict, $"El cliente con número telefónico '{request.PhoneNumber}' ya está registrado en esta empresa.");
+            }
+
+            // 5. Construir Location obligatoria
+            if (!request.Latitude.HasValue || !request.Longitude.HasValue)
+            {
+                return Result<CreateCustomerResult>.Failure(ResultErrorType.ValidationError, "Las coordenadas de geolocalización (latitud y longitud) son obligatorias.");
+            }
+
+            CustomerLocation? location = null;
+            try
+            {
+                location = new CustomerLocation(request.Latitude.Value, request.Longitude.Value);
+            }
+            catch (ArgumentOutOfRangeException ex)
+            {
+                return Result<CreateCustomerResult>.Failure(ResultErrorType.ValidationError, ex.Message);
             }
 
             // 5. Crear entidad Customer
@@ -82,6 +95,7 @@ namespace LendingSystem.Core.Modules.Customers.Application.UseCases.CreateCustom
 
             // 6. Guardar en la base de datos
             await _customerRepository.AddAsync(customer, cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
 
             var resultPayload = new CreateCustomerResult(
                 Id: customer.Id,

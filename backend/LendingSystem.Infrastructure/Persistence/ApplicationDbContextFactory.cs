@@ -3,7 +3,6 @@ using System.IO;
 using LendingSystem.Core.Modules.Shared.Domain.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
-using Microsoft.Extensions.Configuration;
 
 namespace LendingSystem.Infrastructure.Persistence
 {
@@ -11,19 +10,13 @@ namespace LendingSystem.Infrastructure.Persistence
     {
         public ApplicationDbContext CreateDbContext(string[] args)
         {
-            var webApiPath = ResolveWebApiPath();
-            var configuration = new ConfigurationBuilder()
-                .SetBasePath(webApiPath)
-                .AddJsonFile("appsettings.json", optional: true)
-                .AddEnvironmentVariables()
-                .Build();
-
-            var connectionString = Environment.GetEnvironmentVariable("DATABASE_URL")
-                ?? configuration.GetConnectionString("DefaultConnection");
+            LoadEnvironmentVariablesFromDotEnv();
+            var connectionString = Environment.GetEnvironmentVariable("DATABASE_URL");
 
             if (string.IsNullOrWhiteSpace(connectionString) || connectionString == "DATABASE_URL_PLACEHOLDER")
             {
-                connectionString = "Host=localhost;Port=5432;Database=lending_system;Username=postgres;Password=postgres";
+                throw new InvalidOperationException(
+                    "No se pudo resolver DATABASE_URL desde backend/.env o desde las variables de entorno del sistema. Verifica que exista, que no use un placeholder y que tenga una cadena de conexión valida.");
             }
 
             var optionsBuilder = new DbContextOptionsBuilder<ApplicationDbContext>();
@@ -32,25 +25,70 @@ namespace LendingSystem.Infrastructure.Persistence
             return new ApplicationDbContext(optionsBuilder.Options, new DesignTimeTenantProvider());
         }
 
-        private static string ResolveWebApiPath()
+        private static void LoadEnvironmentVariablesFromDotEnv()
+        {
+            var backendRootPath = ResolveBackendRootPath();
+            var envFilePath = Path.Combine(backendRootPath, ".env");
+
+            if (!File.Exists(envFilePath))
+            {
+                throw new DirectoryNotFoundException(
+                    "No se encontro backend/.env para el contexto de diseno de Entity Framework. Asegurate de que el archivo exista y que el comando se ejecute desde el workspace correcto.");
+            }
+
+            foreach (var line in File.ReadAllLines(envFilePath))
+            {
+                if (string.IsNullOrWhiteSpace(line) || line.StartsWith("#"))
+                {
+                    continue;
+                }
+
+                var separatorIndex = line.IndexOf('=');
+                if (separatorIndex < 1)
+                {
+                    continue;
+                }
+
+                var key = line[..separatorIndex].Trim();
+                var value = line[(separatorIndex + 1)..].Trim();
+
+                if (value.StartsWith("\"", StringComparison.Ordinal) && value.EndsWith("\"", StringComparison.Ordinal) && value.Length >= 2)
+                {
+                    value = value[1..^1];
+                }
+                else if (value.StartsWith("'", StringComparison.Ordinal) && value.EndsWith("'", StringComparison.Ordinal) && value.Length >= 2)
+                {
+                    value = value[1..^1];
+                }
+
+                if (!string.IsNullOrWhiteSpace(key))
+                {
+                    Environment.SetEnvironmentVariable(key, value);
+                }
+            }
+        }
+
+        private static string ResolveBackendRootPath()
         {
             var currentDirectory = Directory.GetCurrentDirectory();
             var candidatePaths = new[]
             {
-                Path.Combine(currentDirectory, "backend", "LendingSystem.WebApi"),
-                Path.Combine(currentDirectory, "LendingSystem.WebApi"),
-                Path.Combine(currentDirectory, "..", "LendingSystem.WebApi")
+                Path.Combine(currentDirectory, "backend"),
+                currentDirectory,
+                Path.Combine(currentDirectory, "..")
             };
 
             foreach (var candidatePath in candidatePaths)
             {
-                if (Directory.Exists(candidatePath))
+                var fullPath = Path.GetFullPath(candidatePath);
+                if (File.Exists(Path.Combine(fullPath, ".env")))
                 {
-                    return Path.GetFullPath(candidatePath);
+                    return fullPath;
                 }
             }
 
-            throw new DirectoryNotFoundException("Could not resolve the LendingSystem.WebApi path for design-time DbContext creation.");
+            throw new DirectoryNotFoundException(
+                "No se encontró backend/.env para el contexto de diseño de Entity Framework. Asegúrate de que el archivo exista y que el comando se ejecute desde el workspace correcto.");
         }
 
         private sealed class DesignTimeTenantProvider : ITenantProvider

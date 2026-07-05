@@ -8,11 +8,13 @@ namespace LendingSystem.Core.Modules.Customers.Application.Ports
 {
     public interface ICustomerRepository
     {
-        /// <summary>
-        /// Determina si ya existe un cliente con el mismo documento dentro de la empresa,
-        /// incluyendo aquellos que estén eliminados lógicamente (soft-delete).
-        /// </summary>
         Task<bool> ExistsByNationalIdIncludingDeletedAsync(Guid tenantId, string nationalId, CancellationToken ct);
+
+        /// <summary>
+        /// Determina si ya existe un cliente con el mismo número telefónico dentro de la empresa,
+        /// incluyendo aquellos que estén eliminados lógicamente.
+        /// </summary>
+        Task<bool> ExistsByPhoneNumberIncludingDeletedAsync(Guid tenantId, string phoneNumber, CancellationToken ct);
         
         /// <summary>
         /// Agrega un nuevo cliente al contexto de persistencia.

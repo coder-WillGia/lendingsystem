@@ -5,6 +5,8 @@ using LendingSystem.WebApi.Modules.Customers.Api;
 using LendingSystem.WebApi.Modules.Loans.Api;
 using LendingSystem.WebApi.Modules.Payments.Api;
 using LendingSystem.WebApi.Modules.Users.Api;
+using LendingSystem.WebApi.Modules.CollectorAppCredentials.Api;
+using LendingSystem.WebApi.Modules.Collectors.Api;
 
 namespace LendingSystem.WebApi.Modules.Shared.Api
 {
@@ -17,7 +19,23 @@ namespace LendingSystem.WebApi.Modules.Shared.Api
             app.MapLoansModuleEndpoints();
             app.MapPaymentsModuleEndpoints();
             app.MapUsersModuleEndpoints();
+            app.MapCollectorAppCredentialsEndpoints();
+            app.MapCollectorsEndpoints();
 
+            return app;
+        }
+
+        private static IEndpointRouteBuilder MapCollectorAppCredentialsEndpoints(this IEndpointRouteBuilder app)
+        {
+            new GenerateCollectorAppCredentialEndpoint().MapEndpoint(app);
+            new LoginApkEndpoint().MapEndpoint(app);
+            new RevokeCollectorAppCredentialEndpoint().MapEndpoint(app);
+            return app;
+        }
+
+        private static IEndpointRouteBuilder MapCollectorsEndpoints(this IEndpointRouteBuilder app)
+        {
+            new CreateCollectorEndpoint().MapEndpoint(app);
             return app;
         }
     }

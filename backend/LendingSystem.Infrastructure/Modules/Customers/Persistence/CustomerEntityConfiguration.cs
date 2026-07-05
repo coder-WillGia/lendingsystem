@@ -19,6 +19,7 @@ namespace LendingSystem.Infrastructure.Modules.Customers.Persistence
 
             // Composite unique index to avoid duplication inside same tenant
             builder.HasIndex(e => new { e.TenantId, e.NationalId }).IsUnique();
+            builder.HasIndex(e => new { e.TenantId, e.PhoneNumber }).IsUnique();
 
             builder.OwnsOne(e => e.Location, loc =>
             {

@@ -3,6 +3,8 @@ using LendingSystem.Infrastructure.Modules.CashMovements;
 using LendingSystem.Infrastructure.Modules.Customers;
 using LendingSystem.Infrastructure.Modules.Loans;
 using LendingSystem.Infrastructure.Modules.Payments;
+using LendingSystem.Infrastructure.Modules.CollectorAppCredentials;
+using LendingSystem.Infrastructure.Modules.Collectors;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace LendingSystem.Infrastructure.Modules
@@ -16,6 +18,8 @@ namespace LendingSystem.Infrastructure.Modules
             services.AddLoansModule();
             services.AddPaymentsModule();
             services.AddCashMovementsModule();
+            services.AddCollectorCredentialsModule();
+            services.AddCollectorsModule();
 
             return services;
         }

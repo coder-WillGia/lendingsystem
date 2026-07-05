@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using LendingSystem.Core.Modules.Customers.Domain;
+using LendingSystem.Core.Modules.CollectorAppCredentials.Domain.Entities;
 using LendingSystem.Core.Modules.Loans.Domain.Entities;
 using LendingSystem.Core.Modules.Payments.Domain.Entities;
 using LendingSystem.Core.Modules.Collectors.Domain.Entities;
@@ -46,6 +47,9 @@ namespace LendingSystem.Infrastructure.Persistence
         // UserSessions table
         public DbSet<UserSession> UserSessions => Set<UserSession>();
 
+        // CollectorAppCredentials table
+        public DbSet<CollectorAppCredential> CollectorAppCredentials => Set<CollectorAppCredential>();
+
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options, ITenantProvider tenantProvider)
             : base(options)
         {
@@ -64,6 +68,7 @@ namespace LendingSystem.Infrastructure.Persistence
             modelBuilder.Entity<Collector>().HasQueryFilter(e => (CurrentTenantId == null || e.TenantId == CurrentTenantId) && !e.IsDeleted);
             modelBuilder.Entity<CashMovement>().HasQueryFilter(e => (CurrentTenantId == null || e.TenantId == CurrentTenantId) && !e.IsDeleted);
             modelBuilder.Entity<Expense>().HasQueryFilter(e => (CurrentTenantId == null || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+            modelBuilder.Entity<CollectorAppCredential>().HasQueryFilter(e => CurrentTenantId == null || e.TenantId == CurrentTenantId);
             
             // Installment does not support soft-delete directly (it is cascaded in database or modified via status)
             modelBuilder.Entity<Installment>().HasQueryFilter(e => CurrentTenantId == null || e.TenantId == CurrentTenantId);
@@ -191,21 +196,6 @@ namespace LendingSystem.Infrastructure.Persistence
                 });
             });
 
-            // Collector mapping
-            modelBuilder.Entity<Collector>(entity =>
-            {
-                entity.ToTable("collectors");
-                entity.Property(e => e.TenantId).HasColumnName("tenant_id");
-                entity.Property(e => e.UserId).HasColumnName("user_id");
-                entity.Property(e => e.PhoneNumber).HasColumnName("phone_number").HasMaxLength(20);
-                entity.Property(e => e.IsActive).HasColumnName("is_active");
-
-                entity.HasOne(e => e.User)
-                    .WithOne()
-                    .HasForeignKey<Collector>(e => e.UserId)
-                    .OnDelete(DeleteBehavior.Restrict);
-            });
-
             // CashMovement mapping
             modelBuilder.Entity<CashMovement>(entity =>
             {
@@ -249,76 +239,6 @@ namespace LendingSystem.Infrastructure.Persistence
                     loc.Property(l => l.Latitude).HasColumnName("latitude");
                     loc.Property(l => l.Longitude).HasColumnName("longitude");
                 });
-            });
-
-            // RBAC Tables Mapping
-            modelBuilder.Entity<RoleAssignment>(entity =>
-            {
-                entity.ToTable("rbac_role_assignments");
-                entity.HasKey(e => new { e.SourceRoleId, e.TargetRoleId });
-                entity.Property(e => e.SourceRoleId).HasColumnName("source_role_id");
-                entity.Property(e => e.TargetRoleId).HasColumnName("target_role_id");
-
-                entity.HasOne(e => e.SourceRole)
-                    .WithMany()
-                    .HasForeignKey(e => e.SourceRoleId)
-                    .OnDelete(DeleteBehavior.Cascade);
-
-                entity.HasOne(e => e.TargetRole)
-                    .WithMany()
-                    .HasForeignKey(e => e.TargetRoleId)
-                    .OnDelete(DeleteBehavior.Cascade);
-            });
-
-            modelBuilder.Entity<RolePermission>(entity =>
-            {
-                entity.ToTable("rbac_role_permissions");
-                entity.HasKey(e => new { e.RoleId, e.PermissionId });
-                entity.Property(e => e.RoleId).HasColumnName("role_id");
-                entity.Property(e => e.PermissionId).HasColumnName("permission_id");
-
-                entity.HasOne(e => e.Role)
-                    .WithMany(r => r.RolePermissions)
-                    .HasForeignKey(e => e.RoleId)
-                    .OnDelete(DeleteBehavior.Cascade);
-
-                entity.HasOne(e => e.Permission)
-                    .WithMany()
-                    .HasForeignKey(e => e.PermissionId)
-                    .OnDelete(DeleteBehavior.Cascade);
-            });
-
-            modelBuilder.Entity<UserRole>(entity =>
-            {
-                entity.ToTable("rbac_user_roles");
-                entity.HasKey(e => new { e.UserId, e.RoleId });
-                entity.Property(e => e.UserId).HasColumnName("user_id");
-                entity.Property(e => e.RoleId).HasColumnName("role_id");
-
-                entity.HasOne(e => e.User)
-                    .WithMany(u => u.UserRoles)
-                    .HasForeignKey(e => e.UserId)
-                    .OnDelete(DeleteBehavior.Cascade);
-
-                entity.HasOne(e => e.Role)
-                    .WithMany()
-                    .HasForeignKey(e => e.RoleId)
-                    .OnDelete(DeleteBehavior.Cascade);
-            });
-
-            modelBuilder.Entity<RbacRoute>(entity =>
-            {
-                entity.ToTable("rbac_routes");
-                entity.Property(e => e.Path).IsRequired().HasColumnName("path").HasMaxLength(250);
-                entity.HasIndex(e => e.Path).IsUnique();
-                entity.Property(e => e.Name).IsRequired().HasColumnName("name").HasMaxLength(100);
-                entity.Property(e => e.IsLanding).HasColumnName("is_landing");
-                entity.Property(e => e.PermissionId).HasColumnName("permission_id");
-
-                entity.HasOne(e => e.Permission)
-                    .WithMany()
-                    .HasForeignKey(e => e.PermissionId)
-                    .OnDelete(DeleteBehavior.Cascade);
             });
 
         }

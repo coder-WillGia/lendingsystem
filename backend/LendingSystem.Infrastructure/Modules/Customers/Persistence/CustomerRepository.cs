@@ -28,6 +28,13 @@ namespace LendingSystem.Infrastructure.Modules.Customers.Persistence
                 .AnyAsync(c => c.TenantId == tenantId && c.NationalId == nationalId, ct);
         }
 
+        public async Task<bool> ExistsByPhoneNumberIncludingDeletedAsync(Guid tenantId, string phoneNumber, CancellationToken ct)
+        {
+            return await _context.Set<Customer>()
+                .IgnoreQueryFilters()
+                .AnyAsync(c => c.TenantId == tenantId && c.PhoneNumber == phoneNumber, ct);
+        }
+
         public async Task AddAsync(Customer customer, CancellationToken ct)
         {
             await _context.Set<Customer>().AddAsync(customer, ct);
