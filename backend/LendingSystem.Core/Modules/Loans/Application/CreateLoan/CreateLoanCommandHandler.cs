@@ -3,7 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using LendingSystem.Core.Modules.Loans.Domain.Entities;
 using LendingSystem.Core.Modules.Loans.Domain.Repositories;
-using LendingSystem.Core.Modules.Clients.Domain.Repositories;
+using LendingSystem.Core.Modules.Customers.Application.Ports;
 using LendingSystem.Core.Modules.Shared.Domain.Repositories;
 using MediatR;
 
@@ -36,7 +36,7 @@ namespace LendingSystem.Core.Modules.Loans.Application.CreateLoan
                 throw new InvalidOperationException("Active tenant context is required.");
             }
 
-            var customer = await _customerRepository.GetByIdAsync(request.CustomerId, cancellationToken);
+            var customer = await _customerRepository.GetByIdAsync(tenantId.Value, request.CustomerId, cancellationToken);
             if (customer == null)
             {
                 throw new InvalidOperationException("The specified customer does not exist.");

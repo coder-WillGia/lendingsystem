@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using LendingSystem.Core.Modules.Clients.Domain.Entities;
+using LendingSystem.Core.Modules.Customers.Domain;
 using LendingSystem.Core.Modules.Loans.Domain.Entities;
 using LendingSystem.Core.Modules.Payments.Domain.Entities;
 using LendingSystem.Core.Modules.Collectors.Domain.Entities;
@@ -111,26 +111,7 @@ namespace LendingSystem.Infrastructure.Persistence
             });
 
             // Customer mapping
-            modelBuilder.Entity<Customer>(entity =>
-            {
-                entity.ToTable("customers");
-                entity.Property(e => e.TenantId).HasColumnName("tenant_id");
-                entity.Property(e => e.Name).IsRequired().HasColumnName("name").HasMaxLength(200);
-                entity.Property(e => e.PhoneNumber).HasColumnName("phone_number").HasMaxLength(20);
-                entity.Property(e => e.Address).HasColumnName("address").HasMaxLength(300);
-                entity.Property(e => e.BusinessName).HasColumnName("business_name").HasMaxLength(150);
-                entity.Property(e => e.NationalId).IsRequired().HasColumnName("national_id").HasMaxLength(20);
-                entity.Property(e => e.IsActive).HasColumnName("is_active");
-
-                // Composite unique index to avoid duplication inside same tenant
-                entity.HasIndex(e => new { e.TenantId, e.NationalId }).IsUnique();
-
-                entity.OwnsOne(e => e.Location, loc =>
-                {
-                    loc.Property(l => l.Latitude).HasColumnName("latitude");
-                    loc.Property(l => l.Longitude).HasColumnName("longitude");
-                });
-            });
+            modelBuilder.ApplyConfiguration(new LendingSystem.Infrastructure.Modules.Customers.Persistence.CustomerEntityConfiguration());
 
             // Loan mapping
             modelBuilder.Entity<Loan>(entity =>

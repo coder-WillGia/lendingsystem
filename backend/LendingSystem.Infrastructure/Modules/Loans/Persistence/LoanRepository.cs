@@ -9,7 +9,7 @@ using LendingSystem.Core.Modules.Loans.Domain.Repositories;
 using Microsoft.EntityFrameworkCore;
 using LendingSystem.Infrastructure.Persistence;
 
-namespace LendingSystem.Infrastructure.Modules.Loans.Infrastructure
+namespace LendingSystem.Infrastructure.Modules.Loans.Persistence
 {
     public class LoanRepository : ILoanRepository
     {

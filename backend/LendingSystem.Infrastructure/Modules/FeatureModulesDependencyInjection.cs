@@ -1,0 +1,23 @@
+using LendingSystem.Infrastructure.Modules.Auth;
+using LendingSystem.Infrastructure.Modules.CashMovements;
+using LendingSystem.Infrastructure.Modules.Customers;
+using LendingSystem.Infrastructure.Modules.Loans;
+using LendingSystem.Infrastructure.Modules.Payments;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace LendingSystem.Infrastructure.Modules
+{
+    public static class FeatureModulesDependencyInjection
+    {
+        public static IServiceCollection AddFeatureModules(this IServiceCollection services)
+        {
+            services.AddAuthModule();
+            services.AddCustomersModule();
+            services.AddLoansModule();
+            services.AddPaymentsModule();
+            services.AddCashMovementsModule();
+
+            return services;
+        }
+    }
+}

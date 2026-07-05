@@ -12,7 +12,7 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Entities
     {
         public Guid TenantId { get; private set; }
         public Guid CustomerId { get; private set; }
-        public LendingSystem.Core.Modules.Clients.Domain.Entities.Customer Customer { get; private set; } = null!;
+        public LendingSystem.Core.Modules.Customers.Domain.Customer Customer { get; private set; } = null!;
         public Guid CreatedByCollectorId { get; private set; }
         public Money PrincipalAmount { get; private set; } = null!;
         public decimal InterestRate { get; private set; } // e.g. 0.20 for 20%

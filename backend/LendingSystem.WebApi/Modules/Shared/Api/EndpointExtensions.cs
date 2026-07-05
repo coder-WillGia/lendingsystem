@@ -1,30 +1,22 @@
-using System;
-using System.Linq;
-using System.Reflection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.DependencyInjection;
+using LendingSystem.WebApi.Modules.Auth.Api;
+using LendingSystem.WebApi.Modules.Customers.Api;
+using LendingSystem.WebApi.Modules.Loans.Api;
+using LendingSystem.WebApi.Modules.Payments.Api;
+using LendingSystem.WebApi.Modules.Users.Api;
 
 namespace LendingSystem.WebApi.Modules.Shared.Api
 {
     public static class EndpointExtensions
     {
-        public static IServiceCollection AddEndpoints(this IServiceCollection services)
-        {
-            return services;
-        }
-
         public static IEndpointRouteBuilder MapEndpoints(this IEndpointRouteBuilder app)
         {
-            var endpoints = Assembly.GetExecutingAssembly()
-                .GetTypes()
-                .Where(t => t.IsClass && !t.IsAbstract && typeof(IEndpoint).IsAssignableFrom(t));
-
-            foreach (var type in endpoints)
-            {
-                var endpoint = (IEndpoint)Activator.CreateInstance(type)!;
-                endpoint.MapEndpoint(app);
-            }
+            app.MapAuthModuleEndpoints();
+            app.MapCustomersModuleEndpoints();
+            app.MapLoansModuleEndpoints();
+            app.MapPaymentsModuleEndpoints();
+            app.MapUsersModuleEndpoints();
 
             return app;
         }

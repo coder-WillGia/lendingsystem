@@ -4,7 +4,7 @@ using LendingSystem.Core.Modules.Payments.Domain.Entities;
 using LendingSystem.Core.Modules.Payments.Domain.Repositories;
 using LendingSystem.Infrastructure.Persistence;
 
-namespace LendingSystem.Infrastructure.Modules.Payments.Infrastructure
+namespace LendingSystem.Infrastructure.Modules.Payments.Persistence
 {
     public class PaymentRepository : IPaymentRepository
     {

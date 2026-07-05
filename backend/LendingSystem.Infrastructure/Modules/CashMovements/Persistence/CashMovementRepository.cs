@@ -4,7 +4,7 @@ using LendingSystem.Core.Modules.CashMovements.Domain.Entities;
 using LendingSystem.Core.Modules.CashMovements.Domain.Repositories;
 using LendingSystem.Infrastructure.Persistence;
 
-namespace LendingSystem.Infrastructure.Modules.CashMovements.Infrastructure
+namespace LendingSystem.Infrastructure.Modules.CashMovements.Persistence
 {
     public class CashMovementRepository : ICashMovementRepository
     {
