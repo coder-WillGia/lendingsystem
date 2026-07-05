@@ -86,7 +86,7 @@ namespace LendingSystem.Core.Modules.CollectorAppCredentials.Application.UseCase
             else
             {
                 // En el primer inicio de sesión, vinculamos esta credencial con el InstallationId
-                credential.Use(request.InstallationId, request.DeviceName ?? "unknown_device_name");
+                credential.Use(request.InstallationId, request.DeviceName, request.DeviceModel, request.Platform, request.AppVersion, request.AppBuildNumber);
                 _repository.Update(credential);
             }
 
@@ -117,7 +117,7 @@ namespace LendingSystem.Core.Modules.CollectorAppCredentials.Application.UseCase
             // Si es posterior al primer login pero actualiza metadatos (e.g. last used at), lo guardamos:
             if (credential.InstallationId.HasValue)
             {
-                credential.Use(request.InstallationId, request.DeviceName ?? "unknown_device_name");
+                credential.Use(request.InstallationId, request.DeviceName, request.DeviceModel, request.Platform, request.AppVersion, request.AppBuildNumber);
                 _repository.Update(credential);
             }
 

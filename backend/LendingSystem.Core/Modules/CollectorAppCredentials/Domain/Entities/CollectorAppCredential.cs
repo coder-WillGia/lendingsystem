@@ -1,6 +1,7 @@
 using System;
 using LendingSystem.Core.Modules.Shared.Domain.Entities;
 using LendingSystem.Core.Modules.CollectorAppCredentials.Domain.ValueObjects;
+using LendingSystem.Core.Modules.AppVersions.Domain.ValueObjects;
 
 namespace LendingSystem.Core.Modules.CollectorAppCredentials.Domain.Entities
 {
@@ -16,10 +17,16 @@ namespace LendingSystem.Core.Modules.CollectorAppCredentials.Domain.Entities
         public string? RotationReason { get; private set; }
         public Guid? InstallationId { get; private set; }
         public string? DeviceName { get; private set; }
+        public string? DeviceModel { get; private set; }
+        public AppPlatform? Platform { get; private set; }
+        public string? AppVersion { get; private set; }
+        public int? AppBuildNumber { get; private set; }
         public Guid? CreatedByUserId { get; private set; }
+        public Guid? RevokedByUserId { get; private set; }
         public DateTime? ExpiresAt { get; private set; }
         public DateTime? RevokedAt { get; private set; }
         public DateTime? LastUsedAt { get; private set; }
+        public DateTime? LastVersionCheckAt { get; private set; }
 
         protected CollectorAppCredential() { }
 
@@ -61,27 +68,53 @@ namespace LendingSystem.Core.Modules.CollectorAppCredentials.Domain.Entities
             ExpiresAt = expiresAt;
         }
 
-        public void Revoke(string? rotationReason = null)
+        public void Revoke(Guid? revokedByUserId = null, string? rotationReason = null)
         {
             if (Status == CollectorAppCredentialStatus.Revoked) return;
             Status = CollectorAppCredentialStatus.Revoked;
             RevokedAt = DateTime.UtcNow;
+            RevokedByUserId = revokedByUserId;
             RotationReason = rotationReason;
-            UpdatedAt = DateTime.UtcNow;
+            UpdateModifiedDate();
         }
 
-        public void Use(Guid installationId, string deviceName)
+        public void Rotate(string? rotationReason = null)
+        {
+            if (Status == CollectorAppCredentialStatus.Rotated) return;
+            Status = CollectorAppCredentialStatus.Rotated;
+            RevokedAt = DateTime.UtcNow;
+            RotationReason = rotationReason;
+            UpdateModifiedDate();
+        }
+
+        public void Use(
+            Guid installationId, 
+            string? deviceName, 
+            string? deviceModel, 
+            AppPlatform? platform, 
+            string? appVersion, 
+            int? appBuildNumber)
         {
             LastUsedAt = DateTime.UtcNow;
             InstallationId = installationId;
             DeviceName = deviceName;
-            UpdatedAt = DateTime.UtcNow;
+            DeviceModel = deviceModel;
+            Platform = platform;
+            AppVersion = appVersion;
+            AppBuildNumber = appBuildNumber;
+            UpdateModifiedDate();
+        }
+
+        public void UpdateLastVersionCheck()
+        {
+            LastVersionCheckAt = DateTime.UtcNow;
+            UpdateModifiedDate();
         }
 
         public void Expire()
         {
             Status = CollectorAppCredentialStatus.Expired;
-            UpdatedAt = DateTime.UtcNow;
+            UpdateModifiedDate();
         }
     }
 }

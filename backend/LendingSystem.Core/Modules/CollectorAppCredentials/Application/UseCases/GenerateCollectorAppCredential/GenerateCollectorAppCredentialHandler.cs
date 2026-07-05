@@ -56,7 +56,7 @@ namespace LendingSystem.Core.Modules.CollectorAppCredentials.Application.UseCase
 
                 if (cred.Status == CollectorAppCredentialStatus.Active)
                 {
-                    cred.Revoke(reason);
+                    cred.Revoke(revokedByUserId: request.CreatedByUserId, rotationReason: reason);
                     _repository.Update(cred);
                 }
             }

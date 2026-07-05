@@ -22,6 +22,76 @@ namespace LendingSystem.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("LendingSystem.Core.Modules.AppVersions.Domain.Entities.AppVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("BuildNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("build_number");
+
+                    b.Property<string>("Changelog")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("changelog");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("DownloadUrl")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("download_url");
+
+                    b.Property<string>("FileHash")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("file_hash");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_required");
+
+                    b.Property<string>("Platform")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("platform");
+
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.ToTable("app_versions", (string)null);
+                });
+
             modelBuilder.Entity("LendingSystem.Core.Modules.Auth.Domain.Entities.Permission", b =>
                 {
                     b.Property<Guid>("Id")
@@ -425,6 +495,15 @@ namespace LendingSystem.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<int?>("AppBuildNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("app_build_number");
+
+                    b.Property<string>("AppVersion")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("app_version");
+
                     b.Property<Guid>("CollectorId")
                         .HasColumnType("uuid")
                         .HasColumnName("collector_id");
@@ -455,8 +534,14 @@ namespace LendingSystem.Infrastructure.Migrations
                         .HasDefaultValue(1)
                         .HasColumnName("credential_version");
 
+                    b.Property<string>("DeviceModel")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("device_model");
+
                     b.Property<string>("DeviceName")
-                        .HasColumnType("text")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
                         .HasColumnName("device_name");
 
                     b.Property<DateTime?>("ExpiresAt")
@@ -471,9 +556,22 @@ namespace LendingSystem.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_used_at");
 
+                    b.Property<DateTime?>("LastVersionCheckAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_version_check_at");
+
+                    b.Property<string>("Platform")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("platform");
+
                     b.Property<DateTime?>("RevokedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("revoked_at");
+
+                    b.Property<Guid?>("RevokedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("revoked_by_user_id");
 
                     b.Property<string>("RotationReason")
                         .HasMaxLength(100)
@@ -500,8 +598,18 @@ namespace LendingSystem.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CollectorId");
+
+                    b.HasIndex("CreatedByUserId");
+
                     b.HasIndex("CredentialHash")
                         .IsUnique();
+
+                    b.HasIndex("RevokedByUserId");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("collector_app_credentials", (string)null);
                 });
@@ -870,6 +978,14 @@ namespace LendingSystem.Infrastructure.Migrations
                     b.ToTable("payments", (string)null);
                 });
 
+            modelBuilder.Entity("LendingSystem.Core.Modules.AppVersions.Domain.Entities.AppVersion", b =>
+                {
+                    b.HasOne("LendingSystem.Core.Modules.Auth.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("LendingSystem.Core.Modules.Auth.Domain.Entities.RbacRoute", b =>
                 {
                     b.HasOne("LendingSystem.Core.Modules.Auth.Domain.Entities.Permission", "Permission")
@@ -970,6 +1086,37 @@ namespace LendingSystem.Infrastructure.Migrations
                         });
 
                     b.Navigation("Amount")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LendingSystem.Core.Modules.CollectorAppCredentials.Domain.Entities.CollectorAppCredential", b =>
+                {
+                    b.HasOne("LendingSystem.Core.Modules.Collectors.Domain.Entities.Collector", null)
+                        .WithMany()
+                        .HasForeignKey("CollectorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LendingSystem.Core.Modules.Auth.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LendingSystem.Core.Modules.Auth.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("RevokedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LendingSystem.Core.Modules.Auth.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LendingSystem.Core.Modules.Auth.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

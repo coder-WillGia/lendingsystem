@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using LendingSystem.Core.Modules.Customers.Domain;
 using LendingSystem.Core.Modules.CollectorAppCredentials.Domain.Entities;
+using LendingSystem.Core.Modules.AppVersions.Domain.Entities;
 using LendingSystem.Core.Modules.Loans.Domain.Entities;
 using LendingSystem.Core.Modules.Payments.Domain.Entities;
 using LendingSystem.Core.Modules.Collectors.Domain.Entities;
@@ -49,6 +50,9 @@ namespace LendingSystem.Infrastructure.Persistence
 
         // CollectorAppCredentials table
         public DbSet<CollectorAppCredential> CollectorAppCredentials => Set<CollectorAppCredential>();
+
+        // AppVersions table
+        public DbSet<AppVersion> AppVersions => Set<AppVersion>();
 
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options, ITenantProvider tenantProvider)
             : base(options)

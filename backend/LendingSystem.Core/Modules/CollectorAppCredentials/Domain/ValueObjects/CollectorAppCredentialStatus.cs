@@ -4,6 +4,7 @@ namespace LendingSystem.Core.Modules.CollectorAppCredentials.Domain.ValueObjects
     {
         Active,
         Revoked,
-        Expired
+        Expired,
+        Rotated
     }
 }

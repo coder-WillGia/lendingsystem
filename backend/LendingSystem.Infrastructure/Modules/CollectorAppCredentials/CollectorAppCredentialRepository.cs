@@ -39,6 +39,12 @@ namespace LendingSystem.Infrastructure.Modules.CollectorAppCredentials
                 .ToListAsync(ct);
         }
 
+        public async Task<CollectorAppCredential?> GetByInstallationIdAsync(Guid installationId, CancellationToken ct)
+        {
+            return await _context.Set<CollectorAppCredential>()
+                .FirstOrDefaultAsync(c => c.InstallationId == installationId, ct);
+        }
+
         public async Task<bool> ExistsActiveForCollectorAsync(Guid collectorId, CancellationToken ct)
         {
             return await _context.Set<CollectorAppCredential>()
@@ -49,6 +55,49 @@ namespace LendingSystem.Infrastructure.Modules.CollectorAppCredentials
         {
             return await _context.Set<Collector>()
                 .FirstOrDefaultAsync(c => c.Id == collectorId && !c.IsDeleted && c.IsActive, ct);
+        }
+
+        public async Task RevokeAsync(Guid id, Guid? revokedByUserId, string? rotationReason, CancellationToken ct)
+        {
+            var entity = await _context.Set<CollectorAppCredential>().FindAsync(new object[] { id }, ct);
+            if (entity != null)
+            {
+                entity.Revoke(revokedByUserId, rotationReason);
+                _context.Set<CollectorAppCredential>().Update(entity);
+            }
+        }
+
+        public async Task UpdateDeviceInfoAsync(Guid id, Guid installationId, string? deviceName, string? deviceModel, CancellationToken ct)
+        {
+            var entity = await _context.Set<CollectorAppCredential>().FindAsync(new object[] { id }, ct);
+            if (entity != null)
+            {
+                entity.Use(installationId, deviceName, deviceModel, entity.Platform, entity.AppVersion, entity.AppBuildNumber);
+                _context.Set<CollectorAppCredential>().Update(entity);
+            }
+        }
+
+        public async Task UpdateLastUsedAsync(Guid id, CancellationToken ct)
+        {
+            var entity = await _context.Set<CollectorAppCredential>().FindAsync(new object[] { id }, ct);
+            if (entity != null)
+            {
+                if (entity.InstallationId.HasValue)
+                {
+                    entity.Use(entity.InstallationId.Value, entity.DeviceName, entity.DeviceModel, entity.Platform, entity.AppVersion, entity.AppBuildNumber);
+                    _context.Set<CollectorAppCredential>().Update(entity);
+                }
+            }
+        }
+
+        public async Task UpdateLastVersionCheckAsync(Guid id, CancellationToken ct)
+        {
+            var entity = await _context.Set<CollectorAppCredential>().FindAsync(new object[] { id }, ct);
+            if (entity != null)
+            {
+                entity.UpdateLastVersionCheck();
+                _context.Set<CollectorAppCredential>().Update(entity);
+            }
         }
 
         public void Update(CollectorAppCredential credential)

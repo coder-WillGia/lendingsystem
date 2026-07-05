@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using LendingSystem.Core.Modules.CollectorAppCredentials.Application.UseCases;
 using LendingSystem.Core.Modules.CollectorAppCredentials.Application.UseCases.LoginApk;
+using LendingSystem.Core.Modules.AppVersions.Domain.ValueObjects;
 using LendingSystem.WebApi.Modules.Shared.Api;
 
 namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
@@ -33,7 +34,11 @@ namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
             var command = new LoginApkCommand(
                 request.Credential,
                 request.InstallationId,
-                request.DeviceName
+                request.DeviceName,
+                request.DeviceModel,
+                request.Platform,
+                request.AppVersion,
+                request.AppBuildNumber
             );
 
             var result = await mediator.Send(command, ct);
@@ -54,7 +59,11 @@ namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
         private sealed record LoginApkRequest(
             string Credential,
             Guid InstallationId,
-            string? DeviceName
+            string? DeviceName,
+            string? DeviceModel,
+            AppPlatform? Platform,
+            string? AppVersion,
+            int? AppBuildNumber
         );
     }
 }

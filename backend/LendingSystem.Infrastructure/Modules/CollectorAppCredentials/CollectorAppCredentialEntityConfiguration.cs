@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using LendingSystem.Core.Modules.CollectorAppCredentials.Domain.Entities;
+using LendingSystem.Core.Modules.Collectors.Domain.Entities;
+using LendingSystem.Core.Modules.Auth.Domain.Entities;
 
 namespace LendingSystem.Infrastructure.Modules.CollectorAppCredentials
 {
@@ -57,10 +59,14 @@ namespace LendingSystem.Infrastructure.Modules.CollectorAppCredentials
                 .HasColumnName("installation_id");
 
             builder.Property(e => e.DeviceName)
-                .HasColumnName("device_name");
+                .HasColumnName("device_name")
+                .HasMaxLength(150);
 
             builder.Property(e => e.CreatedByUserId)
                 .HasColumnName("created_by_user_id");
+
+            builder.Property(e => e.RevokedByUserId)
+                .HasColumnName("revoked_by_user_id");
 
             builder.Property(e => e.CreatedAt)
                 .IsRequired()
@@ -77,6 +83,51 @@ namespace LendingSystem.Infrastructure.Modules.CollectorAppCredentials
 
             builder.Property(e => e.UpdatedAt)
                 .HasColumnName("updated_at");
+
+            builder.Property(e => e.AppBuildNumber)
+                .HasColumnName("app_build_number");
+
+            builder.Property(e => e.AppVersion)
+                .HasColumnName("app_version")
+                .HasMaxLength(30);
+
+            builder.Property(e => e.DeviceModel)
+                .HasColumnName("device_model")
+                .HasMaxLength(80);
+
+            builder.Property(e => e.LastVersionCheckAt)
+                .HasColumnName("last_version_check_at");
+
+            builder.Property(e => e.Platform)
+                .HasColumnName("platform")
+                .HasMaxLength(20)
+                .HasConversion<string>();
+
+            // --- Relaciones / Claves Foráneas Físicas ---
+            builder.HasOne<Collector>()
+                .WithMany()
+                .HasForeignKey(e => e.CollectorId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.HasOne<Tenant>()
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(e => e.CreatedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(e => e.RevokedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

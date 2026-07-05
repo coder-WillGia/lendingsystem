@@ -11,10 +11,12 @@ namespace LendingSystem.Infrastructure.Modules.CollectorAppCredentials
 
         public HmacSha256CredentialHasher()
         {
-            var secret = Environment.GetEnvironmentVariable("APK_CREDENTIAL_HMAC_SECRET");
+            var secret = Environment.GetEnvironmentVariable("APK_CREDENTIAL_SECRET") 
+                ?? Environment.GetEnvironmentVariable("APK_CREDENTIAL_HMAC_SECRET");
+
             if (string.IsNullOrEmpty(secret))
             {
-                throw new InvalidOperationException("The environment variable 'APK_CREDENTIAL_HMAC_SECRET' is not configured.");
+                throw new InvalidOperationException("Neither the 'APK_CREDENTIAL_SECRET' nor 'APK_CREDENTIAL_HMAC_SECRET' environment variables are configured.");
             }
             _key = Encoding.UTF8.GetBytes(secret);
         }
