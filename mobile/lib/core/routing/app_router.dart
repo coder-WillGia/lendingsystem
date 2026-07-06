@@ -1,0 +1,36 @@
+// core/routing/app_router.dart
+// GoRouter centralizado de la aplicación.
+// Todas las rutas viven aquí. Ningún widget crea rutas directamente.
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'route_names.dart';
+import '../../features/dialer/presentation/screens/dialer_screen.dart';
+import '../../features/launcher/presentation/screens/launcher_screen.dart';
+import '../../features/home/presentation/screens/home_screen.dart';
+
+/// Provider del router principal.
+/// Expuesto como Provider para que pueda ser sobreescrito en tests.
+final appRouterProvider = Provider<GoRouter>((ref) {
+  return GoRouter(
+    initialLocation: RouteNames.dialer,
+    debugLogDiagnostics: false,
+    routes: [
+      GoRoute(
+        path: RouteNames.dialer,
+        name: 'dialer',
+        builder: (context, state) => const DialerScreen(),
+      ),
+      GoRoute(
+        path: RouteNames.launcher,
+        name: 'launcher',
+        builder: (context, state) => const LauncherScreen(),
+      ),
+      GoRoute(
+        path: RouteNames.home,
+        name: 'home',
+        builder: (context, state) => const HomeScreen(),
+      ),
+    ],
+  );
+});
