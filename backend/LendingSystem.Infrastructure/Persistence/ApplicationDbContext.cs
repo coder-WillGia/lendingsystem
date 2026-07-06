@@ -120,7 +120,8 @@ namespace LendingSystem.Infrastructure.Persistence
                 entity.ToTable("loans", t => t.HasComment("Almacena los préstamos otorgados a los clientes."));
                 entity.Property(e => e.TenantId).HasColumnName("tenant_id").HasComment("Identificador de la empresa (tenant) a la que pertenece el préstamo.");
                 entity.Property(e => e.CustomerId).HasColumnName("customer_id").HasComment("Identificador del cliente prestatario.");
-                entity.Property(e => e.CreatedByCollectorId).HasColumnName("collector_id").HasComment("Identificador del cobrador que creó y aprobó el préstamo.");
+                entity.Property(e => e.CreatedByCollectorId).HasColumnName("created_by_collector_id").IsRequired(false).HasComment("Identificador del cobrador o caja central que originó y aprobó el préstamo.");
+                entity.Property(e => e.CreatedByUserId).HasColumnName("created_by_user_id").IsRequired().HasComment("Identificador del usuario (administrador o cobrador) que registró el préstamo.");
                 entity.Property(e => e.LoanConfigId).HasColumnName("loan_config_id").HasComment("Identificador de la configuración de plazo y tasa de interés aplicada.");
                 entity.Property(e => e.InterestRate).HasColumnName("interest_rate").HasPrecision(5, 4).HasComment("Tasa de interés aplicada al préstamo en formato decimal (ej: 0.1890 para 18.90%).");
                 entity.Property(e => e.TermInDays).HasColumnName("term_in_days").HasComment("Plazo total del préstamo expresado en días.");
@@ -155,6 +156,11 @@ namespace LendingSystem.Infrastructure.Persistence
                 entity.HasOne(e => e.LoanConfiguration)
                     .WithMany()
                     .HasForeignKey(e => e.LoanConfigId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne<User>()
+                    .WithMany()
+                    .HasForeignKey(e => e.CreatedByUserId)
                     .OnDelete(DeleteBehavior.Restrict);
 
                 entity.HasMany(e => e.Installments)
@@ -210,6 +216,7 @@ namespace LendingSystem.Infrastructure.Persistence
                 entity.Property(e => e.LoanId).HasColumnName("loan_id").HasComment("Identificador del préstamo asociado al pago.");
                 entity.Property(e => e.TenantId).HasColumnName("tenant_id").HasComment("Identificador de la empresa (tenant).");
                 entity.Property(e => e.CollectorId).HasColumnName("collector_id").HasComment("Identificador del cobrador que recibió y registró el dinero.");
+                entity.Property(e => e.CreatedByUserId).HasColumnName("created_by_user_id").HasComment("Identificador del usuario (operador o administrador) que registró el cobro.");
                 entity.Property(e => e.PaidAt).HasColumnName("paid_at").HasComment("Fecha y hora exacta en la que se efectuó el pago.");
                 entity.Property(e => e.CollectionAddress).HasColumnName("collection_address").HasMaxLength(300).HasComment("Dirección física aproximada donde se recolectó el pago.");
                 entity.Property(e => e.Notes).HasColumnName("notes").HasMaxLength(500).HasComment("Comentarios u observaciones adicionales sobre el pago.");
@@ -224,6 +231,11 @@ namespace LendingSystem.Infrastructure.Persistence
                     loc.Property(l => l.Latitude).HasColumnName("latitude").HasComment("Coordenada de latitud del dispositivo al registrar el pago.");
                     loc.Property(l => l.Longitude).HasColumnName("longitude").HasComment("Coordenada de longitud del dispositivo al registrar el pago.");
                 });
+
+                entity.HasOne<User>()
+                    .WithMany()
+                    .HasForeignKey(e => e.CreatedByUserId)
+                    .OnDelete(DeleteBehavior.Restrict);
             });
 
             // CashMovement mapping

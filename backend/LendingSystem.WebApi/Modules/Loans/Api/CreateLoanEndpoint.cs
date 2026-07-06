@@ -35,35 +35,37 @@ namespace LendingSystem.WebApi.Modules.Loans.Api
             IValidator<CreateLoanCommand> validator,
             CancellationToken ct)
         {
-            // 1. Resolver collector_id desde los claims si es un cobrador autenticado
-            Guid createdByCollectorId;
+            // 1. Resolver user_id desde los claims
+            var userIdClaim = claimsPrincipal.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? claimsPrincipal.FindFirst("sub")?.Value;
+            if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var createdByUserId))
+            {
+                return Results.Unauthorized();
+            }
+
+            // 2. Resolver collector_id desde los claims si es un cobrador autenticado
+            Guid? createdByCollectorId = null;
             var collectorClaim = claimsPrincipal.FindFirst("collector_id")?.Value;
 
             if (!string.IsNullOrEmpty(collectorClaim) && Guid.TryParse(collectorClaim, out var parsedCollectorId))
             {
                 createdByCollectorId = parsedCollectorId;
             }
-            else
-            {
-                // Si es un administrador, debe especificar a qué cobrador se le asigna en el body
-                if (request.CreatedByCollectorId == null || request.CreatedByCollectorId == Guid.Empty)
-                {
-                    return Results.BadRequest(new { Message = "El ID del cobrador (CreatedByCollectorId) es obligatorio para administradores." });
-                }
-                createdByCollectorId = request.CreatedByCollectorId.Value;
-            }
+
+            bool isAdmin = claimsPrincipal.IsInRole("Admin") || claimsPrincipal.IsInRole("SuperAdmin");
 
             var command = new CreateLoanCommand(
                 CustomerId: request.CustomerId,
                 CreatedByCollectorId: createdByCollectorId,
+                CreatedByUserId: createdByUserId,
                 Amount: request.Amount,
                 LoanConfigId: request.LoanConfigId,
                 FirstPaymentDate: request.FirstPaymentDate,
                 LastPaymentDate: request.LastPaymentDate,
-                ExcludeSundays: request.ExcludeSundays
+                ExcludeSundays: request.ExcludeSundays,
+                IsAdmin: isAdmin
             );
 
-            // 2. Validar formatos usando FluentValidation
+            // 3. Validar formatos usando FluentValidation
             var validationResult = await validator.ValidateAsync(command, ct);
             if (!validationResult.IsValid)
             {
@@ -83,7 +85,6 @@ namespace LendingSystem.WebApi.Modules.Loans.Api
 
         private sealed record CreateLoanRequest(
             Guid CustomerId,
-            Guid? CreatedByCollectorId,
             decimal Amount,
             int LoanConfigId,
             DateOnly FirstPaymentDate,

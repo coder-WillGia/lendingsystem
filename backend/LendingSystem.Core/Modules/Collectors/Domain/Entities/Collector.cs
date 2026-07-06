@@ -11,6 +11,7 @@ namespace LendingSystem.Core.Modules.Collectors.Domain.Entities
         public virtual User User { get; private set; } = null!;
         public string PhoneNumber { get; private set; } = null!;
         public bool IsActive { get; private set; }
+        public bool IsOfficeBox { get; private set; }
 
         // ISoftDelete properties
         public bool IsDeleted { get; private set; }
@@ -18,7 +19,7 @@ namespace LendingSystem.Core.Modules.Collectors.Domain.Entities
 
         protected Collector() { }
 
-        public Collector(Guid tenantId, Guid userId, string phoneNumber)
+        public Collector(Guid tenantId, Guid userId, string phoneNumber, bool isOfficeBox = false)
         {
             if (tenantId == Guid.Empty)
                 throw new ArgumentException("Tenant ID cannot be empty.", nameof(tenantId));
@@ -31,6 +32,7 @@ namespace LendingSystem.Core.Modules.Collectors.Domain.Entities
             UserId = userId;
             PhoneNumber = phoneNumber;
             IsActive = true;
+            IsOfficeBox = isOfficeBox;
         }
 
         public void Deactivate() => IsActive = false;

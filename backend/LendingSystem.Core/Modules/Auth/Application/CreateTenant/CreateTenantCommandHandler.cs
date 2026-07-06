@@ -5,6 +5,8 @@ using LendingSystem.Core.Modules.Auth.Domain.Entities;
 using LendingSystem.Core.Modules.Auth.Domain.Repositories;
 using LendingSystem.Core.Modules.Shared.Domain.Repositories;
 using LendingSystem.Core.Modules.Auth.Application.Login;
+using LendingSystem.Core.Modules.Collectors.Application.Ports;
+using LendingSystem.Core.Modules.Collectors.Domain.Entities;
 using MediatR;
 
 namespace LendingSystem.Core.Modules.Auth.Application.CreateTenant
@@ -14,6 +16,7 @@ namespace LendingSystem.Core.Modules.Auth.Application.CreateTenant
         private readonly ITenantRepository     _tenantRepository;
         private readonly IUserRepository       _userRepository;
         private readonly IRoleRepository       _roleRepository;
+        private readonly ICollectorRepository  _collectorRepository;
         private readonly IPasswordHasherService _passwordHasher;
         private readonly IUnitOfWork            _unitOfWork;
 
@@ -21,12 +24,14 @@ namespace LendingSystem.Core.Modules.Auth.Application.CreateTenant
             ITenantRepository tenantRepository,
             IUserRepository userRepository,
             IRoleRepository roleRepository,
+            ICollectorRepository collectorRepository,
             IPasswordHasherService passwordHasher,
             IUnitOfWork unitOfWork)
         {
             _tenantRepository = tenantRepository;
             _userRepository   = userRepository;
             _roleRepository   = roleRepository;
+            _collectorRepository = collectorRepository;
             _passwordHasher   = passwordHasher;
             _unitOfWork       = unitOfWork;
         }
@@ -72,9 +77,18 @@ namespace LendingSystem.Core.Modules.Auth.Application.CreateTenant
             // 6. Assign the "Admin" role using the DDD Aggregate Root method
             adminUser.AssignRole(adminRole.Id);
 
-            // 7. Persist both entities under a single transaction
+            // 7. Create the Administrative Collector ("Oficina Central")
+            var officeCollector = new Collector(
+                tenantId,
+                userId, // Linked to the initial Admin user
+                "000000000", // dummy phone
+                isOfficeBox: true
+            );
+
+            // 8. Persist all entities under a single transaction
             await _tenantRepository.AddAsync(tenant);
             await _userRepository.AddAsync(adminUser);
+            await _collectorRepository.AddAsync(officeCollector, cancellationToken);
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 

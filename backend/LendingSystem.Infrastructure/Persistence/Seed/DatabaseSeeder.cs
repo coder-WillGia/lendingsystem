@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using LendingSystem.Core.Modules.Auth.Domain.Entities;
+using LendingSystem.Core.Modules.Loans.Domain.Entities;
 using LendingSystem.Infrastructure.Modules.Auth.Infrastructure.Jwt;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,16 +18,11 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
         private static readonly Guid SuperAdminUserId = Guid.Parse("60d666ba-d4a4-4dd7-8ac4-f313fcbc8466");
 
         // ─── Permission IDs (fixed, idempotent, real UUIDs) ──────────────────────
-        // Platform Permissions (SuperAdmin only)
         private static readonly Guid PermPlatformUsersManage   = Guid.Parse("ef8cada2-ac01-4395-9c69-5feeb19c7c75");
         private static readonly Guid PermPlatformTenantsManage = Guid.Parse("2a0e24cf-75a9-4678-831e-450f757270b2");
-
-        // Tenant Permissions (Admin only)
         private static readonly Guid PermTenantUsersManage     = Guid.Parse("a4f89d3c-ea39-4402-be20-1b7bd5e0a0a5");
         private static readonly Guid PermTenantUsersCreate     = Guid.Parse("c5fa34e6-a0bc-467f-94d1-817ab5e1f0e2");
         private static readonly Guid PermTenantRolesAssign     = Guid.Parse("b6fb45f7-b0cd-478f-85d2-927bc6e2f1f3");
-
-        // General Business Permissions
         private static readonly Guid PermCollectorsManage     = Guid.Parse("0ad8c14c-2544-43f7-98f8-4c1033b97020");
         private static readonly Guid PermCustomersRead        = Guid.Parse("225159cf-0d85-49fe-8ad3-22a3d2f664cd");
         private static readonly Guid PermCustomersCreate      = Guid.Parse("e1737220-2218-4cad-a84d-e900130a8d57");
@@ -79,11 +75,8 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
         // ─── Role → Permission assignments ───────────────────────────────────────
         private static readonly (Guid RoleId, Guid PermissionId)[] AllRolePermissions =
         [
-            // SuperAdmin — full platform level access only (no tenant operations)
             (SuperAdminRoleId, PermPlatformUsersManage),
             (SuperAdminRoleId, PermPlatformTenantsManage),
-
-            // Admin — full access within their specific Tenant
             (AdminRoleId, PermTenantUsersManage),
             (AdminRoleId, PermTenantUsersCreate),
             (AdminRoleId, PermTenantRolesAssign),
@@ -106,8 +99,6 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
             (AdminRoleId, PermCashMovementsCreate),
             (AdminRoleId, PermReportsRead),
             (AdminRoleId, PermTenantDashboardView),
-
-            // Collector — field-level access only
             (CollectorRoleId, PermCustomersRead),
             (CollectorRoleId, PermCustomersCreate),
             (CollectorRoleId, PermLoansReadOwn),
@@ -119,16 +110,15 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
             (CollectorRoleId, PermCashMovementsReadOwn),
             (CollectorRoleId, PermCashMovementsCreate),
             (CollectorRoleId, PermTenantDashboardView),
-
-            // Customer (Client) — view own profile, loans, and payments
             (CustomerRoleId, PermCustomersRead),
             (CustomerRoleId, PermLoansReadOwn),
             (CustomerRoleId, PermPaymentsReadOwn),
             (CustomerRoleId, PermTenantDashboardView),
         ];
 
-        // ─── Entry point ──────────────────────────────────────────────────────────
-        public static void Seed(ApplicationDbContext context)
+        // ─── Entry points ────────────────────────────────────────────────────────
+
+        public static void SeedMasterData(ApplicationDbContext context)
         {
             SeedRoles(context);
             SeedPermissions(context);
@@ -137,9 +127,12 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
             SeedUserRole(context);
             SeedRoleAssignments(context);
             SeedRoutes(context);
+            SeedLoanConfigurations(context);
 
-            // Single SaveChanges for all pending changes above
             context.SaveChanges();
+
+            // Sincronizar secuencia del ID autoincremental de configuraciones
+            SyncLoanConfigSequence(context);
         }
 
         private static void SeedRoutes(ApplicationDbContext context)
@@ -149,7 +142,6 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
                 .ToHashSet();
 
             var missing = new List<RbacRoute>();
-
             var superadminPermissionId = Guid.Parse("2a0e24cf-75a9-4678-831e-450f757270b2"); // PermPlatformTenantsManage
             var generalDashboardPermissionId = Guid.Parse("9a5d7c8e-2f3b-4c1d-8e9a-7b6c5d4e3f2a"); // PermTenantDashboardView
 
@@ -168,14 +160,11 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
             context.RbacRoutes.AddRange(missing);
         }
 
-        // ─── Roles ────────────────────────────────────────────────────────────────
         private static void SeedRoles(ApplicationDbContext context)
         {
-            var existingIds = context.Roles
-                .Select(r => r.Id)
-                .ToHashSet();
-
+            var existingIds = context.Roles.Select(r => r.Id).ToHashSet();
             var missing = new List<Role>();
+
             if (!existingIds.Contains(SuperAdminRoleId))
                 missing.Add(new Role(SuperAdminRoleId, "SuperAdmin", "Platform Owner - Unlimited global access"));
             if (!existingIds.Contains(AdminRoleId))
@@ -188,13 +177,9 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
             context.Roles.AddRange(missing);
         }
 
-        // ─── Permissions ──────────────────────────────────────────────────────────
         private static void SeedPermissions(ApplicationDbContext context)
         {
-            var existingIds = context.Permissions
-                .Select(p => p.Id)
-                .ToHashSet();
-
+            var existingIds = context.Permissions.Select(p => p.Id).ToHashSet();
             var missing = AllPermissions
                 .Where(p => !existingIds.Contains(p.Id))
                 .Select(p => new Permission(p.Id, p.Code, p.Description));
@@ -202,23 +187,17 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
             context.Permissions.AddRange(missing);
         }
 
-        // ─── Super Admin User (tenantId = null) ───────────────────────────────────
         private static void SeedSuperAdminUser(ApplicationDbContext context)
         {
-            var existingIds = context.Users
-                .IgnoreQueryFilters()
-                .Select(u => u.Id)
-                .ToHashSet();
-
+            var existingIds = context.Users.IgnoreQueryFilters().Select(u => u.Id).ToHashSet();
             if (!existingIds.Contains(SuperAdminUserId))
             {
-                // Hash password dynamically using the new Argon2id hasher
                 var hasher = new Argon2PasswordHasherService();
                 var passwordHash = hasher.Hash("Admin123!");
 
                 context.Users.Add(new User(
                     SuperAdminUserId,
-                    null, // SuperAdmin does NOT belong to any tenant
+                    null,
                     "Super Administrator",
                     "superadmin@lending.com",
                     passwordHash
@@ -226,7 +205,6 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
             }
         }
 
-        // ─── Role → Permission assignments ────────────────────────────────────────
         private static void SeedRolePermissions(ApplicationDbContext context)
         {
             var existingPairs = context.RolePermissions
@@ -240,7 +218,6 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
             context.RolePermissions.AddRange(missing);
         }
 
-        // ─── User → Role assignment ───────────────────────────────────────────────
         private static void SeedUserRole(ApplicationDbContext context)
         {
             var existingPairs = context.UserRoles
@@ -252,7 +229,6 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
                 context.UserRoles.Add(new UserRole(SuperAdminUserId, SuperAdminRoleId));
         }
 
-        // ─── Role Assignments (Dynamic RBAC relations) ────────────────────────────
         private static void SeedRoleAssignments(ApplicationDbContext context)
         {
             var existingPairs = context.RoleAssignments
@@ -269,6 +245,52 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
                 missing.Add(new RoleAssignment(AdminRoleId, CustomerRoleId));
 
             context.RoleAssignments.AddRange(missing);
+        }
+
+        private static void SeedLoanConfigurations(ApplicationDbContext context)
+        {
+            var existingIds = context.Set<LoanConfiguration>().Select(c => c.Id).ToHashSet();
+            var missing = new List<LoanConfiguration>();
+
+            var configs = new (int Id, int TermInDays, decimal InterestRate, bool IsActive)[]
+            {
+                (1, 12, 12.00m, true),
+                (58, 7, 8.50m, true),
+                (59, 15, 12.75m, true),
+                (60, 21, 15.20m, true),
+                (61, 30, 18.90m, true),
+                (62, 45, 22.40m, true),
+                (63, 60, 28.30m, true),
+                (64, 90, 35.75m, true),
+                (67, 24, 20.00m, true)
+            };
+
+            foreach (var cfg in configs)
+            {
+                if (!existingIds.Contains(cfg.Id))
+                {
+                    missing.Add(new LoanConfiguration(cfg.Id, cfg.TermInDays, cfg.InterestRate, cfg.IsActive));
+                }
+            }
+
+            if (missing.Any())
+            {
+                context.Set<LoanConfiguration>().AddRange(missing);
+            }
+        }
+
+        private static void SyncLoanConfigSequence(ApplicationDbContext context)
+        {
+            try
+            {
+                context.Database.ExecuteSqlRaw(
+                    "SELECT setval('loan_configurations_id_seq', COALESCE((SELECT MAX(id)+1 FROM loan_configurations), 1), false);"
+                );
+            }
+            catch
+            {
+                // Ignorar si la BD no soporta secuencias o si ocurre algún error menor en la primera ejecución
+            }
         }
     }
 }

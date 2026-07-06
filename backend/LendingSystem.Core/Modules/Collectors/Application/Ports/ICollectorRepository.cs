@@ -9,5 +9,7 @@ namespace LendingSystem.Core.Modules.Collectors.Application.Ports
     {
         Task AddAsync(Collector collector, CancellationToken ct);
         Task<bool> ExistsByPhoneNumberAsync(Guid tenantId, string phoneNumber, CancellationToken ct);
+        Task<Collector?> GetOfficeBoxByTenantIdAsync(Guid tenantId, CancellationToken ct);
+        Task<Collector?> GetByIdAsync(Guid id, CancellationToken ct);
     }
 }

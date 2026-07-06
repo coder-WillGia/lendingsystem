@@ -13,7 +13,8 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Entities
         public Guid TenantId { get; private set; }
         public Guid CustomerId { get; private set; }
         public LendingSystem.Core.Modules.Customers.Domain.Customer Customer { get; private set; } = null!;
-        public Guid CreatedByCollectorId { get; private set; }
+        public Guid? CreatedByCollectorId { get; private set; }
+        public Guid CreatedByUserId { get; private set; }
         public int? LoanConfigId { get; private set; }
         public LoanConfiguration? LoanConfiguration { get; private set; }
         public Money PrincipalAmount { get; private set; } = null!;
@@ -44,17 +45,21 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Entities
         public Loan(
             Guid tenantId, 
             Guid customerId, 
-            Guid createdByCollectorId, 
+            Guid? createdByCollectorId, 
+            Guid createdByUserId,
             int? loanConfigId, 
             decimal principalAmount, 
             decimal interestRate, 
             int termInDays, 
             DateOnly firstPaymentDate, 
             DateOnly lastPaymentDate, 
-            bool excludeSundays)
+            bool excludeSundays,
+            DateTime? startDate = null)
         {
             if (tenantId == Guid.Empty)
                 throw new ArgumentException("Tenant ID cannot be empty.", nameof(tenantId));
+            if (createdByUserId == Guid.Empty)
+                throw new ArgumentException("CreatedByUserId cannot be empty.", nameof(createdByUserId));
             if (principalAmount <= 0)
                 throw new ArgumentException("Amount must be greater than zero.", nameof(principalAmount));
             if (interestRate < 0)
@@ -67,6 +72,7 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Entities
             TenantId = tenantId;
             CustomerId = customerId;
             CreatedByCollectorId = createdByCollectorId;
+            CreatedByUserId = createdByUserId;
             LoanConfigId = loanConfigId;
             PrincipalAmount = principalAmount;
             InterestRate = interestRate / 100;
@@ -74,7 +80,7 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Entities
             FirstPaymentDate = firstPaymentDate;
             LastPaymentDate = lastPaymentDate;
             ExcludeSundays = excludeSundays;
-            StartDate = DateTime.UtcNow;
+            StartDate = startDate ?? DateTime.UtcNow;
 
             decimal total = principalAmount * (1 + InterestRate);
             TotalDue = total;

@@ -1,9 +1,13 @@
 using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using LendingSystem.Core.Modules.Payments.Domain.Entities;
 using LendingSystem.Core.Modules.Payments.Domain.Repositories;
 using LendingSystem.Core.Modules.Loans.Domain.Repositories;
+using LendingSystem.Core.Modules.Loans.Domain.Enums;
+using LendingSystem.Core.Modules.Collectors.Application.Ports;
+using LendingSystem.Core.Modules.Collectors.Domain.Entities;
 using LendingSystem.Core.Modules.CashMovements.Domain.Entities;
 using LendingSystem.Core.Modules.CashMovements.Domain.Repositories;
 using LendingSystem.Core.Modules.Shared.Domain.Repositories;
@@ -16,6 +20,7 @@ namespace LendingSystem.Core.Modules.Payments.Application.ProcessPayment
     {
         private readonly ILoanRepository _loanRepository;
         private readonly IPaymentRepository _paymentRepository;
+        private readonly ICollectorRepository _collectorRepository;
         private readonly ICashMovementRepository _cashMovementRepository;
         private readonly IUnitOfWork _unitOfWork;
         private readonly ITenantProvider _tenantProvider;
@@ -23,12 +28,14 @@ namespace LendingSystem.Core.Modules.Payments.Application.ProcessPayment
         public ProcessPaymentCommandHandler(
             ILoanRepository loanRepository,
             IPaymentRepository paymentRepository,
+            ICollectorRepository collectorRepository,
             ICashMovementRepository cashMovementRepository,
             IUnitOfWork unitOfWork,
             ITenantProvider tenantProvider)
         {
             _loanRepository = loanRepository;
             _paymentRepository = paymentRepository;
+            _collectorRepository = collectorRepository;
             _cashMovementRepository = cashMovementRepository;
             _unitOfWork = unitOfWork;
             _tenantProvider = tenantProvider;
@@ -39,40 +46,103 @@ namespace LendingSystem.Core.Modules.Payments.Application.ProcessPayment
             var tenantId = _tenantProvider.GetTenantId();
             if (tenantId == null || tenantId == Guid.Empty)
             {
-                throw new InvalidOperationException("Active tenant context is required.");
+                throw new InvalidOperationException("Se requiere un contexto de empresa (tenant) activo.");
             }
 
             var loan = await _loanRepository.GetByIdAsync(request.LoanId, cancellationToken);
             if (loan == null)
             {
-                throw new InvalidOperationException("The specified loan does not exist.");
+                throw new InvalidOperationException("El préstamo especificado no existe.");
+            }
+
+            // Validar tenant del préstamo
+            if (loan.TenantId != tenantId.Value)
+            {
+                throw new InvalidOperationException("El préstamo no pertenece a esta empresa (tenant).");
             }
 
             if (loan.OutstandingBalance.Amount <= 0)
             {
-                throw new InvalidOperationException("The loan is already fully paid.");
+                throw new InvalidOperationException("El préstamo ya se encuentra completamente pagado.");
             }
 
-            loan.RegisterPayment(request.Amount, DateTime.UtcNow);
+            // 1. Obtener la cuota que se desea pagar
+            var targetInstallment = loan.Installments
+                .FirstOrDefault(i => i.InstallmentNumber == request.InstallmentNumber);
+            if (targetInstallment == null)
+            {
+                throw new InvalidOperationException($"No se encontró la cuota número {request.InstallmentNumber} para este préstamo.");
+            }
+
+            if (targetInstallment.Status == InstallmentStatus.Paid)
+            {
+                throw new InvalidOperationException($"La cuota número {request.InstallmentNumber} ya ha sido pagada.");
+            }
+
+            // 2. Validar que no existan cuotas anteriores pendientes
+            var hasPendingPrevious = loan.Installments
+                .Any(i => i.InstallmentNumber < request.InstallmentNumber && i.Status != InstallmentStatus.Paid);
+            if (hasPendingPrevious)
+            {
+                throw new InvalidOperationException($"No se puede pagar la cuota {request.InstallmentNumber} porque existen cuotas anteriores pendientes de pago.");
+            }
+
+            // El monto a pagar es exactamente el monto total de la cuota (Todo o Nada)
+            decimal amountToPay = targetInstallment.Amount.Amount;
+
+            // Resolver el CollectorId a utilizar
+            Guid resolvedCollectorId;
+            if (request.CollectorId.HasValue && request.CollectorId.Value != Guid.Empty)
+            {
+                // Caso Cobrador (APK)
+                var collector = await _collectorRepository.GetByIdAsync(request.CollectorId.Value, cancellationToken);
+                if (collector == null)
+                {
+                    throw new InvalidOperationException("El cobrador especificado no existe o ha sido eliminado.");
+                }
+
+                // Validar tenant del cobrador
+                if (collector.TenantId != tenantId.Value)
+                {
+                    throw new InvalidOperationException("El cobrador no pertenece a esta empresa (tenant).");
+                }
+
+                resolvedCollectorId = request.CollectorId.Value;
+            }
+            else
+            {
+                // Caso Administrador (Web): Resolver automáticamente la Caja Oficina ("Oficina Central")
+                var officeCollector = await _collectorRepository.GetOfficeBoxByTenantIdAsync(tenantId.Value, cancellationToken);
+                if (officeCollector == null)
+                {
+                    throw new InvalidOperationException("No se encontró la Caja Oficina Central (caja administrativa) para esta empresa.");
+                }
+
+                resolvedCollectorId = officeCollector.Id;
+            }
+
+            // Registrar pago en el préstamo (amortización)
+            loan.RegisterPayment(amountToPay, DateTime.UtcNow);
 
             var location = new Location(request.Latitude, request.Longitude);
             var payment = new Payment(
                 tenantId.Value,
                 request.LoanId,
-                request.CollectorId,
-                request.Amount,
+                resolvedCollectorId,
+                amountToPay,
                 location,
                 request.CollectionAddress,
-                request.Notes
+                request.Notes,
+                createdByUserId: request.CurrentUserId // Auditoría completa
             );
 
             var cashMovement = new CashMovement(
                 tenantId.Value,
-                request.CollectorId,
+                resolvedCollectorId,
                 CashMovementType.Inflow,
-                request.Amount,
-                $"Collection of installment - Loan ID: {loan.Id}",
-                authorizedById: request.CollectorId
+                amountToPay,
+                $"Collection of installment {request.InstallmentNumber} - Loan ID: {loan.Id}",
+                authorizedById: request.CurrentUserId // Corregido: apunta a users.id
             );
 
             await _paymentRepository.AddAsync(payment, cancellationToken);

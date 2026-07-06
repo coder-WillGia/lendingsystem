@@ -29,5 +29,17 @@ namespace LendingSystem.Infrastructure.Modules.Collectors.Persistence
                 .IgnoreQueryFilters()
                 .AnyAsync(c => c.TenantId == tenantId && c.PhoneNumber == phoneNumber && !c.IsDeleted, ct);
         }
+
+        public async Task<Collector?> GetOfficeBoxByTenantIdAsync(Guid tenantId, CancellationToken ct)
+        {
+            return await _context.Set<Collector>()
+                .FirstOrDefaultAsync(c => c.TenantId == tenantId && c.IsOfficeBox && !c.IsDeleted, ct);
+        }
+
+        public async Task<Collector?> GetByIdAsync(Guid id, CancellationToken ct)
+        {
+            return await _context.Set<Collector>()
+                .FirstOrDefaultAsync(c => c.Id == id && !c.IsDeleted, ct);
+        }
     }
 }

@@ -30,6 +30,12 @@ namespace LendingSystem.Infrastructure.Modules.Collectors.Persistence
                 .HasColumnName("is_active")
                 .HasComment("Indica si el cobrador está activo y habilitado para operar en campo.");
 
+            builder.Property(e => e.IsOfficeBox)
+                .HasColumnName("is_office_box")
+                .HasDefaultValue(false)
+                .IsRequired()
+                .HasComment("Indica si este cobrador representa la caja de oficina central (caja administrativa).");
+
             builder.HasOne(e => e.User)
                 .WithOne()
                 .HasForeignKey<Collector>(e => e.UserId)

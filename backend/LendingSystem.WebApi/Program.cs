@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.EntityFrameworkCore;
 
 // 1. Load local .env file variables if present at application root
 EnvLoader.Load();
@@ -68,5 +69,37 @@ app.UseAuthorization();
 
 // ─── Map Minimal API Endpoints (Vertical Slices) ──────────────────────────────
 app.MapEndpoints();
+
+// ─── Auto-Apply Migrations and Seed Data (Production First) ──────────────
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    try
+    {
+        var configuration = services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>();
+        var context = services.GetRequiredService<LendingSystem.Infrastructure.Persistence.ApplicationDbContext>();
+        
+        // 1. Leer variables de configuración
+        bool autoMigrate = configuration.GetValue<bool>("AUTO_MIGRATE", false);
+        bool seedMasterData = configuration.GetValue<bool>("SEED_MASTER_DATA", false);
+        
+        // 2. Ejecutar migraciones si está activo
+        if (autoMigrate)
+        {
+            context.Database.Migrate();
+        }
+        
+        // 3. Ejecutar datos maestros si está activo (idempotente)
+        if (seedMasterData)
+        {
+            LendingSystem.Infrastructure.Persistence.Seed.DatabaseSeeder.SeedMasterData(context);
+        }
+    }
+    catch (Exception ex)
+    {
+        var logger = services.GetRequiredService<Microsoft.Extensions.Logging.ILogger<Program>>();
+        logger.LogError(ex, "Ocurrió un error en la inicialización o sembrado de la base de datos.");
+    }
+}
 
 app.Run();

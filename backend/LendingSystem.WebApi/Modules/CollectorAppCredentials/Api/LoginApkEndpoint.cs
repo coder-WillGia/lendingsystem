@@ -32,9 +32,15 @@ namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
             FluentValidation.IValidator<LoginApkCommand> validator,
             CancellationToken ct)
         {
+            // Validar que el InstallationId sea un Guid/UUID válido
+            if (string.IsNullOrWhiteSpace(request.InstallationId) || !Guid.TryParse(request.InstallationId, out var parsedInstallationId))
+            {
+                return Results.BadRequest(new { Message = "El identificador de instalación (InstallationId) no tiene un formato UUID/GUID válido." });
+            }
+
             var command = new LoginApkCommand(
                 request.Credential ?? string.Empty,
-                request.InstallationId,
+                parsedInstallationId,
                 request.DeviceName ?? string.Empty,
                 request.DeviceModel ?? string.Empty,
                 request.Platform,
@@ -71,7 +77,7 @@ namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
 
         private sealed record LoginApkRequest(
             string Credential,
-            Guid InstallationId,
+            string InstallationId,
             string? DeviceName,
             string? DeviceModel,
             AppPlatform? Platform,

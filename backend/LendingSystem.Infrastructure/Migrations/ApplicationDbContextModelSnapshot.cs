@@ -758,6 +758,13 @@ namespace LendingSystem.Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_deleted");
 
+                    b.Property<bool>("IsOfficeBox")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_office_box")
+                        .HasComment("Indica si este cobrador representa la caja de oficina central (caja administrativa).");
+
                     b.Property<string>("PhoneNumber")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -1029,10 +1036,15 @@ namespace LendingSystem.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
-                    b.Property<Guid>("CreatedByCollectorId")
+                    b.Property<Guid?>("CreatedByCollectorId")
                         .HasColumnType("uuid")
-                        .HasColumnName("collector_id")
-                        .HasComment("Identificador del cobrador que creó y aprobó el préstamo.");
+                        .HasColumnName("created_by_collector_id")
+                        .HasComment("Identificador del cobrador o caja central que originó y aprobó el préstamo.");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id")
+                        .HasComment("Identificador del usuario (administrador o cobrador) que registró el préstamo.");
 
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uuid")
@@ -1109,6 +1121,8 @@ namespace LendingSystem.Infrastructure.Migrations
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
 
                     b.HasIndex("CustomerId");
 
@@ -1188,6 +1202,11 @@ namespace LendingSystem.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id")
+                        .HasComment("Identificador del usuario (operador o administrador) que registró el cobro.");
+
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deleted_at");
@@ -1222,6 +1241,8 @@ namespace LendingSystem.Infrastructure.Migrations
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
 
                     b.HasIndex("LoanId");
 
@@ -1519,6 +1540,12 @@ namespace LendingSystem.Infrastructure.Migrations
 
             modelBuilder.Entity("LendingSystem.Core.Modules.Loans.Domain.Entities.Loan", b =>
                 {
+                    b.HasOne("LendingSystem.Core.Modules.Auth.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("LendingSystem.Core.Modules.Customers.Domain.Customer", "Customer")
                         .WithMany()
                         .HasForeignKey("CustomerId")
@@ -1603,6 +1630,11 @@ namespace LendingSystem.Infrastructure.Migrations
 
             modelBuilder.Entity("LendingSystem.Core.Modules.Payments.Domain.Entities.Payment", b =>
                 {
+                    b.HasOne("LendingSystem.Core.Modules.Auth.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("LendingSystem.Core.Modules.Loans.Domain.Entities.Loan", null)
                         .WithMany("Payments")
                         .HasForeignKey("LoanId")

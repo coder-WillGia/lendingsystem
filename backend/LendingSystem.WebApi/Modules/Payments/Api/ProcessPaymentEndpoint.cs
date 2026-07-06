@@ -26,35 +26,45 @@ namespace LendingSystem.WebApi.Modules.Payments.Api
             [FromBody] ProcessPaymentRequest request,
             ClaimsPrincipal claimsPrincipal,
             IMediator mediator,
+            FluentValidation.IValidator<ProcessPaymentCommand> validator,
             CancellationToken ct)
         {
-            // 1. Resolver collector_id desde los claims si es un cobrador autenticado
-            Guid collectorId;
+            // 1. Obtener User ID desde el token JWT
+            var userIdClaim = claimsPrincipal.FindFirst(ClaimTypes.NameIdentifier)?.Value 
+                              ?? claimsPrincipal.FindFirst("sub")?.Value;
+
+            if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var currentUserId))
+            {
+                return Results.Unauthorized();
+            }
+
+            // 2. Resolver collector_id si es un cobrador autenticado
             var collectorClaim = claimsPrincipal.FindFirst("collector_id")?.Value;
+            Guid? commandCollectorId = null;
 
             if (!string.IsNullOrEmpty(collectorClaim) && Guid.TryParse(collectorClaim, out var parsedCollectorId))
             {
-                collectorId = parsedCollectorId;
+                commandCollectorId = parsedCollectorId;
             }
-            else
-            {
-                // Si es un administrador, debe especificar qué cobrador recibe el dinero en el body
-                if (request.CollectorId == null || request.CollectorId == Guid.Empty)
-                {
-                    return Results.BadRequest(new { Message = "El ID del cobrador (CollectorId) es obligatorio para administradores." });
-                }
-                collectorId = request.CollectorId.Value;
-            }
+            // Si no tiene claim de collector_id es Admin, por ende commandCollectorId = null (el handler lo resolverá automáticamente)
 
             var command = new ProcessPaymentCommand(
                 LoanId: request.LoanId,
-                CollectorId: collectorId,
-                Amount: request.Amount,
+                CollectorId: commandCollectorId,
+                CurrentUserId: currentUserId,
+                InstallmentNumber: request.InstallmentNumber,
                 Latitude: request.Latitude,
                 Longitude: request.Longitude,
                 CollectionAddress: request.CollectionAddress,
                 Notes: request.Notes
             );
+
+            // Validar usando FluentValidation
+            var validationResult = await validator.ValidateAsync(command, ct);
+            if (!validationResult.IsValid)
+            {
+                return Results.BadRequest(new { Message = validationResult.Errors[0].ErrorMessage });
+            }
 
             try
             {
@@ -69,8 +79,7 @@ namespace LendingSystem.WebApi.Modules.Payments.Api
 
         private sealed record ProcessPaymentRequest(
             Guid LoanId,
-            Guid? CollectorId,
-            decimal Amount,
+            int InstallmentNumber,
             double Latitude,
             double Longitude,
             string? CollectionAddress,

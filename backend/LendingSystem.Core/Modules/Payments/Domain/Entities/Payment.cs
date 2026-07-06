@@ -14,6 +14,7 @@ namespace LendingSystem.Core.Modules.Payments.Domain.Entities
         public Location Location { get; private set; } = null!;
         public string? CollectionAddress { get; private set; }
         public string? Notes { get; private set; }
+        public Guid? CreatedByUserId { get; private set; }
 
         // ISoftDelete properties
         public bool IsDeleted { get; private set; }
@@ -21,7 +22,7 @@ namespace LendingSystem.Core.Modules.Payments.Domain.Entities
 
         protected Payment() { }
 
-        public Payment(Guid tenantId, Guid loanId, Guid collectorId, decimal amountPaid, Location location, string? collectionAddress, string? notes)
+        public Payment(Guid tenantId, Guid loanId, Guid collectorId, decimal amountPaid, Location location, string? collectionAddress, string? notes, Guid? createdByUserId = null)
         {
             if (tenantId == Guid.Empty)
                 throw new ArgumentException("Tenant ID cannot be empty.", nameof(tenantId));
@@ -36,6 +37,7 @@ namespace LendingSystem.Core.Modules.Payments.Domain.Entities
             Location = location ?? throw new ArgumentNullException(nameof(location));
             CollectionAddress = collectionAddress;
             Notes = notes;
+            CreatedByUserId = createdByUserId;
         }
 
         public void Delete()
