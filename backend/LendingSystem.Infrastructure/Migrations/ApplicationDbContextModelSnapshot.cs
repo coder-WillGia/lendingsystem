@@ -27,69 +27,85 @@ namespace LendingSystem.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id");
+                        .HasColumnName("id")
+                        .HasComment("Identificador único del registro de versión de la aplicación.");
 
                     b.Property<int>("BuildNumber")
                         .HasColumnType("integer")
-                        .HasColumnName("build_number");
+                        .HasColumnName("build_number")
+                        .HasComment("Número secuencial correlativo de la compilación interna de la APK.");
 
                     b.Property<string>("Changelog")
                         .IsRequired()
                         .HasColumnType("text")
-                        .HasColumnName("changelog");
+                        .HasColumnName("changelog")
+                        .HasComment("Notas de lanzamiento o lista detallada de cambios introducidos en la versión.");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
+                        .HasColumnName("created_at")
+                        .HasComment("Fecha de creación del registro.");
 
                     b.Property<Guid?>("CreatedByUserId")
                         .HasColumnType("uuid")
-                        .HasColumnName("created_by_user_id");
+                        .HasColumnName("created_by_user_id")
+                        .HasComment("Identificador del usuario administrador que registró y publicó la versión.");
 
                     b.Property<string>("DownloadUrl")
                         .IsRequired()
                         .HasColumnType("text")
-                        .HasColumnName("download_url");
+                        .HasColumnName("download_url")
+                        .HasComment("Ruta de descarga directa o almacenamiento en la nube del archivo APK.");
 
                     b.Property<string>("FileHash")
                         .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")
-                        .HasColumnName("file_hash");
+                        .HasColumnName("file_hash")
+                        .HasComment("Firma checksum SHA256 del archivo de la APK para validar integridad y evitar suplantación.");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
-                        .HasColumnName("is_active");
+                        .HasColumnName("is_active")
+                        .HasComment("Indica si la versión se encuentra disponible para su distribución y uso.");
 
                     b.Property<bool>("IsRequired")
                         .HasColumnType("boolean")
-                        .HasColumnName("is_required");
+                        .HasColumnName("is_required")
+                        .HasComment("Indica si esta versión es obligatoria (fuerza la actualización en el dispositivo del cobrador).");
 
                     b.Property<string>("Platform")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
-                        .HasColumnName("platform");
+                        .HasColumnName("platform")
+                        .HasComment("Sistema operativo móvil al que pertenece la versión (Android, iOS).");
 
                     b.Property<DateTime?>("PublishedAt")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("published_at");
+                        .HasColumnName("published_at")
+                        .HasComment("Fecha y hora exacta en la que se publicó esta versión.");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
+                        .HasColumnName("updated_at")
+                        .HasComment("Fecha de última actualización del registro.");
 
                     b.Property<string>("Version")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
-                        .HasColumnName("version");
+                        .HasColumnName("version")
+                        .HasComment("Versión semántica pública de la aplicación (ej: '1.4.2').");
 
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedByUserId");
 
-                    b.ToTable("app_versions", (string)null);
+                    b.ToTable("app_versions", null, t =>
+                        {
+                            t.HasComment("Historial y catálogo de versiones publicadas de la APK para control de actualizaciones obligatorias de la app móvil.");
+                        });
                 });
 
             modelBuilder.Entity("LendingSystem.Core.Modules.Auth.Domain.Entities.Permission", b =>
@@ -151,23 +167,27 @@ namespace LendingSystem.Infrastructure.Migrations
 
                     b.Property<bool>("IsLanding")
                         .HasColumnType("boolean")
-                        .HasColumnName("is_landing");
+                        .HasColumnName("is_landing")
+                        .HasComment("Indica si es la página de inicio (Landing Page) por defecto para el rol.");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
-                        .HasColumnName("name");
+                        .HasColumnName("name")
+                        .HasComment("Nombre amigable de la ruta que se mostrará en el menú de navegación.");
 
                     b.Property<string>("Path")
                         .IsRequired()
                         .HasMaxLength(250)
                         .HasColumnType("character varying(250)")
-                        .HasColumnName("path");
+                        .HasColumnName("path")
+                        .HasComment("Ruta URL de acceso en el frontend (ej: '/collectors/create').");
 
                     b.Property<Guid>("PermissionId")
                         .HasColumnType("uuid")
-                        .HasColumnName("permission_id");
+                        .HasColumnName("permission_id")
+                        .HasComment("Identificador del permiso requerido para poder acceder a esta ruta.");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -180,7 +200,10 @@ namespace LendingSystem.Infrastructure.Migrations
 
                     b.HasIndex("PermissionId");
 
-                    b.ToTable("rbac_routes", (string)null);
+                    b.ToTable("rbac_routes", null, t =>
+                        {
+                            t.HasComment("Almacena las rutas o páginas de la interfaz web permitidas según los permisos del usuario.");
+                        });
                 });
 
             modelBuilder.Entity("LendingSystem.Core.Modules.Auth.Domain.Entities.Role", b =>
@@ -233,34 +256,44 @@ namespace LendingSystem.Infrastructure.Migrations
                 {
                     b.Property<Guid>("SourceRoleId")
                         .HasColumnType("uuid")
-                        .HasColumnName("source_role_id");
+                        .HasColumnName("source_role_id")
+                        .HasComment("Identificador del rol origen (rol contenedor o de mayor rango en la jerarquía).");
 
                     b.Property<Guid>("TargetRoleId")
                         .HasColumnType("uuid")
-                        .HasColumnName("target_role_id");
+                        .HasColumnName("target_role_id")
+                        .HasComment("Identificador del rol destino (rol heredado o de menor rango en la jerarquía).");
 
                     b.HasKey("SourceRoleId", "TargetRoleId");
 
                     b.HasIndex("TargetRoleId");
 
-                    b.ToTable("rbac_role_assignments", (string)null);
+                    b.ToTable("rbac_role_assignments", null, t =>
+                        {
+                            t.HasComment("Define la jerarquía o asignaciones entre roles de seguridad (permite herencia de roles).");
+                        });
                 });
 
             modelBuilder.Entity("LendingSystem.Core.Modules.Auth.Domain.Entities.RolePermission", b =>
                 {
                     b.Property<Guid>("RoleId")
                         .HasColumnType("uuid")
-                        .HasColumnName("role_id");
+                        .HasColumnName("role_id")
+                        .HasComment("Identificador del rol de seguridad.");
 
                     b.Property<Guid>("PermissionId")
                         .HasColumnType("uuid")
-                        .HasColumnName("permission_id");
+                        .HasColumnName("permission_id")
+                        .HasComment("Identificador del permiso granular asignado al rol.");
 
                     b.HasKey("RoleId", "PermissionId");
 
                     b.HasIndex("PermissionId");
 
-                    b.ToTable("rbac_role_permissions", (string)null);
+                    b.ToTable("rbac_role_permissions", null, t =>
+                        {
+                            t.HasComment("Tabla intermedia de asociación de muchos a muchos entre roles y sus respectivos permisos granulares.");
+                        });
                 });
 
             modelBuilder.Entity("LendingSystem.Core.Modules.Auth.Domain.Entities.Tenant", b =>
@@ -494,11 +527,13 @@ namespace LendingSystem.Infrastructure.Migrations
 
                     b.Property<Guid?>("AuthorizedById")
                         .HasColumnType("uuid")
-                        .HasColumnName("authorized_by_id");
+                        .HasColumnName("authorized_by_id")
+                        .HasComment("Identificador del administrador que autorizó la transacción.");
 
                     b.Property<Guid>("CollectorId")
                         .HasColumnType("uuid")
-                        .HasColumnName("collector_id");
+                        .HasColumnName("collector_id")
+                        .HasComment("Identificador del cobrador involucrado en el movimiento.");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -512,7 +547,8 @@ namespace LendingSystem.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
-                        .HasColumnName("description");
+                        .HasColumnName("description")
+                        .HasComment("Explicación o detalle del propósito del movimiento.");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean")
@@ -520,16 +556,19 @@ namespace LendingSystem.Infrastructure.Migrations
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
-                        .HasColumnName("tenant_id");
+                        .HasColumnName("tenant_id")
+                        .HasComment("Identificador de la empresa (tenant).");
 
                     b.Property<DateTime>("Timestamp")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("timestamp");
+                        .HasColumnName("timestamp")
+                        .HasComment("Fecha y hora del movimiento de efectivo.");
 
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasColumnType("text")
-                        .HasColumnName("type");
+                        .HasColumnName("type")
+                        .HasComment("Tipo de movimiento (ej: CashIn, CashOut).");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -537,7 +576,10 @@ namespace LendingSystem.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("cash_movements", (string)null);
+                    b.ToTable("cash_movements", null, t =>
+                        {
+                            t.HasComment("Registro de movimientos de caja chica, transferencias de dinero o rendición de cuentas.");
+                        });
                 });
 
             modelBuilder.Entity("LendingSystem.Core.Modules.CollectorAppCredentials.Domain.Entities.CollectorAppCredential", b =>
@@ -545,108 +587,131 @@ namespace LendingSystem.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id");
+                        .HasColumnName("id")
+                        .HasComment("Identificador único del registro de credencial.");
 
                     b.Property<int?>("AppBuildNumber")
                         .HasColumnType("integer")
-                        .HasColumnName("app_build_number");
+                        .HasColumnName("app_build_number")
+                        .HasComment("Número de compilación interna de la APK que reportó el dispositivo móvil.");
 
                     b.Property<string>("AppVersion")
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
-                        .HasColumnName("app_version");
+                        .HasColumnName("app_version")
+                        .HasComment("Versión visible semántica de la APK instalada (ej: '1.2.3').");
 
                     b.Property<Guid>("CollectorId")
                         .HasColumnType("uuid")
-                        .HasColumnName("collector_id");
+                        .HasColumnName("collector_id")
+                        .HasComment("Identificador único del cobrador al que pertenece la credencial.");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
+                        .HasColumnName("created_at")
+                        .HasComment("Fecha y hora de creación de la credencial.");
 
                     b.Property<Guid?>("CreatedByUserId")
                         .HasColumnType("uuid")
-                        .HasColumnName("created_by_user_id");
+                        .HasColumnName("created_by_user_id")
+                        .HasComment("Identificador del usuario administrador que aprovisionó la credencial.");
 
                     b.Property<string>("CredentialHash")
                         .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")
-                        .HasColumnName("credential_hash");
+                        .HasColumnName("credential_hash")
+                        .HasComment("Hash unidireccional HMAC-SHA256 del token plano para validación de acceso segura.");
 
                     b.Property<string>("CredentialPrefix")
                         .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
-                        .HasColumnName("credential_prefix");
+                        .HasColumnName("credential_prefix")
+                        .HasComment("Prefijo legible de la credencial (primeros 16 caracteres) utilizado para identificación y auditoría visual.");
 
                     b.Property<int>("CredentialVersion")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
                         .HasDefaultValue(1)
-                        .HasColumnName("credential_version");
+                        .HasColumnName("credential_version")
+                        .HasComment("Versión secuencial del par de llaves del cobrador (se incrementa al rotar).");
 
                     b.Property<string>("DeviceModel")
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)")
-                        .HasColumnName("device_model");
+                        .HasColumnName("device_model")
+                        .HasComment("Modelo comercial de hardware del teléfono móvil (ej: 'SM-M346B').");
 
                     b.Property<string>("DeviceName")
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)")
-                        .HasColumnName("device_name");
+                        .HasColumnName("device_name")
+                        .HasComment("Nombre amigable o de hardware del teléfono móvil (ej: 'Samsung Galaxy A54').");
 
                     b.Property<DateTime?>("ExpiresAt")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("expires_at");
+                        .HasColumnName("expires_at")
+                        .HasComment("Fecha límite opcional de expiración para la validez de la credencial.");
 
                     b.Property<Guid?>("InstallationId")
                         .HasColumnType("uuid")
-                        .HasColumnName("installation_id");
+                        .HasColumnName("installation_id")
+                        .HasComment("Identificador único persistente de instalación de la aplicación en el dispositivo móvil (Device Binding).");
 
                     b.Property<DateTime?>("LastUsedAt")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("last_used_at");
+                        .HasColumnName("last_used_at")
+                        .HasComment("Fecha y hora del último inicio de sesión de la APK usando esta credencial.");
 
                     b.Property<DateTime?>("LastVersionCheckAt")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("last_version_check_at");
+                        .HasColumnName("last_version_check_at")
+                        .HasComment("Fecha del último control de versión o actualización que realizó el dispositivo móvil.");
 
                     b.Property<string>("Platform")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
-                        .HasColumnName("platform");
+                        .HasColumnName("platform")
+                        .HasComment("Plataforma o sistema operativo del dispositivo móvil (ej: Android, iOS).");
 
                     b.Property<DateTime?>("RevokedAt")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("revoked_at");
+                        .HasColumnName("revoked_at")
+                        .HasComment("Fecha y hora exacta en la que se revocó o inactivó esta credencial.");
 
                     b.Property<Guid?>("RevokedByUserId")
                         .HasColumnType("uuid")
-                        .HasColumnName("revoked_by_user_id");
+                        .HasColumnName("revoked_by_user_id")
+                        .HasComment("Identificador del usuario administrador que revocó o rotó la credencial.");
 
                     b.Property<string>("RotationReason")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
-                        .HasColumnName("rotation_reason");
+                        .HasColumnName("rotation_reason")
+                        .HasComment("Motivo explicativo por el cual se revocó o rotó la credencial.");
 
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
-                        .HasColumnName("status");
+                        .HasColumnName("status")
+                        .HasComment("Estado operativo de la credencial (ej: Active, Revoked, Rotated).");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
-                        .HasColumnName("tenant_id");
+                        .HasColumnName("tenant_id")
+                        .HasComment("Identificador de la empresa (tenant) a la que pertenece el cobrador.");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
+                        .HasColumnName("updated_at")
+                        .HasComment("Fecha de última actualización del registro.");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid")
-                        .HasColumnName("user_id");
+                        .HasColumnName("user_id")
+                        .HasComment("Identificador de la cuenta de usuario vinculada al cobrador.");
 
                     b.HasKey("Id");
 
@@ -663,7 +728,10 @@ namespace LendingSystem.Infrastructure.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("collector_app_credentials", (string)null);
+                    b.ToTable("collector_app_credentials", null, t =>
+                        {
+                            t.HasComment("Almacena las credenciales criptográficas de activación y vinculación de dispositivos para la APK móvil de los cobradores.");
+                        });
                 });
 
             modelBuilder.Entity("LendingSystem.Core.Modules.Collectors.Domain.Entities.Collector", b =>
@@ -683,7 +751,8 @@ namespace LendingSystem.Infrastructure.Migrations
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
-                        .HasColumnName("is_active");
+                        .HasColumnName("is_active")
+                        .HasComment("Indica si el cobrador está activo y habilitado para operar en campo.");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean")
@@ -693,11 +762,13 @@ namespace LendingSystem.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
-                        .HasColumnName("phone_number");
+                        .HasColumnName("phone_number")
+                        .HasComment("Número de teléfono móvil del cobrador.");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
-                        .HasColumnName("tenant_id");
+                        .HasColumnName("tenant_id")
+                        .HasComment("Identificador de la empresa (tenant) a la que pertenece el cobrador.");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -705,14 +776,18 @@ namespace LendingSystem.Infrastructure.Migrations
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid")
-                        .HasColumnName("user_id");
+                        .HasColumnName("user_id")
+                        .HasComment("Identificador de la cuenta de usuario global vinculada (relación 1:1).");
 
                     b.HasKey("Id");
 
                     b.HasIndex("UserId")
                         .IsUnique();
 
-                    b.ToTable("collectors", (string)null);
+                    b.ToTable("collectors", null, t =>
+                        {
+                            t.HasComment("Perfil operativo del cobrador en campo, enlazado a su cuenta de usuario.");
+                        });
                 });
 
             modelBuilder.Entity("LendingSystem.Core.Modules.Customers.Domain.Customer", b =>
@@ -726,12 +801,14 @@ namespace LendingSystem.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)")
-                        .HasColumnName("address");
+                        .HasColumnName("address")
+                        .HasComment("Dirección domiciliaria física o ubicación del cliente.");
 
                     b.Property<string>("BusinessName")
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)")
-                        .HasColumnName("business_name");
+                        .HasColumnName("business_name")
+                        .HasComment("Nombre del negocio o actividad comercial del cliente (opcional).");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -743,7 +820,8 @@ namespace LendingSystem.Infrastructure.Migrations
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
-                        .HasColumnName("is_active");
+                        .HasColumnName("is_active")
+                        .HasComment("Indica si la cuenta del cliente está activa y apta para recibir préstamos.");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean")
@@ -753,23 +831,27 @@ namespace LendingSystem.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
-                        .HasColumnName("name");
+                        .HasColumnName("name")
+                        .HasComment("Nombre completo o razón social del cliente.");
 
                     b.Property<string>("NationalId")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
-                        .HasColumnName("national_id");
+                        .HasColumnName("national_id")
+                        .HasComment("Documento nacional de identidad oficial del cliente (DNI, Cédula, RFC, etc.).");
 
                     b.Property<string>("PhoneNumber")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
-                        .HasColumnName("phone_number");
+                        .HasColumnName("phone_number")
+                        .HasComment("Número telefónico de contacto del cliente.");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
-                        .HasColumnName("tenant_id");
+                        .HasColumnName("tenant_id")
+                        .HasComment("Identificador de la empresa (tenant) a la que pertenece el cliente.");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -783,7 +865,10 @@ namespace LendingSystem.Infrastructure.Migrations
                     b.HasIndex("TenantId", "PhoneNumber")
                         .IsUnique();
 
-                    b.ToTable("customers", (string)null);
+                    b.ToTable("customers", null, t =>
+                        {
+                            t.HasComment("Almacena los clientes o prestatarios de la plataforma.");
+                        });
                 });
 
             modelBuilder.Entity("LendingSystem.Core.Modules.Expenses.Domain.Entities.Expense", b =>
@@ -796,19 +881,23 @@ namespace LendingSystem.Infrastructure.Migrations
                     b.Property<string>("AdminComment")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
-                        .HasColumnName("admin_comment");
+                        .HasColumnName("admin_comment")
+                        .HasComment("Observaciones o comentarios del administrador al evaluar el gasto.");
 
                     b.Property<DateTime?>("ApprovedAt")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("approved_at");
+                        .HasColumnName("approved_at")
+                        .HasComment("Fecha y hora de aprobación/rechazo.");
 
                     b.Property<Guid?>("ApprovedById")
                         .HasColumnType("uuid")
-                        .HasColumnName("approved_by_id");
+                        .HasColumnName("approved_by_id")
+                        .HasComment("Identificador del administrador que evaluó el gasto.");
 
                     b.Property<Guid>("CollectorId")
                         .HasColumnType("uuid")
-                        .HasColumnName("collector_id");
+                        .HasColumnName("collector_id")
+                        .HasComment("Identificador del cobrador que efectuó el gasto.");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -821,20 +910,24 @@ namespace LendingSystem.Infrastructure.Migrations
                     b.Property<string>("Description")
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)")
-                        .HasColumnName("description");
+                        .HasColumnName("description")
+                        .HasComment("Detalle descriptivo del gasto realizado.");
 
                     b.Property<string>("ExpenseAddress")
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)")
-                        .HasColumnName("expense_address");
+                        .HasColumnName("expense_address")
+                        .HasComment("Dirección física donde se realizó la compra o consumo.");
 
                     b.Property<Guid>("ExpenseCategoryId")
                         .HasColumnType("uuid")
-                        .HasColumnName("expense_category_id");
+                        .HasColumnName("expense_category_id")
+                        .HasComment("Identificador del rubro o categoría de gasto.");
 
                     b.Property<DateTime>("ExpenseDate")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("expense_date");
+                        .HasColumnName("expense_date")
+                        .HasComment("Fecha en la que se incurrió en el gasto.");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean")
@@ -843,16 +936,19 @@ namespace LendingSystem.Infrastructure.Migrations
                     b.Property<string>("ReceiptPhotoUrl")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
-                        .HasColumnName("receipt_photo_url");
+                        .HasColumnName("receipt_photo_url")
+                        .HasComment("Enlace de la fotografía del comprobante de pago o boleta.");
 
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("text")
-                        .HasColumnName("status");
+                        .HasColumnName("status")
+                        .HasComment("Estado actual de aprobación del gasto (ej: Pending, Approved, Rejected).");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
-                        .HasColumnName("tenant_id");
+                        .HasColumnName("tenant_id")
+                        .HasComment("Identificador de la empresa (tenant).");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -860,7 +956,10 @@ namespace LendingSystem.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("expenses", (string)null);
+                    b.ToTable("expenses", null, t =>
+                        {
+                            t.HasComment("Registro de gastos operativos o viáticos reportados por los cobradores.");
+                        });
                 });
 
             modelBuilder.Entity("LendingSystem.Core.Modules.Loans.Domain.Entities.Installment", b =>
@@ -876,28 +975,34 @@ namespace LendingSystem.Infrastructure.Migrations
 
                     b.Property<DateTime>("DueDate")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("due_date");
+                        .HasColumnName("due_date")
+                        .HasComment("Fecha límite de pago de esta cuota.");
 
                     b.Property<int>("InstallmentNumber")
                         .HasColumnType("integer")
-                        .HasColumnName("installment_number");
+                        .HasColumnName("installment_number")
+                        .HasComment("Número secuencial de la cuota (ej: 1, 2, 3, etc.).");
 
                     b.Property<Guid>("LoanId")
                         .HasColumnType("uuid")
-                        .HasColumnName("loan_id");
+                        .HasColumnName("loan_id")
+                        .HasComment("Identificador del préstamo al que pertenece esta cuota.");
 
                     b.Property<DateTime?>("PaidAt")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("paid_at");
+                        .HasColumnName("paid_at")
+                        .HasComment("Fecha y hora en la que se terminó de pagar esta cuota.");
 
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("text")
-                        .HasColumnName("status");
+                        .HasColumnName("status")
+                        .HasComment("Estado actual de la cuota (ej: Pending, Paid, Overdue).");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
-                        .HasColumnName("tenant_id");
+                        .HasColumnName("tenant_id")
+                        .HasComment("Identificador de la empresa (tenant).");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -907,7 +1012,10 @@ namespace LendingSystem.Infrastructure.Migrations
 
                     b.HasIndex("LoanId");
 
-                    b.ToTable("installments", (string)null);
+                    b.ToTable("installments", null, t =>
+                        {
+                            t.HasComment("Cuotas o amortizaciones planificadas para el pago de un préstamo.");
+                        });
                 });
 
             modelBuilder.Entity("LendingSystem.Core.Modules.Loans.Domain.Entities.Loan", b =>
@@ -923,11 +1031,13 @@ namespace LendingSystem.Infrastructure.Migrations
 
                     b.Property<Guid>("CreatedByCollectorId")
                         .HasColumnType("uuid")
-                        .HasColumnName("collector_id");
+                        .HasColumnName("collector_id")
+                        .HasComment("Identificador del cobrador que creó y aprobó el préstamo.");
 
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uuid")
-                        .HasColumnName("customer_id");
+                        .HasColumnName("customer_id")
+                        .HasComment("Identificador del cliente prestatario.");
 
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone")
@@ -935,12 +1045,14 @@ namespace LendingSystem.Infrastructure.Migrations
 
                     b.Property<DateTime>("DueDate")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("due_date");
+                        .HasColumnName("due_date")
+                        .HasComment("Fecha límite de vencimiento del préstamo.");
 
                     b.Property<decimal>("InterestRate")
                         .HasPrecision(5, 4)
                         .HasColumnType("numeric(5,4)")
-                        .HasColumnName("interest_rate");
+                        .HasColumnName("interest_rate")
+                        .HasComment("Tasa de interés aplicada al préstamo en formato decimal (ej: 0.2000 para 20%).");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean")
@@ -948,20 +1060,24 @@ namespace LendingSystem.Infrastructure.Migrations
 
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("start_date");
+                        .HasColumnName("start_date")
+                        .HasComment("Fecha de inicio del préstamo.");
 
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("text")
-                        .HasColumnName("status");
+                        .HasColumnName("status")
+                        .HasComment("Estado actual del préstamo (ej: Pending, Active, Paid, Defaulted).");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
-                        .HasColumnName("tenant_id");
+                        .HasColumnName("tenant_id")
+                        .HasComment("Identificador de la empresa (tenant) a la que pertenece el préstamo.");
 
                     b.Property<int>("TermInDays")
                         .HasColumnType("integer")
-                        .HasColumnName("term_in_days");
+                        .HasColumnName("term_in_days")
+                        .HasComment("Plazo total del préstamo expresado en días.");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -971,7 +1087,10 @@ namespace LendingSystem.Infrastructure.Migrations
 
                     b.HasIndex("CustomerId");
 
-                    b.ToTable("loans", (string)null);
+                    b.ToTable("loans", null, t =>
+                        {
+                            t.HasComment("Almacena los préstamos otorgados a los clientes.");
+                        });
                 });
 
             modelBuilder.Entity("LendingSystem.Core.Modules.Payments.Domain.Entities.Payment", b =>
@@ -984,11 +1103,13 @@ namespace LendingSystem.Infrastructure.Migrations
                     b.Property<string>("CollectionAddress")
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)")
-                        .HasColumnName("collection_address");
+                        .HasColumnName("collection_address")
+                        .HasComment("Dirección física aproximada donde se recolectó el pago.");
 
                     b.Property<Guid>("CollectorId")
                         .HasColumnType("uuid")
-                        .HasColumnName("collector_id");
+                        .HasColumnName("collector_id")
+                        .HasComment("Identificador del cobrador que recibió y registró el dinero.");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -1004,20 +1125,24 @@ namespace LendingSystem.Infrastructure.Migrations
 
                     b.Property<Guid>("LoanId")
                         .HasColumnType("uuid")
-                        .HasColumnName("loan_id");
+                        .HasColumnName("loan_id")
+                        .HasComment("Identificador del préstamo asociado al pago.");
 
                     b.Property<string>("Notes")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
-                        .HasColumnName("notes");
+                        .HasColumnName("notes")
+                        .HasComment("Comentarios u observaciones adicionales sobre el pago.");
 
                     b.Property<DateTime>("PaidAt")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("paid_at");
+                        .HasColumnName("paid_at")
+                        .HasComment("Fecha y hora exacta en la que se efectuó el pago.");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
-                        .HasColumnName("tenant_id");
+                        .HasColumnName("tenant_id")
+                        .HasComment("Identificador de la empresa (tenant).");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -1027,7 +1152,10 @@ namespace LendingSystem.Infrastructure.Migrations
 
                     b.HasIndex("LoanId");
 
-                    b.ToTable("payments", (string)null);
+                    b.ToTable("payments", null, t =>
+                        {
+                            t.HasComment("Transacciones de pago realizadas por los clientes para amortizar sus cuotas.");
+                        });
                 });
 
             modelBuilder.Entity("LendingSystem.Core.Modules.AppVersions.Domain.Entities.AppVersion", b =>
@@ -1127,7 +1255,8 @@ namespace LendingSystem.Infrastructure.Migrations
                             b1.Property<decimal>("Amount")
                                 .HasPrecision(18, 2)
                                 .HasColumnType("numeric(18,2)")
-                                .HasColumnName("amount");
+                                .HasColumnName("amount")
+                                .HasComment("Monto total del dinero movilizado.");
 
                             b1.HasKey("CashMovementId");
 
@@ -1192,11 +1321,13 @@ namespace LendingSystem.Infrastructure.Migrations
 
                             b1.Property<double>("Latitude")
                                 .HasColumnType("double precision")
-                                .HasColumnName("latitude");
+                                .HasColumnName("latitude")
+                                .HasComment("Coordenada de latitud de la ubicación geográfica del cliente.");
 
                             b1.Property<double>("Longitude")
                                 .HasColumnType("double precision")
-                                .HasColumnName("longitude");
+                                .HasColumnName("longitude")
+                                .HasComment("Coordenada de longitud de la ubicación geográfica del cliente.");
 
                             b1.HasKey("CustomerId");
 
@@ -1219,7 +1350,8 @@ namespace LendingSystem.Infrastructure.Migrations
                             b1.Property<decimal>("Amount")
                                 .HasPrecision(18, 2)
                                 .HasColumnType("numeric(18,2)")
-                                .HasColumnName("amount");
+                                .HasColumnName("amount")
+                                .HasComment("Monto gastado.");
 
                             b1.HasKey("ExpenseId");
 
@@ -1236,11 +1368,13 @@ namespace LendingSystem.Infrastructure.Migrations
 
                             b1.Property<double>("Latitude")
                                 .HasColumnType("double precision")
-                                .HasColumnName("latitude");
+                                .HasColumnName("latitude")
+                                .HasComment("Coordenada de latitud de la ubicación geográfica del gasto.");
 
                             b1.Property<double>("Longitude")
                                 .HasColumnType("double precision")
-                                .HasColumnName("longitude");
+                                .HasColumnName("longitude")
+                                .HasComment("Coordenada de longitud de la ubicación geográfica del gasto.");
 
                             b1.HasKey("ExpenseId");
 
@@ -1273,7 +1407,8 @@ namespace LendingSystem.Infrastructure.Migrations
                             b1.Property<decimal>("Amount")
                                 .HasPrecision(18, 2)
                                 .HasColumnType("numeric(18,2)")
-                                .HasColumnName("amount");
+                                .HasColumnName("amount")
+                                .HasComment("Monto total planificado a pagar en esta cuota.");
 
                             b1.HasKey("InstallmentId");
 
@@ -1291,7 +1426,8 @@ namespace LendingSystem.Infrastructure.Migrations
                             b1.Property<decimal>("Amount")
                                 .HasPrecision(18, 2)
                                 .HasColumnType("numeric(18,2)")
-                                .HasColumnName("amount_paid");
+                                .HasColumnName("amount_paid")
+                                .HasComment("Monto que ya ha sido pagado de esta cuota.");
 
                             b1.HasKey("InstallmentId");
 
@@ -1324,7 +1460,8 @@ namespace LendingSystem.Infrastructure.Migrations
                             b1.Property<decimal>("Amount")
                                 .HasPrecision(18, 2)
                                 .HasColumnType("numeric(18,2)")
-                                .HasColumnName("outstanding_balance");
+                                .HasColumnName("outstanding_balance")
+                                .HasComment("Saldo pendiente por pagar actual del préstamo.");
 
                             b1.HasKey("LoanId");
 
@@ -1342,7 +1479,8 @@ namespace LendingSystem.Infrastructure.Migrations
                             b1.Property<decimal>("Amount")
                                 .HasPrecision(18, 2)
                                 .HasColumnType("numeric(18,2)")
-                                .HasColumnName("principal_amount");
+                                .HasColumnName("principal_amount")
+                                .HasComment("Monto principal prestado originalmente (capital sin intereses).");
 
                             b1.HasKey("LoanId");
 
@@ -1360,7 +1498,8 @@ namespace LendingSystem.Infrastructure.Migrations
                             b1.Property<decimal>("Amount")
                                 .HasPrecision(18, 2)
                                 .HasColumnType("numeric(18,2)")
-                                .HasColumnName("total_due");
+                                .HasColumnName("total_due")
+                                .HasComment("Monto total a pagar por el cliente (capital más intereses).");
 
                             b1.HasKey("LoanId");
 
@@ -1398,7 +1537,8 @@ namespace LendingSystem.Infrastructure.Migrations
                             b1.Property<decimal>("Amount")
                                 .HasPrecision(18, 2)
                                 .HasColumnType("numeric(18,2)")
-                                .HasColumnName("amount_paid");
+                                .HasColumnName("amount_paid")
+                                .HasComment("Monto en efectivo pagado por el cliente.");
 
                             b1.HasKey("PaymentId");
 
@@ -1415,11 +1555,13 @@ namespace LendingSystem.Infrastructure.Migrations
 
                             b1.Property<double>("Latitude")
                                 .HasColumnType("double precision")
-                                .HasColumnName("latitude");
+                                .HasColumnName("latitude")
+                                .HasComment("Coordenada de latitud del dispositivo al registrar el pago.");
 
                             b1.Property<double>("Longitude")
                                 .HasColumnType("double precision")
-                                .HasColumnName("longitude");
+                                .HasColumnName("longitude")
+                                .HasComment("Coordenada de longitud del dispositivo al registrar el pago.");
 
                             b1.HasKey("PaymentId");
 

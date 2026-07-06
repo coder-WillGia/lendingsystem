@@ -92,7 +92,6 @@ namespace LendingSystem.Frontend.Controllers
             public string Password { get; set; } = string.Empty;
         }
         public sealed record ErrorResponse(string Message);
-        public sealed record RouteDto(string Path, string Name, bool IsLanding);
         public sealed record LoginResponse(
             string Token,
             string FullName,
@@ -100,9 +99,7 @@ namespace LendingSystem.Frontend.Controllers
             Guid UserId,
             Guid? TenantId,
             string Role,
-            List<string> Permissions,
             string DefaultLandingRoute,
-            List<RouteDto> Routes,
             DateTime ExpiresAt
         );
     }

@@ -8,10 +8,17 @@ namespace LendingSystem.Infrastructure.Modules.Auth.Persistence
     {
         public void Configure(EntityTypeBuilder<RolePermission> builder)
         {
-            builder.ToTable("rbac_role_permissions");
+            builder.ToTable("rbac_role_permissions", t => t.HasComment("Tabla intermedia de asociación de muchos a muchos entre roles y sus respectivos permisos granulares."));
+
             builder.HasKey(e => new { e.RoleId, e.PermissionId });
-            builder.Property(e => e.RoleId).HasColumnName("role_id");
-            builder.Property(e => e.PermissionId).HasColumnName("permission_id");
+
+            builder.Property(e => e.RoleId)
+                .HasColumnName("role_id")
+                .HasComment("Identificador del rol de seguridad.");
+
+            builder.Property(e => e.PermissionId)
+                .HasColumnName("permission_id")
+                .HasComment("Identificador del permiso granular asignado al rol.");
 
             builder.HasOne(e => e.Role)
                 .WithMany(r => r.RolePermissions)

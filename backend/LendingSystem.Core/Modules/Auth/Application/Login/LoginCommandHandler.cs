@@ -86,9 +86,7 @@ namespace LendingSystem.Core.Modules.Auth.Application.Login
                 UserId:              user.Id,
                 TenantId:            user.TenantId,
                 Role:                roles.FirstOrDefault() ?? "",
-                Permissions:         permissions,
                 DefaultLandingRoute: landingRoute,
-                Routes:              routes.Select(r => new RouteDto(r.Path, r.Name, r.IsLanding)).ToList(),
                 ExpiresAt:           tokenExpiresAt
             );
         }

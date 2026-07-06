@@ -32,6 +32,7 @@ namespace LendingSystem.WebApi.Modules.Collectors.Api
             [FromBody] CreateCollectorRequest request,
             ClaimsPrincipal claimsPrincipal,
             IMediator mediator,
+            FluentValidation.IValidator<CreateCollectorCommand> validator,
             CancellationToken ct)
         {
             // 1. Extraer tenant_id desde claims (Admin autenticado)
@@ -51,11 +52,18 @@ namespace LendingSystem.WebApi.Modules.Collectors.Api
 
             var command = new CreateCollectorCommand(
                 tenantId,
-                request.FullName,
-                request.Email,
-                request.PhoneNumber,
+                request.FullName ?? string.Empty,
+                request.Email ?? string.Empty,
+                request.PhoneNumber ?? string.Empty,
                 creatorUserId
             );
+
+            // 3. Validar Command
+            var validationResult = await validator.ValidateAsync(command, ct);
+            if (!validationResult.IsValid)
+            {
+                return Results.BadRequest(new { Message = validationResult.Errors[0].ErrorMessage });
+            }
 
             var result = await mediator.Send(command, ct);
 

@@ -5,10 +5,24 @@ namespace LendingSystem.Core.Modules.CollectorAppCredentials.Application.UseCase
 {
     public sealed record LoginApkResult(
         string AccessToken,
+        string RefreshToken,
         DateTime ExpiresAt,
+        CollectorLoginDto Collector,
+        IEnumerable<string> Permissions,
+        AppVersionDto App
+    );
+
+    public sealed record CollectorLoginDto(
+        Guid Id,
         string FullName,
         string Email,
-        string Role,
-        IEnumerable<string> Permissions
+        Guid TenantId,
+        string Role
+    );
+
+    public sealed record AppVersionDto(
+        bool UpdateRequired,
+        string LatestVersion,
+        string? DownloadUrl
     );
 }

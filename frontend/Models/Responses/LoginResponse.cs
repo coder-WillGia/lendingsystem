@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 
 namespace LendingSystem.Frontend.Models.Responses
 {
@@ -18,9 +17,7 @@ namespace LendingSystem.Frontend.Models.Responses
         public Guid          UserId               { get; set; }
         public Guid?         TenantId             { get; set; }
         public string        Role                 { get; set; } = string.Empty;
-        public List<string>  Permissions          { get; set; } = new();
         public string        DefaultLandingRoute  { get; set; } = "/dashboard";
-        public List<RouteDto> Routes              { get; set; } = new();
         public DateTime      ExpiresAt            { get; set; }
     }
 }

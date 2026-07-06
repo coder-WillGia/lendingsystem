@@ -14,7 +14,8 @@ namespace LendingSystem.Core.Modules.Auth.Application.Login
             User user,
             IEnumerable<string> roles,
             IEnumerable<string> permissions,
-            Guid sessionId
+            Guid sessionId,
+            Guid? collectorId = null
         );
     }
 }

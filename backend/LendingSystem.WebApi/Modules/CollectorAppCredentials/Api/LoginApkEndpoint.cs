@@ -48,6 +48,11 @@ namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
                 return Results.Ok(result.Value);
             }
 
+            if (!string.IsNullOrEmpty(result.ErrorCode))
+            {
+                return Results.Json(new { Code = result.ErrorCode, Message = result.ErrorMessage }, statusCode: StatusCodes.Status401Unauthorized);
+            }
+
             return result.ErrorType switch
             {
                 ResultErrorType.ValidationError => Results.BadRequest(new { Message = result.ErrorMessage }),

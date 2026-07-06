@@ -23,7 +23,8 @@ namespace LendingSystem.Infrastructure.Modules.Auth.Infrastructure.Jwt
             User user,
             IEnumerable<string> roles,
             IEnumerable<string> permissions,
-            Guid sessionId)
+            Guid sessionId,
+            Guid? collectorId = null)
         {
             var expiresAt = DateTime.UtcNow.AddMinutes(_settings.ExpirationMinutes);
 
@@ -45,6 +46,11 @@ namespace LendingSystem.Infrastructure.Modules.Auth.Infrastructure.Jwt
                 {
                     throw new InvalidOperationException("Non-SuperAdmin users must be assigned to a tenant.");
                 }
+            }
+
+            if (collectorId.HasValue)
+            {
+                claims.Add(new Claim("collector_id", collectorId.Value.ToString()));
             }
 
             // Add role claims
