@@ -29,17 +29,25 @@ namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
         private static async Task<IResult> Handle(
             [FromBody] LoginApkRequest request,
             IMediator mediator,
+            FluentValidation.IValidator<LoginApkCommand> validator,
             CancellationToken ct)
         {
             var command = new LoginApkCommand(
-                request.Credential,
+                request.Credential ?? string.Empty,
                 request.InstallationId,
-                request.DeviceName,
-                request.DeviceModel,
+                request.DeviceName ?? string.Empty,
+                request.DeviceModel ?? string.Empty,
                 request.Platform,
-                request.AppVersion,
+                request.AppVersion ?? string.Empty,
                 request.AppBuildNumber
             );
+
+            // Validar campos obligatorios de la APK
+            var validationResult = await validator.ValidateAsync(command, ct);
+            if (!validationResult.IsValid)
+            {
+                return Results.BadRequest(new { Message = validationResult.Errors[0].ErrorMessage });
+            }
 
             var result = await mediator.Send(command, ct);
 

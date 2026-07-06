@@ -55,12 +55,21 @@ namespace LendingSystem.Infrastructure.Security
 
                     options.Events = new JwtBearerEvents
                     {
+                        OnAuthenticationFailed = context =>
+                        {
+                            System.Console.WriteLine($"[JWT Auth] Failed: {context.Exception.Message}");
+                            return Task.CompletedTask;
+                        },
                         OnMessageReceived = context =>
                         {
-                            var token = context.Request.Cookies["LendingSystem.Auth"];
-                            if (!string.IsNullOrWhiteSpace(token))
+                            var authHeader = context.Request.Headers["Authorization"].ToString();
+                            if (string.IsNullOrWhiteSpace(authHeader))
                             {
-                                context.Token = token;
+                                var token = context.Request.Cookies["LendingSystem.Auth"];
+                                if (!string.IsNullOrWhiteSpace(token))
+                                {
+                                    context.Token = token;
+                                }
                             }
 
                             return Task.CompletedTask;
@@ -72,17 +81,38 @@ namespace LendingSystem.Infrastructure.Security
 
                             if (string.IsNullOrWhiteSpace(jtiClaim) || !Guid.TryParse(jtiClaim, out var sessionId))
                             {
+                                System.Console.WriteLine("[JWT Auth] Token lacks a valid JTI/SessionID claim.");
                                 context.Fail("Token JWT no contiene un Session ID (jti) válido.");
                                 return;
                             }
 
                             var session = await sessionRepo.GetBySessionIdAsync(sessionId);
-                            if (session == null || !session.IsActive || session.ExpiresAt <= DateTime.UtcNow || session.RevokedAt != null)
+                            if (session == null)
                             {
-                                context.Fail("La sesión ha sido revocada o ha expirado.");
+                                System.Console.WriteLine($"[JWT Auth] Session {sessionId} not found in DB.");
+                                context.Fail("La sesión no existe.");
+                                return;
+                            }
+                            if (!session.IsActive)
+                            {
+                                System.Console.WriteLine($"[JWT Auth] Session {sessionId} is inactive (is_active = false).");
+                                context.Fail("La sesión no está activa.");
+                                return;
+                            }
+                            if (session.ExpiresAt <= DateTime.UtcNow)
+                            {
+                                System.Console.WriteLine($"[JWT Auth] Session {sessionId} expired. ExpiresAt: {session.ExpiresAt:yyyy-MM-dd HH:mm:ss.fff}, UtcNow: {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss.fff}");
+                                context.Fail("La sesión ha expirado.");
+                                return;
+                            }
+                            if (session.RevokedAt != null)
+                            {
+                                System.Console.WriteLine($"[JWT Auth] Session {sessionId} is revoked (revoked_at = {session.RevokedAt:yyyy-MM-dd HH:mm:ss.fff}).");
+                                context.Fail("La sesión fue revocada.");
                                 return;
                             }
 
+                            System.Console.WriteLine($"[JWT Auth] Session {sessionId} validated successfully.");
                             session.UpdateActivity();
                             await sessionRepo.SaveChangesAsync();
                         }
