@@ -973,10 +973,10 @@ namespace LendingSystem.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
-                    b.Property<DateTime>("DueDate")
-                        .HasColumnType("timestamp with time zone")
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date")
                         .HasColumnName("due_date")
-                        .HasComment("Fecha límite de pago de esta cuota.");
+                        .HasComment("Fecha límite de pago de esta cuota (local de negocio).");
 
                     b.Property<int>("InstallmentNumber")
                         .HasColumnType("integer")
@@ -1012,9 +1012,9 @@ namespace LendingSystem.Infrastructure.Migrations
 
                     b.HasIndex("LoanId");
 
-                    b.ToTable("installments", null, t =>
+                    b.ToTable("payment_schedules", null, t =>
                         {
-                            t.HasComment("Cuotas o amortizaciones planificadas para el pago de un préstamo.");
+                            t.HasComment("Cuotas o amortizaciones planificadas para el pago de un préstamo (cronograma de pagos).");
                         });
                 });
 
@@ -1043,25 +1043,45 @@ namespace LendingSystem.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deleted_at");
 
-                    b.Property<DateTime>("DueDate")
-                        .HasColumnType("timestamp with time zone")
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date")
                         .HasColumnName("due_date")
-                        .HasComment("Fecha límite de vencimiento del préstamo.");
+                        .HasComment("Fecha de vencimiento final del préstamo (local de negocio).");
+
+                    b.Property<bool>("ExcludeSundays")
+                        .HasColumnType("boolean")
+                        .HasColumnName("exclude_sundays")
+                        .HasComment("Indica si se excluyen los domingos del cronograma de cobro.");
+
+                    b.Property<DateOnly>("FirstPaymentDate")
+                        .HasColumnType("date")
+                        .HasColumnName("first_payment_date")
+                        .HasComment("Fecha del primer pago planificado (local de negocio).");
 
                     b.Property<decimal>("InterestRate")
                         .HasPrecision(5, 4)
                         .HasColumnType("numeric(5,4)")
                         .HasColumnName("interest_rate")
-                        .HasComment("Tasa de interés aplicada al préstamo en formato decimal (ej: 0.2000 para 20%).");
+                        .HasComment("Tasa de interés aplicada al préstamo en formato decimal (ej: 0.1890 para 18.90%).");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean")
                         .HasColumnName("is_deleted");
 
+                    b.Property<DateOnly>("LastPaymentDate")
+                        .HasColumnType("date")
+                        .HasColumnName("last_payment_date")
+                        .HasComment("Fecha del último pago planificado (local de negocio).");
+
+                    b.Property<int?>("LoanConfigId")
+                        .HasColumnType("integer")
+                        .HasColumnName("loan_config_id")
+                        .HasComment("Identificador de la configuración de plazo y tasa de interés aplicada.");
+
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("start_date")
-                        .HasComment("Fecha de inicio del préstamo.");
+                        .HasComment("Fecha y hora de inicio del préstamo.");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -1079,6 +1099,11 @@ namespace LendingSystem.Infrastructure.Migrations
                         .HasColumnName("term_in_days")
                         .HasComment("Plazo total del préstamo expresado en días.");
 
+                    b.Property<int>("TotalInstallments")
+                        .HasColumnType("integer")
+                        .HasColumnName("total_installments")
+                        .HasComment("Cantidad real de cuotas cobrables generadas.");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -1087,9 +1112,57 @@ namespace LendingSystem.Infrastructure.Migrations
 
                     b.HasIndex("CustomerId");
 
+                    b.HasIndex("LoanConfigId");
+
                     b.ToTable("loans", null, t =>
                         {
                             t.HasComment("Almacena los préstamos otorgados a los clientes.");
+                        });
+                });
+
+            modelBuilder.Entity("LendingSystem.Core.Modules.Loans.Domain.Entities.LoanConfiguration", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id")
+                        .HasComment("Identificador único de la configuración.");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("Fecha de creación del registro.");
+
+                    b.Property<decimal>("InterestRate")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("interest_rate")
+                        .HasComment("Tasa de interés expresada en porcentaje (ej: 18.90 para 18.90%).");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active")
+                        .HasComment("Indica si la configuración está activa para nuevos préstamos.");
+
+                    b.Property<int>("TermInDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("term_in_days")
+                        .HasComment("Plazo total del préstamo expresado en días.");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasComment("Fecha de última actualización del registro.");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("loan_configurations", null, t =>
+                        {
+                            t.HasComment("Almacena la configuración de plazos y tasas de interés predefinidas para los préstamos.");
                         });
                 });
 
@@ -1412,7 +1485,7 @@ namespace LendingSystem.Infrastructure.Migrations
 
                             b1.HasKey("InstallmentId");
 
-                            b1.ToTable("installments");
+                            b1.ToTable("payment_schedules");
 
                             b1.WithOwner()
                                 .HasForeignKey("InstallmentId");
@@ -1426,12 +1499,12 @@ namespace LendingSystem.Infrastructure.Migrations
                             b1.Property<decimal>("Amount")
                                 .HasPrecision(18, 2)
                                 .HasColumnType("numeric(18,2)")
-                                .HasColumnName("amount_paid")
+                                .HasColumnName("paid_amount")
                                 .HasComment("Monto que ya ha sido pagado de esta cuota.");
 
                             b1.HasKey("InstallmentId");
 
-                            b1.ToTable("installments");
+                            b1.ToTable("payment_schedules");
 
                             b1.WithOwner()
                                 .HasForeignKey("InstallmentId");
@@ -1451,6 +1524,11 @@ namespace LendingSystem.Infrastructure.Migrations
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("LendingSystem.Core.Modules.Loans.Domain.Entities.LoanConfiguration", "LoanConfiguration")
+                        .WithMany()
+                        .HasForeignKey("LoanConfigId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.OwnsOne("LendingSystem.Core.Modules.Shared.Domain.ValueObjects.Money", "OutstandingBalance", b1 =>
                         {
@@ -1498,7 +1576,7 @@ namespace LendingSystem.Infrastructure.Migrations
                             b1.Property<decimal>("Amount")
                                 .HasPrecision(18, 2)
                                 .HasColumnType("numeric(18,2)")
-                                .HasColumnName("total_due")
+                                .HasColumnName("total_to_pay")
                                 .HasComment("Monto total a pagar por el cliente (capital más intereses).");
 
                             b1.HasKey("LoanId");
@@ -1510,6 +1588,8 @@ namespace LendingSystem.Infrastructure.Migrations
                         });
 
                     b.Navigation("Customer");
+
+                    b.Navigation("LoanConfiguration");
 
                     b.Navigation("OutstandingBalance")
                         .IsRequired();

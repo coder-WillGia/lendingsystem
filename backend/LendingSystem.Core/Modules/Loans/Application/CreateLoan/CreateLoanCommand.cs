@@ -7,8 +7,9 @@ namespace LendingSystem.Core.Modules.Loans.Application.CreateLoan
         Guid CustomerId,
         Guid CreatedByCollectorId,
         decimal Amount,
-        decimal InterestRate,
-        int TermInDays,
-        DateTime FirstPaymentDate
+        int LoanConfigId,
+        DateOnly FirstPaymentDate,
+        DateOnly LastPaymentDate,
+        bool ExcludeSundays
     ) : IRequest<Guid>;
 }

@@ -10,7 +10,7 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Entities
         public Guid TenantId { get; private set; }
         public Guid LoanId { get; private set; }
         public int InstallmentNumber { get; private set; }
-        public DateTime DueDate { get; private set; }
+        public DateOnly DueDate { get; private set; }
         public Money Amount { get; private set; } = null!;
         public Money AmountPaid { get; private set; } = null!;
         public DateTime? PaidAt { get; private set; }
@@ -18,7 +18,7 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Entities
 
         protected Installment() { }
 
-        public Installment(Guid loanId, Guid tenantId, int installmentNumber, DateTime dueDate, decimal amount)
+        public Installment(Guid loanId, Guid tenantId, int installmentNumber, DateOnly dueDate, decimal amount)
         {
             LoanId = loanId;
             TenantId = tenantId;
@@ -46,7 +46,7 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Entities
 
         public void CheckIfOverdue()
         {
-            if (Status == InstallmentStatus.Pending && DateTime.UtcNow.Date > DueDate.Date)
+            if (Status == InstallmentStatus.Pending && DateOnly.FromDateTime(DateTime.UtcNow) > DueDate)
             {
                 Status = InstallmentStatus.Overdue;
             }

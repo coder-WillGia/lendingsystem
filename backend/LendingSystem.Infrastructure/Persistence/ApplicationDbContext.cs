@@ -54,6 +54,9 @@ namespace LendingSystem.Infrastructure.Persistence
         // AppVersions table
         public DbSet<AppVersion> AppVersions => Set<AppVersion>();
 
+        // LoanConfigurations table
+        public DbSet<LoanConfiguration> LoanConfigurations => Set<LoanConfiguration>();
+
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options, ITenantProvider tenantProvider)
             : base(options)
         {
@@ -118,11 +121,16 @@ namespace LendingSystem.Infrastructure.Persistence
                 entity.Property(e => e.TenantId).HasColumnName("tenant_id").HasComment("Identificador de la empresa (tenant) a la que pertenece el préstamo.");
                 entity.Property(e => e.CustomerId).HasColumnName("customer_id").HasComment("Identificador del cliente prestatario.");
                 entity.Property(e => e.CreatedByCollectorId).HasColumnName("collector_id").HasComment("Identificador del cobrador que creó y aprobó el préstamo.");
-                entity.Property(e => e.InterestRate).HasColumnName("interest_rate").HasPrecision(5, 4).HasComment("Tasa de interés aplicada al préstamo en formato decimal (ej: 0.2000 para 20%).");
+                entity.Property(e => e.LoanConfigId).HasColumnName("loan_config_id").HasComment("Identificador de la configuración de plazo y tasa de interés aplicada.");
+                entity.Property(e => e.InterestRate).HasColumnName("interest_rate").HasPrecision(5, 4).HasComment("Tasa de interés aplicada al préstamo en formato decimal (ej: 0.1890 para 18.90%).");
                 entity.Property(e => e.TermInDays).HasColumnName("term_in_days").HasComment("Plazo total del préstamo expresado en días.");
                 entity.Property(e => e.Status).HasColumnName("status").HasConversion<string>().HasComment("Estado actual del préstamo (ej: Pending, Active, Paid, Defaulted).");
-                entity.Property(e => e.StartDate).HasColumnName("start_date").HasComment("Fecha de inicio del préstamo.");
-                entity.Property(e => e.DueDate).HasColumnName("due_date").HasComment("Fecha límite de vencimiento del préstamo.");
+                entity.Property(e => e.StartDate).HasColumnName("start_date").HasComment("Fecha y hora de inicio del préstamo.");
+                entity.Property(e => e.DueDate).HasColumnName("due_date").HasComment("Fecha de vencimiento final del préstamo (local de negocio).");
+                entity.Property(e => e.FirstPaymentDate).HasColumnName("first_payment_date").HasComment("Fecha del primer pago planificado (local de negocio).");
+                entity.Property(e => e.LastPaymentDate).HasColumnName("last_payment_date").HasComment("Fecha del último pago planificado (local de negocio).");
+                entity.Property(e => e.ExcludeSundays).HasColumnName("exclude_sundays").HasComment("Indica si se excluyen los domingos del cronograma de cobro.");
+                entity.Property(e => e.TotalInstallments).HasColumnName("total_installments").HasComment("Cantidad real de cuotas cobrables generadas.");
 
                 entity.OwnsOne(e => e.PrincipalAmount, d =>
                 {
@@ -131,7 +139,7 @@ namespace LendingSystem.Infrastructure.Persistence
 
                 entity.OwnsOne(e => e.TotalDue, d =>
                 {
-                    d.Property(x => x.Amount).HasColumnName("total_due").HasPrecision(18, 2).HasComment("Monto total a pagar por el cliente (capital más intereses).");
+                    d.Property(x => x.Amount).HasColumnName("total_to_pay").HasPrecision(18, 2).HasComment("Monto total a pagar por el cliente (capital más intereses).");
                 });
 
                 entity.OwnsOne(e => e.OutstandingBalance, d =>
@@ -142,6 +150,11 @@ namespace LendingSystem.Infrastructure.Persistence
                 entity.HasOne(e => e.Customer)
                     .WithMany()
                     .HasForeignKey(e => e.CustomerId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(e => e.LoanConfiguration)
+                    .WithMany()
+                    .HasForeignKey(e => e.LoanConfigId)
                     .OnDelete(DeleteBehavior.Restrict);
 
                 entity.HasMany(e => e.Installments)
@@ -158,11 +171,11 @@ namespace LendingSystem.Infrastructure.Persistence
             // Installment mapping
             modelBuilder.Entity<Installment>(entity =>
             {
-                entity.ToTable("installments", t => t.HasComment("Cuotas o amortizaciones planificadas para el pago de un préstamo."));
+                entity.ToTable("payment_schedules", t => t.HasComment("Cuotas o amortizaciones planificadas para el pago de un préstamo (cronograma de pagos)."));
                 entity.Property(e => e.LoanId).HasColumnName("loan_id").HasComment("Identificador del préstamo al que pertenece esta cuota.");
                 entity.Property(e => e.TenantId).HasColumnName("tenant_id").HasComment("Identificador de la empresa (tenant).");
                 entity.Property(e => e.InstallmentNumber).HasColumnName("installment_number").HasComment("Número secuencial de la cuota (ej: 1, 2, 3, etc.).");
-                entity.Property(e => e.DueDate).HasColumnName("due_date").HasComment("Fecha límite de pago de esta cuota.");
+                entity.Property(e => e.DueDate).HasColumnName("due_date").HasComment("Fecha límite de pago de esta cuota (local de negocio).");
                 entity.Property(e => e.PaidAt).HasColumnName("paid_at").HasComment("Fecha y hora en la que se terminó de pagar esta cuota.");
                 entity.Property(e => e.Status).HasColumnName("status").HasConversion<string>().HasComment("Estado actual de la cuota (ej: Pending, Paid, Overdue).");
 
@@ -173,8 +186,21 @@ namespace LendingSystem.Infrastructure.Persistence
 
                 entity.OwnsOne(e => e.AmountPaid, d =>
                 {
-                    d.Property(x => x.Amount).HasColumnName("amount_paid").HasPrecision(18, 2).HasComment("Monto que ya ha sido pagado de esta cuota.");
+                    d.Property(x => x.Amount).HasColumnName("paid_amount").HasPrecision(18, 2).HasComment("Monto que ya ha sido pagado de esta cuota.");
                 });
+            });
+
+            // LoanConfiguration mapping
+            modelBuilder.Entity<LoanConfiguration>(entity =>
+            {
+                entity.ToTable("loan_configurations", t => t.HasComment("Almacena la configuración de plazos y tasas de interés predefinidas para los préstamos."));
+                entity.HasKey(e => e.Id);
+                entity.Property(e => e.Id).HasColumnName("id").UseIdentityByDefaultColumn().HasComment("Identificador único de la configuración.");
+                entity.Property(e => e.TermInDays).HasColumnName("term_in_days").IsRequired().HasComment("Plazo total del préstamo expresado en días.");
+                entity.Property(e => e.InterestRate).HasColumnName("interest_rate").HasPrecision(5, 2).IsRequired().HasComment("Tasa de interés expresada en porcentaje (ej: 18.90 para 18.90%).");
+                entity.Property(e => e.IsActive).HasColumnName("is_active").IsRequired().HasDefaultValue(true).HasComment("Indica si la configuración está activa para nuevos préstamos.");
+                entity.Property(e => e.CreatedAt).HasColumnName("created_at").IsRequired().HasComment("Fecha de creación del registro.");
+                entity.Property(e => e.UpdatedAt).HasColumnName("updated_at").HasComment("Fecha de última actualización del registro.");
             });
 
             // Payment mapping

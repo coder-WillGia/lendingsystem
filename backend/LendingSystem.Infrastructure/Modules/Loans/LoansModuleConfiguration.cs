@@ -9,6 +9,7 @@ namespace LendingSystem.Infrastructure.Modules.Loans
         public static IServiceCollection AddLoansModule(this IServiceCollection services)
         {
             services.AddScoped<ILoanRepository, LoanRepository>();
+            services.AddScoped<ILoanConfigurationRepository, LoanConfigurationRepository>();
             return services;
         }
     }

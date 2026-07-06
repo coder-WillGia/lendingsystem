@@ -14,14 +14,20 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Entities
         public Guid CustomerId { get; private set; }
         public LendingSystem.Core.Modules.Customers.Domain.Customer Customer { get; private set; } = null!;
         public Guid CreatedByCollectorId { get; private set; }
+        public int? LoanConfigId { get; private set; }
+        public LoanConfiguration? LoanConfiguration { get; private set; }
         public Money PrincipalAmount { get; private set; } = null!;
-        public decimal InterestRate { get; private set; } // e.g. 0.20 for 20%
+        public decimal InterestRate { get; private set; } // e.g. 18.90 for 18.90%
         public int TermInDays { get; private set; }
         public Money TotalDue { get; private set; } = null!;
         public Money OutstandingBalance { get; private set; } = null!;
         public LoanStatus Status { get; private set; }
         public DateTime StartDate { get; private set; }
-        public DateTime DueDate { get; private set; }
+        public DateOnly DueDate { get; private set; }
+        public DateOnly FirstPaymentDate { get; private set; }
+        public DateOnly LastPaymentDate { get; private set; }
+        public bool ExcludeSundays { get; private set; }
+        public int TotalInstallments { get; private set; }
 
         // ISoftDelete properties
         public bool IsDeleted { get; private set; }
@@ -35,7 +41,17 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Entities
 
         protected Loan() { }
 
-        public Loan(Guid tenantId, Guid customerId, Guid createdByCollectorId, decimal principalAmount, decimal interestRate, int termInDays, DateTime startDate)
+        public Loan(
+            Guid tenantId, 
+            Guid customerId, 
+            Guid createdByCollectorId, 
+            int? loanConfigId, 
+            decimal principalAmount, 
+            decimal interestRate, 
+            int termInDays, 
+            DateOnly firstPaymentDate, 
+            DateOnly lastPaymentDate, 
+            bool excludeSundays)
         {
             if (tenantId == Guid.Empty)
                 throw new ArgumentException("Tenant ID cannot be empty.", nameof(tenantId));
@@ -45,49 +61,73 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Entities
                 throw new ArgumentException("Interest rate cannot be negative.", nameof(interestRate));
             if (termInDays <= 0)
                 throw new ArgumentException("Term in days must be greater than zero.", nameof(termInDays));
+            if (lastPaymentDate < firstPaymentDate)
+                throw new ArgumentException("Last payment date must be greater than or equal to first payment date.", nameof(lastPaymentDate));
 
             TenantId = tenantId;
             CustomerId = customerId;
             CreatedByCollectorId = createdByCollectorId;
+            LoanConfigId = loanConfigId;
             PrincipalAmount = principalAmount;
-            InterestRate = interestRate;
+            InterestRate = interestRate / 100;
             TermInDays = termInDays;
-            StartDate = startDate;
+            FirstPaymentDate = firstPaymentDate;
+            LastPaymentDate = lastPaymentDate;
+            ExcludeSundays = excludeSundays;
+            StartDate = DateTime.UtcNow;
 
-            decimal total = principalAmount * (1 + interestRate);
+            decimal total = principalAmount * (1 + InterestRate);
             TotalDue = total;
             OutstandingBalance = total;
             Status = LoanStatus.Active;
         }
 
-        public void GenerateSchedule(DateTime firstPaymentDate, bool skipSundays = true)
+        public void GenerateSchedule(DateOnly firstPaymentDate, DateOnly lastPaymentDate, bool excludeSundays)
         {
             _installments.Clear();
-            decimal installmentBaseAmount = Math.Round(TotalDue.Amount / TermInDays, 2);
-            decimal totalGenerated = 0;
 
-            DateTime currentDate = firstPaymentDate.Date;
+            // 1. Calcular la cantidad de días cobrables en el rango
+            int totalInstallments = 0;
+            DateOnly currentDate = firstPaymentDate;
 
-            for (int i = 1; i <= TermInDays; i++)
+            while (currentDate <= lastPaymentDate)
             {
-                if (skipSundays)
+                if (!excludeSundays || currentDate.DayOfWeek != DayOfWeek.Sunday)
                 {
-                    while (currentDate.DayOfWeek == DayOfWeek.Sunday)
-                    {
-                        currentDate = currentDate.AddDays(1);
-                    }
+                    totalInstallments++;
                 }
-
-                decimal amount = (i == TermInDays) 
-                    ? (TotalDue.Amount - totalGenerated) 
-                    : installmentBaseAmount;
-
-                _installments.Add(new Installment(Id, TenantId, i, currentDate, amount));
-                totalGenerated += amount;
                 currentDate = currentDate.AddDays(1);
             }
 
-            DueDate = _installments.Last().DueDate;
+            if (totalInstallments == 0)
+            {
+                throw new InvalidOperationException("Debe existir al menos un día cobrable en el rango especificado.");
+            }
+
+            TotalInstallments = totalInstallments;
+
+            // 2. Calcular monto base por cuota
+            decimal installmentBaseAmount = Math.Ceiling(TotalDue.Amount / totalInstallments);
+            decimal totalGenerated = 0;
+            int installmentNumber = 1;
+
+            currentDate = firstPaymentDate;
+            while (currentDate <= lastPaymentDate)
+            {
+                if (!excludeSundays || currentDate.DayOfWeek != DayOfWeek.Sunday)
+                {
+                    decimal amount = (installmentNumber == totalInstallments)
+                        ? (TotalDue.Amount - totalGenerated)
+                        : installmentBaseAmount;
+
+                    _installments.Add(new Installment(Id, TenantId, installmentNumber, currentDate, amount));
+                    totalGenerated += amount;
+                    installmentNumber++;
+                }
+                currentDate = currentDate.AddDays(1);
+            }
+
+            DueDate = lastPaymentDate;
         }
 
         public void RegisterPayment(decimal amountPaid, DateTime paidAt)
@@ -146,10 +186,6 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Entities
         {
             IsDeleted = true;
             DeletedAt = DateTime.UtcNow;
-            foreach (var installment in _installments)
-            {
-                // Note: Cascaded deletion conceptually applies logically
-            }
         }
 
         public void UndoDelete()
