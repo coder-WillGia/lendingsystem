@@ -23,13 +23,12 @@ Estas decisiones definen el comportamiento final acordado para la solución clie
 * **Credencial Embebida**: El binario llevará la credencial móvil plana pre-inyectada en su código compilado.
 * **Autenticación sin Contraseña**: El cobrador no ingresará usuario ni clave en la app móvil. El inicio de sesión se realizará en segundo plano de manera transparente usando la credencial embebida contra el endpoint `/login-apk` del backend.
 
-### 1.3 Decisiones Pendientes de Validación (Alternativas a Evaluar en Implementación)
-Estas opciones tecnológicas se consideran **propuestas de diseño** y su implementación final dependerá de las pruebas de concepto realizadas durante la fase de build system:
-* **GitHub Actions vs. Runner Dedicado**: Se propone el uso de GitHub Actions como motor de build remoto gratuito para liberar de carga al servidor de Railway, pero la viabilidad final y los tiempos de compilación deben ser validados.
-* **Estrategia de Transferencia del APK**: Se evalúa codificar el APK en Base64 en el callback o utilizar un almacenamiento temporal intermedio (ej. AWS S3 con URLs firmadas temporalmente).
-* **Almacenamiento Temporal y TTL**: Se recomienda un almacenamiento de corto plazo en el backend con una expiración (TTL) de 15 minutos para evitar acumular gigabytes de binarios, decisión que será validada según la concurrencia de compilaciones.
-* **Estructura del Callback y Webhooks**: La especificación exacta del callback de finalización y el uso de la tabla `apk_builds` quedan sujetos a confirmación.
-* **Infraestructura de Firma (Keystores)**: Se propone resguardar la llave de firma en los secretos de GitHub Secrets, lo cual se probará durante la integración de CI/CD.
+### 1.3 Decisiones Aprobadas para la Siguiente Fase (Infraestructura de Compilación y Distribución)
+Estas opciones tecnológicas se consideran **aprobadas de forma definitiva** para la implementación del empaquetado:
+* **GitHub Actions como Motor de Build**: Se utilizará GitHub Actions como motor de compilación remota e inyección asíncrona de variables mediante webhooks, liberando de carga al host de Railway.
+* **Almacenamiento Temporal en Cloudinary**: Toda APK generada se almacenará temporalmente en **Cloudinary** (almacenamiento de tipo raw) para evitar saturar el disco de Railway.
+* **Ciclo de Vida y Expiración (TTL 40m)**: Las descargas de la APK expiran estrictamente a los 40 minutos. El backend expondrá un endpoint intermedio que valide el tiempo y redirija a Cloudinary. Cumplidos los 40 minutos, un background job en .NET invocará el API de Cloudinary para eliminar físicamente el archivo del servidor en la nube.
+* **Infraestructura de Firma (Keystores)**: La firma digital (`.jks`) del APK se resguardará de forma segura en las variables secretas de GitHub Actions (GitHub Secrets) y se aplicará automáticamente en el runner de compilación de release.
 
 ---
 
@@ -67,14 +66,14 @@ sequenceDiagram
     Note over CI: Configurar SDKs, inyectar variables y compilar
     CI->>CI: Compilar (flutter build apk --dart-define)
     CI->>CI: Firmar APK (apksigner + Keystore)
-    CI->>API: 5. Callback HTTP (Entrega APK firmada)
-    API->>DB: Actualizar estado de compilación (Completed)
-    API->>API: Guardar APK temporalmente en memoria (TTL 15m)
+    CI->>CI: Subir APK a Cloudinary (Retorna URL + public_id)
+    CI->>API: 5. Callback Webhook (Notifica URL y public_id)
+    API->>DB: Guardar URL y public_id de Cloudinary con TTL 40m
     API-->>Admin: Notificar APK Lista
-
+ 
     %% Paso 5: Distribución e Instalación
-    Admin->>API: 6. Descargar APK
-    API-->>Admin: Retorna binario de APK
+    Admin->>API: 6. Descargar APK (GET /download-apk/{buildId})
+    API-->>Admin: Redirigir (302) a Cloudinary
     Admin->>Col: 7. Enviar o instalar APK en el dispositivo
     Col->>APK: Instalar y Abrir Aplicación
 
@@ -139,70 +138,57 @@ Se recomienda **no incluir** información efímera o confidencial dinámica dent
    * *Descripción:* Disparar pipelines de compilación asíncronos mediante triggers de API de GitHub.
    * *Recomendación:* **Se propone** como la alternativa más óptima, permitiendo compilar en la nube de forma segura y aislando los secretos de la firma en los repositorios de GitHub.
 
-### 4.4 Firma del Binario y Distribución Temporal (Propuesta)
-* **Firma de la APK**: Se recomienda que la firma digital se realice de forma automatizada dentro del pipeline de build utilizando secretos resguardados en GitHub Repository Secrets para evitar la filtración de la llave privada.
-* **Almacenamiento de APK con TTL**: Se evalúa que al recibir la APK compilada de vuelta en el backend, esta sea almacenada en un directorio temporal con un tiempo de expiración (TTL) de 15 minutos. Esto evitará almacenar cientos de archivos pesados y optimizará el espacio en disco de los servidores.
+### 4.4 Firma del Binario y Distribución Temporal vía Cloudinary
+* **Firma de la APK**: Se realiza automáticamente en el runner de GitHub Actions utilizando las variables secretas de Keystore configuradas en los secretos del repositorio.
+* **Almacenamiento en la Nube (Cloudinary)**: Al concluir la compilación, el runner de GitHub Actions sube el archivo APK firmado a Cloudinary en formato *raw* y notifica al backend mediante un webhook enviando la URL del archivo y el `public_id` de Cloudinary.
+* **Link de Descarga Temporal (TTL 40 Minutos)**:
+  * El backend guarda en base de datos la URL de Cloudinary, el `public_id` y la marca de tiempo de expiración (`created_at + 40 minutos`).
+  * El administrador descarga la APK a través de un link local de la API: `GET /api/v1/tenant/collectors/download-apk/{buildId}`.
+  * Al ingresar a este link, el backend valida si han transcurrido menos de 40 minutos.
+    * **Si es válido:** Redirige temporalmente (`302 Redirect`) a la URL segura de Cloudinary para iniciar la descarga.
+    * **Si expiró:** Devuelve un error `410 Gone` ("El enlace de descarga ha expirado").
+* **Eliminación Física Automática**:
+  * Un proceso en segundo plano de .NET (ej. `IHostedService` o Hangfire Job) se ejecuta cada minuto verificando las compilaciones cuya marca de tiempo haya expirado.
+  * Si detecta una compilación expirada que aún no ha sido eliminada, consume la API de destrucción de Cloudinary (`cloudinary.Api.Destroy(publicId)`) para eliminar físicamente el binario en la nube y marca el registro como `Deleted` en la base de datos local.
+  * Esto asegura que el archivo solo exista durante la ventana de instalación de 40 minutos y sea borrado de inmediato de forma definitiva de Cloudinary.
 
 ---
 
-## 5. Alcance de la Siguiente Fase
-
-Para evitar desarrollos complejos tempranos e improvisaciones, se define estrictamente el alcance de la siguiente fase del proyecto:
-
-### 5.1 En el Backend (.NET)
-* **Soporte de Conexiones**: Asegurar que el endpoint `/api/v1/auth/login-apk` procese correctamente las peticiones provenientes del cliente Flutter.
-* **Verificación de Sesión**: Confirmar que los tokens generados tengan la estructura correcta y los permisos asociados para el rol `Collector`.
-
-### 5.2 En la Aplicación Móvil (Flutter)
-* **Prueba de Red**: Implementar la integración de peticiones HTTP para enviar la credencial y el ID de dispositivo al servidor.
-* **Consumo de Login**: Realizar la llamada a `login-apk` y validar la recepción exitosa de la sesión.
-* **Persistencia del Token**: Guardar el JWT recibido en el almacenamiento local seguro (`flutter_secure_storage`).
-* **Pantalla de Éxito**: Diseñar e implementar únicamente una pantalla inicial que muestre el mensaje: *"Aplicación autenticada correctamente como Cobrador"*.
-
-### 5.3 Exclusiones de la Siguiente Fase
-**NO** se implementará nada de lo siguiente en la próxima etapa:
-* Creación de clientes, préstamos o cobros en Flutter.
-* Módulo de gastos o navegación por rutas en Flutter.
-* El pipeline automático de compilación o la integración de webhooks con GitHub Actions.
-* El almacenamiento y la distribución de la APK desde el backend de producción.
-* La firma del binario o la actualización automática desde el dispositivo móvil.
-
----
-
-## 6. Plan de Implementación por Fases (Fase 2)
-
-### Fase 2.1: Preparación de Clientes de Red en Flutter
-* **Objetivo**: Desarrollar la capa de datos en Flutter para realizar peticiones HTTP hacia el backend.
-* **Componentes Afectados**: 
-  * Flutter (Capa de datos y servicios HTTP).
-* **Riesgos**: Fallos de red o errores de parseo JSON.
-* **Dependencias**: Backend de desarrollo activo.
-* **Criterios de Aceptación**:
-  * La aplicación Flutter debe poder enviar un payload a `/api/v1/auth/login-apk` y parsear el token JWT de retorno.
-
-### Fase 2.2: Lógica de Auto-Login (LauncherController)
-* **Objetivo**: Escribir la lógica en Flutter que verifique de forma automática si existe una sesión válida o intente el inicio de sesión automático usando variables inyectadas.
-* **Componentes Afectados**:
-  * Flutter (LauncherController y Splash Screen).
-* **Riesgos**: Bucles de auto-login infinitos en caso de errores 500 del servidor.
-* **Dependencias**: Fase 2.1 completada.
-* **Criterios de Aceptación**:
-  * El cobrador debe ser redirigido de forma transparente a la pantalla de éxito si la credencial es correcta. Si la credencial está revocada, debe bloquearse la UI de forma permanente.
-
-### Fase 2.3: Validación y Pruebas del Build System Remoto (GitHub Actions)
-* **Objetivo**: Escribir los scripts YAML iniciales para validar la compilación inyectando variables en el binario final de Flutter de forma automatizada.
-* **Componentes Afectados**:
-  * Configuración de CI/CD (GitHub Actions workflow).
-* **Riesgos**: Configuraciones erróneas en runners de Ubuntu que ralenticen los tiempos de compilación.
-* **Dependencias**: Repositorio configurado.
-* **Criterios de Aceptación**:
-  * El workflow debe poder compilar la APK de release de Flutter y exponerla como artefacto en GitHub.
-
-### Fase 2.5: Endpoint de Recepción y Control en Backend
-* **Objetivo**: Programar las rutas internas de control en el backend de .NET para registrar solicitudes y recibir el binario final del build system.
-* **Componentes Afectados**:
-  * Backend (.NET) - Controladores e infraestructura de almacenamiento temporal.
-* **Riesgos**: Sobrecarga de espacio en disco del servidor o filtración del callback sin autenticar.
-* **Dependencias**: Fase 2.3 finalizada.
-* **Criterios de Aceptación**:
-  * El backend debe recibir de forma exitosa la APK, actualizar el estado de compilación y habilitar la descarga por un periodo de tiempo limitado (TTL).
+## 5. Alcance y Estado de la Fase 2
+ 
+ ### 5.1 En el Backend (.NET)
+ * **Soporte de Conexiones [COMPLETADO]**: El endpoint `/api/v1/auth/login-apk` procesa y autentica las peticiones de cobradores.
+ * **Verificación de Sesión [COMPLETADO]**: Retorna JWT tokens y claims de auditoría en la sesión.
+ * **Endpoint de Dialer [COMPLETADO]**: Creado `/api/v1/auth/verify-launcher-code` para validar el Dialer del celular contra la base de datos de Neon de forma segura.
+ 
+ ### 5.2 En la Aplicación Móvil (Flutter)
+ * **Conexión de Red [COMPLETADO]**: Implementados `DialerRepository` y `AuthRepository`.
+ * **Validación del Dialer [COMPLETADO]**: El Dialer telefónico falso valida el código ingresado de forma asíncrona contra la API del backend.
+ * **Auto-Login Reactivo [COMPLETADO]**: `LauncherScreen` y `AuthController` manejan la carga, persistencia en `flutter_secure_storage` y redirección en segundo plano.
+ * **Pantallas del MVP [COMPLETADO]**: Pantalla principal (`HomeScreen`) con datos dinámicos y pantalla de bloqueo roja (`BlockScreen`) en caso de error 401.
+ 
+ ---
+ 
+ ## 6. Plan de Implementación por Fases Restantes (Fase 2+)
+ 
+ ### Fase 2.3: Inyección Dinámica de Credenciales (`--dart-define`)
+ * **Objetivo**: Evitar variables hardcodeadas (quemadas) y configurar Flutter para leer la credencial y la API_URL desde los argumentos del compilador en tiempo de build.
+ * **Estrategia técnica**:
+   * Reemplazar las asignaciones fijas en `AppConfig` usando `String.fromEnvironment('CREDENTIAL')` y `String.fromEnvironment('API_URL')`.
+   * Para desarrollo local, la app podrá compilarse pasando parámetros desde la consola de comandos de Flutter.
+ * **Criterios de Aceptación**:
+   * La app compila correctamente sin tener la credencial escrita físicamente en el archivo `app_config.dart`.
+ 
+ ### Fase 2.4: Automatización de Compilación en la Nube (GitHub Actions)
+ * **Objetivo**: Configurar un workflow de GitHub Actions que reciba `CREDENTIAL` y `API_URL` vía webhooks y genere el APK firmado automáticamente usando secretos de repositorio para la Keystore.
+ * **Componentes Afectados**:
+   * CI/CD (GitHub Actions) y Scripts de compilación.
+ * **Criterios de Aceptación**:
+   * El pipeline finaliza con éxito entregando un binario firmado único para cada cobrador.
+ 
+ ### Fase 2.5: Endpoint de Recepción y Control en Backend
+ * **Objetivo**: Programar las rutas en el backend de .NET para despachar el webhook al build system, recibir los metadatos de Cloudinary (`Url` y `public_id`) a través del callback, y disponibilizar el link de descarga temporal con un TTL de 40 minutos que redirija al storage en la nube.
+ * **Componentes Afectados**:
+   * Backend (.NET) - Controladores de compilación y servicio de background para eliminación en Cloudinary.
+ * **Criterios de Aceptación**:
+   * El administrador de la empresa puede disparar la creación de una APK, ver el progreso de compilación y descargar el archivo final de forma segura mediante un link que expira a los 40 minutos y gatilla la destrucción en Cloudinary.
