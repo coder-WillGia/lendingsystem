@@ -39,12 +39,17 @@ class DialPad extends StatelessWidget {
         final cellW = constraints.maxWidth / 3;
         // Alto disponible total / 4 filas → aspecto proporcional
         final cellH = constraints.maxHeight / 4;
-        // aspect ratio: cuánto de ancho tiene cada celda respecto a su alto
-        final ratio = (cellW / cellH).clamp(0.8, 1.6);
+        // cellW / cellH es el ratio natural: cuánto de ancho tiene cada celda vs su alto.
+        // NO se clampea por arriba para que el GridView nunca supere su alto disponible.
+        // Solo clamp inferior (0.9) para evitar celdas excesivamente altas en pantallas inusuales.
+        final ratio = (cellW / cellH).clamp(0.9, 9.0);
 
-        // Tamaño de fuente del dígito proporcional al tamaño de celda
-        final digitFontSize = (cellH * 0.38).clamp(18.0, 32.0);
-        final subFontSize   = (cellH * 0.14).clamp(7.0, 12.0);
+        // Tamaño de fuente y radio proporcionales al tamaño de celda
+        final digitFontSize    = (cellH * 0.34).clamp(16.0, 28.0);
+        final subFontSize      = (cellH * 0.13).clamp(6.5, 11.0);
+        // Radio: 38% del alto de celda → teclas tipo píldora proporcional
+        // (no círculo fijo: se adapta igual que el dialer original)
+        final keyBorderRadius  = (cellH * 0.38).clamp(14.0, 32.0);
 
         return GridView.count(
           crossAxisCount: 3,
@@ -57,6 +62,7 @@ class DialPad extends StatelessWidget {
               subLabel: key['sub']!,
               digitFontSize: digitFontSize,
               subFontSize: subFontSize,
+              keyBorderRadius: keyBorderRadius,
               onPressed: () => onDigitPressed(key['digit']!),
             );
           }).toList(),

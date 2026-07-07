@@ -7,196 +7,241 @@ import '../../../../core/routing/route_names.dart';
 import '../../application/dialer_controller.dart';
 import '../../domain/dialer_result.dart';
 import '../widgets/call_button.dart';
-import '../widgets/dial_display.dart';
 import '../widgets/dial_pad.dart';
 
 class DialerScreen extends ConsumerWidget {
   const DialerScreen({super.key});
 
-  static const Color _pageColor    = Color(0xFFF8F8FC);
-  static const Color _searchColor  = Color(0xFFECEEF7);
-  static const Color _sheetColor   = Color(0xFFF1F2F8);
-  static const Color _iconColor    = Color(0xFF788395);
-  static const Color _dividerColor = Color(0xFFD8DCE8);
+  static const Color _bgColor      = Color(0xFFF2F2F7);
+  static const Color _sheetColor   = Color(0xFFEEEEF3);
+  static const Color _digitColor   = Color(0xFF1C1B1F);
+  static const Color _iconColor    = Color(0xFF5F6368);
+  static const Color _dividerColor = Color(0xFFDADAE0);
+  static const Color _errorColor   = Color(0xFFB3261E);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state      = ref.watch(dialerControllerProvider);
     final controller = ref.read(dialerControllerProvider.notifier);
 
-    final mq     = MediaQuery.of(context);
-    final sw     = mq.size.width;
-    final sh     = mq.size.height;
+    final mq       = MediaQuery.of(context);
+    final sw       = mq.size.width;
+    final sh       = mq.size.height;
     final isTablet = sw >= 600;
 
-    // ── Proporciones relativas (funcionan en cualquier pantalla) ──
-    final searchBarH  = sh * 0.065;          // ~50px en 768px, ~62px en 960px
-    final searchBarHPad = sw * 0.06;         // padding horizontal proporcional
-    final sheetH      = sh * 0.62;           // 62% del alto para el panel inferior
-    final displayH    = sh * 0.10;           // 10% para la fila del display
-    final callBtnSize = (sw * 0.16).clamp(56.0, 80.0); // botón verde proporcional
-    final callBtnPadV = sh * 0.012;          // padding vertical del botón
-    final iconSz      = (sw * 0.055).clamp(18.0, 28.0);
-    final searchFontSz = (sw * 0.038).clamp(13.0, 18.0);
-    final padH        = sw * 0.045;          // padding horizontal del pad
+    // ── Proporciones responsive base ─────────────────────────────────────
+    final sheetH        = sh * 0.48;                          // 48% de la pantalla para el marcador
+    final displayRowH   = sheetH * 0.15;                      // Fila del número
+    final padH          = sheetH * 0.60;                      // Pad numérico
+    // El área restante (25%) será para el botón de llamada, donde se centrará.
 
-    return Scaffold(
-      backgroundColor: _pageColor,
-      body: SafeArea(
-        child: Stack(
-          children: [
-            // ── Fondo: barra de búsqueda de contactos (cosmético) ──
-            Positioned.fill(
-              child: Column(
-                children: [
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                        searchBarHPad, sh * 0.022, searchBarHPad, 0),
-                    child: Container(
-                      height: searchBarH,
-                      padding: EdgeInsets.symmetric(horizontal: sw * 0.04),
-                      decoration: BoxDecoration(
-                        color: _searchColor,
-                        borderRadius: BorderRadius.circular(searchBarH / 2),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.search_rounded,
-                              color: _iconColor, size: iconSz),
-                          SizedBox(width: sw * 0.03),
-                          Expanded(
-                            child: Text(
-                              'Search contacts',
-                              style: TextStyle(
-                                color: _iconColor,
-                                fontSize: searchFontSz,
-                                fontWeight: FontWeight.w400,
-                              ),
-                            ),
-                          ),
-                          Icon(Icons.mic_none_rounded,
-                              color: _iconColor, size: iconSz * 0.9),
-                          SizedBox(width: sw * 0.03),
-                          Icon(Icons.more_vert_rounded,
-                              color: _iconColor, size: iconSz * 0.9),
-                        ],
-                      ),
+    // Botón de llamada: compacto e idéntico al original
+    final callBtnH      = (sheetH * 0.125).clamp(42.0, 52.0);
+    final callBtnW      = callBtnH * 1.95;                    // Relación compacta para el pill
+    final iconSz        = (sw * 0.048).clamp(17.0, 24.0);
+    final displayFontSz = isTablet ? 38.0 : 32.0;
+    final hPad          = sw * 0.04;
+    final callLabelSz   = (sw * 0.035).clamp(12.0, 15.0);
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+      child: Scaffold(
+        backgroundColor: _bgColor,
+        body: SafeArea(
+          child: Stack(
+            children: [
+
+              // ── Área superior: acciones contextuales (solo cuando hay número) ──
+              Positioned(
+                top: 0, left: 0, right: 0,
+                child: AnimatedOpacity(
+                  opacity: state.displayedCode.isNotEmpty ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 200),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(sw * 0.05, sh * 0.025, sw * 0.05, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _TopAction(icon: Icons.person_add_outlined,    label: 'Create new contact'),
+                        SizedBox(height: sh * 0.016),
+                        _TopAction(icon: Icons.person_search_outlined,  label: 'Add to a contact'),
+                        SizedBox(height: sh * 0.016),
+                        _TopAction(icon: Icons.message_outlined,        label: 'Send a message'),
+                      ],
                     ),
                   ),
-                  const Spacer(),
-                ],
-              ),
-            ),
-
-            // ── Panel inferior con el marcador ──
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: Container(
-                height: sheetH,
-                decoration: const BoxDecoration(
-                  color: _sheetColor,
-                  border: Border(
-                    top: BorderSide(color: _dividerColor, width: 1.2),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Color(0x120F172A),
-                      blurRadius: 14,
-                      offset: Offset(0, -4),
-                    ),
-                  ],
                 ),
-                child: Column(
-                  children: [
-                    SizedBox(height: sh * 0.012),
+              ),
 
-                    // ── Fila del display: número marcado + borrar ──
-                    SizedBox(
-                      height: displayH,
-                      child: Padding(
-                        padding:
-                            EdgeInsets.symmetric(horizontal: searchBarHPad),
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            // Display centrado
-                            Positioned.fill(
-                              child: Center(
-                                child: DialDisplay(
-                                  displayedCode: state.displayedCode,
-                                  showError: state.showError,
-                                  fontSize: isTablet ? 44.0 : 36.0,
+              // ── Panel inferior del marcador ──────────────────────────────────
+              Positioned(
+                left: 0, right: 0, bottom: 0,
+                child: Container(
+                  height: sheetH,
+                  decoration: BoxDecoration(
+                    color: _sheetColor,
+                    border: Border(
+                      top: BorderSide(color: _dividerColor, width: 1.0),
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+
+                      // ── Fila del display: número  |  ⌫ ───────────────────
+                      SizedBox(
+                        height: displayRowH,
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(horizontal: hPad),
+                          child: Row(
+                            children: [
+
+                              // ⋮ (solo visible cuando hay número marcado)
+                              AnimatedOpacity(
+                                opacity: state.displayedCode.isNotEmpty ? 1.0 : 0.0,
+                                duration: const Duration(milliseconds: 150),
+                                child: SizedBox(
+                                  width: iconSz * 1.8,
+                                  child: Icon(Icons.more_vert_rounded,
+                                      color: _iconColor, size: iconSz),
                                 ),
                               ),
-                            ),
-                            // Botón de borrar (derecha)
-                            Positioned(
-                              right: 0,
-                              child: GestureDetector(
-                                onTap: () {
-                                  HapticFeedback.lightImpact();
-                                  controller.backspace();
-                                },
-                                onLongPress: () {
-                                  HapticFeedback.mediumImpact();
-                                  controller.clearAll();
-                                },
-                                child: SizedBox(
-                                  width: callBtnSize * 0.6,
-                                  height: callBtnSize * 0.6,
+
+                              // Número marcado (centro expandido)
+                              Expanded(
+                                child: Center(
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          state.displayedCode,
+                                          style: TextStyle(
+                                            fontSize: displayFontSz,
+                                            fontWeight: FontWeight.w400,
+                                            color: _digitColor,
+                                            letterSpacing: 4,
+                                            height: 1.1,
+                                          ),
+                                        ),
+                                      ),
+                                      if (state.showError)
+                                        Text(
+                                          'Código inválido',
+                                          style: TextStyle(
+                                            fontSize: (sw * 0.027).clamp(10.0, 13.0),
+                                            color: _errorColor,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+
+                              // ⌫ (siempre presente como en el original, inhabilitado si vacío)
+                              SizedBox(
+                                width: iconSz * 1.8,
+                                child: GestureDetector(
+                                  onTap: () {
+                                    HapticFeedback.lightImpact();
+                                    controller.backspace();
+                                  },
+                                  onLongPress: () {
+                                    HapticFeedback.mediumImpact();
+                                    controller.clearAll();
+                                  },
                                   child: Icon(
                                     Icons.backspace_outlined,
-                                    color: _iconColor,
+                                    color: state.displayedCode.isEmpty
+                                        ? const Color(0xFFCCCCCC)
+                                        : _iconColor,
                                     size: iconSz,
                                   ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
 
-                    // ── Pad numérico — ocupa el espacio restante ──
-                    Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: padH),
-                        child: DialPad(
-                          onDigitPressed: (digit) {
-                            HapticFeedback.lightImpact();
-                            controller.addDigit(digit);
-                          },
-                        ),
+                      // ── Línea separadora entre display y teclado ──
+                      Container(
+                        height: 1.0,
+                        color: _dividerColor,
                       ),
-                    ),
 
-                    // ── Botón de llamada verde ──
-                    Padding(
-                      padding: EdgeInsets.only(
-                          bottom: callBtnPadV * 2 + mq.padding.bottom * 0.5),
-                      child: Center(
-                        child: CallButton(
-                          size: callBtnSize,
-                          isLoading: state.isValidating,
-                          onPressed: () {
-                            HapticFeedback.mediumImpact();
-                            final result = controller.validate();
-                            if (result is DialerSuccess) {
-                              context.go(RouteNames.launcher);
-                            }
-                          },
+                      // ── Pad numérico (60% del panel) ──────────────────────
+                      SizedBox(
+                        height: padH,
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(hPad, sh * 0.002, hPad, 0),
+                          child: DialPad(
+                            onDigitPressed: (digit) {
+                              HapticFeedback.lightImpact();
+                              controller.addDigit(digit);
+                            },
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+
+                      // ── Área del botón de llamada (Centrada en el espacio restante) ──
+                      Expanded(
+                        child: Container(
+                          alignment: Alignment.center,
+                          padding: EdgeInsets.only(bottom: mq.padding.bottom * 0.5),
+                          child: CallButton(
+                            width: callBtnW,
+                            height: callBtnH,
+                            labelFontSize: callLabelSz,
+                            isLoading: state.isValidating,
+                            onPressed: () {
+                              HapticFeedback.mediumImpact();
+                              final result = controller.validate();
+                              if (result is DialerSuccess) {
+                                context.go(RouteNames.launcher);
+                              }
+                            },
+                          ),
+                        ),
+                      ),
+
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+class _TopAction extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  const _TopAction({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final sw = MediaQuery.of(context).size.width;
+    return Row(
+      children: [
+        Icon(icon, color: const Color(0xFF5F6368),
+            size: (sw * 0.052).clamp(17.0, 24.0)),
+        SizedBox(width: sw * 0.04),
+        Text(label,
+          style: TextStyle(
+            fontSize: (sw * 0.037).clamp(12.0, 16.0),
+            color: const Color(0xFF1A73E8),
+            fontWeight: FontWeight.w400,
+          )),
+      ],
     );
   }
 }
