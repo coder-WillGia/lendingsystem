@@ -34,13 +34,31 @@ namespace LendingSystem.Core.Modules.Auth.Domain.Repositories
         string Ruc,
         bool IsActive,
         System.DateTime CreatedAt,
-        List<TenantAdminUserDto> Admins
+        List<TenantAdminUserDto> Admins,
+        List<TenantCollectorDto> Collectors,
+        List<TenantCustomerDto> Customers
     );
 
     public sealed record TenantAdminUserDto(
         Guid UserId,
         string FullName,
         string Email,
+        bool IsActive
+    );
+
+    public sealed record TenantCollectorDto(
+        Guid CollectorId,
+        Guid UserId,
+        string FullName,
+        string Email,
+        bool IsActive
+    );
+
+    public sealed record TenantCustomerDto(
+        Guid CustomerId,
+        string FullName,
+        string DocumentNumber,
+        string? PhoneNumber,
         bool IsActive
     );
 }

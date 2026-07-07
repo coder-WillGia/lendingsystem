@@ -11,6 +11,7 @@ using LendingSystem.Core.Modules.Collectors.Domain.Entities;
 using LendingSystem.Core.Modules.CashMovements.Domain.Entities;
 using LendingSystem.Core.Modules.Expenses.Domain.Entities;
 using LendingSystem.Core.Modules.Auth.Domain.Entities;
+using LendingSystem.Core.Modules.LauncherSecrets.Domain.Entities;
 using LendingSystem.Core.Modules.Shared.Domain.Entities;
 using LendingSystem.Core.Modules.Shared.Domain.Repositories;
 using LendingSystem.Core.Modules.Shared.Domain.ValueObjects;
@@ -57,6 +58,9 @@ namespace LendingSystem.Infrastructure.Persistence
         // LoanConfigurations table
         public DbSet<LoanConfiguration> LoanConfigurations => Set<LoanConfiguration>();
 
+        // SecretLauncherCodes table
+        public DbSet<SecretLauncherCode> SecretLauncherCodes => Set<SecretLauncherCode>();
+
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options, ITenantProvider tenantProvider)
             : base(options)
         {
@@ -76,6 +80,7 @@ namespace LendingSystem.Infrastructure.Persistence
             modelBuilder.Entity<CashMovement>().HasQueryFilter(e => (CurrentTenantId == null || e.TenantId == CurrentTenantId) && !e.IsDeleted);
             modelBuilder.Entity<Expense>().HasQueryFilter(e => (CurrentTenantId == null || e.TenantId == CurrentTenantId) && !e.IsDeleted);
             modelBuilder.Entity<CollectorAppCredential>().HasQueryFilter(e => CurrentTenantId == null || e.TenantId == CurrentTenantId);
+            modelBuilder.Entity<SecretLauncherCode>().HasQueryFilter(e => CurrentTenantId == null || e.TenantId == CurrentTenantId);
             
             // Installment does not support soft-delete directly (it is cascaded in database or modified via status)
             modelBuilder.Entity<Installment>().HasQueryFilter(e => CurrentTenantId == null || e.TenantId == CurrentTenantId);

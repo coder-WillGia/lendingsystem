@@ -969,6 +969,52 @@ namespace LendingSystem.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("LendingSystem.Core.Modules.LauncherSecrets.Domain.Entities.SecretLauncherCode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador único del registro del código secreto.");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("Fecha de creación del registro.");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active")
+                        .HasComment("Indica si el código secreto está activo para el tenant.");
+
+                    b.Property<string>("LauncherCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("launcher_code")
+                        .HasComment("Código secreto (caracteres o patrón) requerido para acceder al Launcher de la app móvil.");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasComment("Identificador de la empresa (tenant) al que pertenece el código secreto.");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasComment("Fecha de última actualización del registro.");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId")
+                        .IsUnique();
+
+                    b.ToTable("secret_launcher_codes", null, t =>
+                        {
+                            t.HasComment("Almacena los códigos secretos del Launcher para el primer filtro de seguridad de la aplicación móvil de cada empresa (tenant).");
+                        });
+                });
+
             modelBuilder.Entity("LendingSystem.Core.Modules.Loans.Domain.Entities.Installment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1482,6 +1528,15 @@ namespace LendingSystem.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Location")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LendingSystem.Core.Modules.LauncherSecrets.Domain.Entities.SecretLauncherCode", b =>
+                {
+                    b.HasOne("LendingSystem.Core.Modules.Auth.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

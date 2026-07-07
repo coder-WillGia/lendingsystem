@@ -45,6 +45,7 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
         private static readonly Guid PermCredentialsGenerate  = Guid.Parse("b151a66b-4df2-47c1-90a6-5fa1b61c166b");
         private static readonly Guid PermCredentialsRevoke    = Guid.Parse("c151a66b-4df2-47c1-90a6-5fa1b61c166c");
         private static readonly Guid PermCredentialsRestore   = Guid.Parse("d151a66b-4df2-47c1-90a6-5fa1b61c166d");
+        private static readonly Guid PermLauncherSecretManage = Guid.Parse("e151a66b-4df2-47c1-90a6-5fa1b61c166e");
 
         // ─── Permission catalog ───────────────────────────────────────────────────
         private static readonly (Guid Id, string Code, string Description)[] AllPermissions =
@@ -76,6 +77,7 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
             (PermCredentialsGenerate,  "collectors.credentials.generate", "Generate collector app credentials"),
             (PermCredentialsRevoke,    "collectors.credentials.revoke",   "Revoke collector app credentials"),
             (PermCredentialsRestore,   "collectors.credentials.restore",  "Restore revoked collector app credentials"),
+            (PermLauncherSecretManage, "tenant.launcher.secret.manage",   "Manage launcher secret code"),
         ];
 
         // ─── Role → Permission assignments ───────────────────────────────────────
@@ -108,6 +110,7 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
             (AdminRoleId, PermCredentialsGenerate),
             (AdminRoleId, PermCredentialsRevoke),
             (AdminRoleId, PermCredentialsRestore),
+            (AdminRoleId, PermLauncherSecretManage),
             (CollectorRoleId, PermCustomersRead),
             (CollectorRoleId, PermCustomersCreate),
             (CollectorRoleId, PermLoansReadOwn),

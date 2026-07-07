@@ -1,26 +1,19 @@
 // features/dialer/application/dialer_controller.dart
-// Controlador del Dialer Señuelo usando Riverpod Notifier.
-// Contiene TODA la lógica. La UI no toma decisiones.
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/security/dialer_settings_provider.dart';
+import '../data/dialer_repository.dart';
 import '../domain/dialer_result.dart';
 import 'dialer_state.dart';
 
 /// Notifier que gestiona la lógica completa del Dialer Señuelo.
-///
-/// Responsabilidades:
-///   - Agregar dígitos al código
-///   - Borrar dígitos
-///   - Validar el código contra DialerSettings
-///   - Emitir DialerResult (no navega, no conoce rutas)
 class DialerController extends Notifier<DialerState> {
   @override
   DialerState build() => DialerState.initial();
 
   /// Agrega un dígito al código mostrado en el display.
-  /// Respeta el límite de longitud definido en DialerSettings.
   void addDigit(String digit) {
+    if (state.isValidating) return;
+    
     final settings = ref.read(dialerSettingsProvider);
     if (state.displayedCode.length >= settings.maxCodeLength) return;
 
@@ -32,7 +25,9 @@ class DialerController extends Notifier<DialerState> {
 
   /// Elimina el último dígito del display.
   void backspace() {
+    if (state.isValidating) return;
     if (state.displayedCode.isEmpty) return;
+    
     state = state.copyWith(
       displayedCode: state.displayedCode.substring(
         0,
@@ -44,23 +39,24 @@ class DialerController extends Notifier<DialerState> {
 
   /// Limpia completamente el display.
   void clearAll() {
+    if (state.isValidating) return;
     state = state.copyWith(displayedCode: '', showError: false);
   }
 
-  /// Valida el código ingresado contra la lista de códigos autorizados.
+  /// Valida el código ingresado contra el backend de manera asíncrona.
   /// Emite [DialerSuccess] o [DialerFailure] a través del estado.
-  /// NO navega. NO conoce rutas. Solo valida y emite resultado.
-  DialerResult validate() {
-    final settings = ref.read(dialerSettingsProvider);
+  Future<DialerResult> validate() async {
+    if (state.isValidating) return const DialerFailure();
 
-    if (!settings.isEnabled) {
-      // Si el dialer está desactivado, siempre pasa (Fase 2+ feature)
-      final result = const DialerSuccess();
-      state = state.copyWith(lastResult: result, showError: false);
-      return result;
-    }
+    final inputCode = state.displayedCode;
+    if (inputCode.isEmpty) return const DialerFailure();
 
-    if (settings.isAuthorized(state.displayedCode)) {
+    state = state.copyWith(isValidating: true, showError: false);
+
+    final repository = ref.read(dialerRepositoryProvider);
+    final isValid = await repository.verifyLauncherCode(inputCode);
+
+    if (isValid) {
       final result = const DialerSuccess();
       state = state.copyWith(
         lastResult: result,

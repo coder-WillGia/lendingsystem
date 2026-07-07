@@ -7,6 +7,7 @@ using LendingSystem.WebApi.Modules.Payments.Api;
 using LendingSystem.WebApi.Modules.Users.Api;
 using LendingSystem.WebApi.Modules.CollectorAppCredentials.Api;
 using LendingSystem.WebApi.Modules.Collectors.Api;
+using LendingSystem.WebApi.Modules.LauncherSecrets.Api;
 
 namespace LendingSystem.WebApi.Modules.Shared.Api
 {
@@ -21,6 +22,7 @@ namespace LendingSystem.WebApi.Modules.Shared.Api
             app.MapUsersModuleEndpoints();
             app.MapCollectorAppCredentialsEndpoints();
             app.MapCollectorsEndpoints();
+            app.MapLauncherSecretsEndpoints();
 
             return app;
         }
@@ -37,6 +39,14 @@ namespace LendingSystem.WebApi.Modules.Shared.Api
         private static IEndpointRouteBuilder MapCollectorsEndpoints(this IEndpointRouteBuilder app)
         {
             new CreateCollectorEndpoint().MapEndpoint(app);
+            return app;
+        }
+
+        private static IEndpointRouteBuilder MapLauncherSecretsEndpoints(this IEndpointRouteBuilder app)
+        {
+            new GetLauncherSecretEndpoint().MapEndpoint(app);
+            new UpsertLauncherSecretEndpoint().MapEndpoint(app);
+            new VerifyLauncherSecretEndpoint().MapEndpoint(app);
             return app;
         }
     }

@@ -80,6 +80,30 @@ namespace LendingSystem.Infrastructure.Modules.Auth.Infrastructure.Repositories
                 ))
                 .ToListAsync();
 
+            var collectors = await _context.Collectors
+                .IgnoreQueryFilters()
+                .Where(c => c.TenantId == id && !c.IsDeleted)
+                .Select(c => new TenantCollectorDto(
+                    c.Id,
+                    c.UserId,
+                    _context.Users.IgnoreQueryFilters().Where(u => u.Id == c.UserId).Select(u => u.FullName).FirstOrDefault() ?? "Sin nombre",
+                    _context.Users.IgnoreQueryFilters().Where(u => u.Id == c.UserId).Select(u => u.Email).FirstOrDefault() ?? "",
+                    c.IsActive
+                ))
+                .ToListAsync();
+
+            var customers = await _context.Customers
+                .IgnoreQueryFilters()
+                .Where(c => c.TenantId == id && !c.IsDeleted)
+                .Select(c => new TenantCustomerDto(
+                    c.Id,
+                    c.Name,
+                    c.NationalId,
+                    c.PhoneNumber,
+                    c.IsActive
+                ))
+                .ToListAsync();
+
             return new TenantDetailDto(
                 tenant.Id,
                 tenant.Name,
@@ -87,7 +111,9 @@ namespace LendingSystem.Infrastructure.Modules.Auth.Infrastructure.Repositories
                 tenant.Ruc,
                 tenant.IsActive,
                 tenant.CreatedAt,
-                admins
+                admins,
+                collectors,
+                customers
             );
         }
     }

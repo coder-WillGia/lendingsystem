@@ -1,13 +1,10 @@
 // features/home/presentation/screens/home_screen.dart
-// Pantalla principal del cobrador. Destino final de Fase 1.
-// No conoce el Dialer ni el Launcher.
-
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lendingsystem_mobile/features/auth/application/auth_controller.dart';
+import 'package:lendingsystem_mobile/features/auth/application/auth_state.dart';
 
-/// Pantalla operativa principal del cobrador.
-/// Es el destino final del flujo Dialer → Launcher → Home.
-/// No conoce ningún componente anterior en el flujo.
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   static const Color _bgColor = Color(0xFF0F172A);
@@ -19,7 +16,19 @@ class HomeScreen extends StatelessWidget {
   static const Color _textBody = Color(0xFFE2E8F0);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final authState = ref.watch(authControllerProvider);
+    
+    String collectorName = 'Cargando...';
+    String tenantName = 'Cargando...';
+    String appVersion = '1.0.0';
+
+    if (authState is AuthAuthenticated) {
+      collectorName = authState.response.collectorFullName;
+      tenantName = authState.response.tenantName;
+      appVersion = authState.appVersion;
+    }
+
     return Scaffold(
       backgroundColor: _bgColor,
       body: SafeArea(
@@ -43,7 +52,7 @@ class HomeScreen extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Ícono de verificación
+                  // Ícono de Verificado / Autenticado
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
@@ -58,11 +67,12 @@ class HomeScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 24),
 
-                  // Título
+                  // Título principal
                   const Text(
-                    'Lending System',
+                    'Aplicación Autenticada',
+                    textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 24,
+                      fontSize: 22,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 0.5,
                       color: _textPrimary,
@@ -70,38 +80,35 @@ class HomeScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    'Control Operativo de Campo',
+                    'Lending System APK Embebida',
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 13,
                       color: _textSecondary,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
 
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 24),
                   const Divider(color: _borderColor, height: 1),
                   const SizedBox(height: 24),
 
-                  // Estados de validación
-                  _StatusItem(
-                    icon: Icons.check_circle_outline_rounded,
-                    text: 'Sesión iniciada correctamente',
-                    textColor: _textBody,
-                    iconColor: _accentColor,
+                  // Metadatos dinámicos obtenidos del backend
+                  _MetadataItem(
+                    icon: Icons.person_rounded,
+                    label: 'Cobrador:',
+                    value: collectorName,
                   ),
                   const SizedBox(height: 16),
-                  _StatusItem(
+                  _MetadataItem(
+                    icon: Icons.business_rounded,
+                    label: 'Empresa (Tenant):',
+                    value: tenantName,
+                  ),
+                  const SizedBox(height: 16),
+                  _MetadataItem(
                     icon: Icons.phonelink_setup_rounded,
-                    text: 'Dispositivo validado',
-                    textColor: _textBody,
-                    iconColor: _accentColor,
-                  ),
-                  const SizedBox(height: 16),
-                  _StatusItem(
-                    icon: Icons.admin_panel_settings_outlined,
-                    text: 'Cobrador autenticado',
-                    textColor: _textBody,
-                    iconColor: _accentColor,
+                    label: 'Versión del APK:',
+                    value: appVersion,
                   ),
                 ],
               ),
@@ -113,33 +120,46 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _StatusItem extends StatelessWidget {
+class _MetadataItem extends StatelessWidget {
   final IconData icon;
-  final String text;
-  final Color iconColor;
-  final Color textColor;
+  final String label;
+  final String value;
 
-  const _StatusItem({
+  const _MetadataItem({
     required this.icon,
-    required this.text,
-    required this.iconColor,
-    required this.textColor,
+    required this.label,
+    required this.value,
   });
 
   @override
   Widget build(BuildContext context) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: iconColor, size: 24),
+        Icon(icon, color: HomeScreen._accentColor, size: 24),
         const SizedBox(width: 16),
         Expanded(
-          child: Text(
-            text,
-            style: TextStyle(
-              fontSize: 16,
-              color: textColor,
-              fontWeight: FontWeight.w500,
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: HomeScreen._textSecondary,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 16,
+                  color: HomeScreen._textBody,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
           ),
         ),
       ],

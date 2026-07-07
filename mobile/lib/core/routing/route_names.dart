@@ -8,6 +8,7 @@ class RouteNames {
   static const String dialer = '/dialer';
   static const String launcher = '/launcher';
   static const String home = '/home';
+  static const String blocked = '/blocked';
 
   // Rutas futuras (comentadas hasta Fase 2+)
   // static const String activate = '/activate';

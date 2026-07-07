@@ -199,10 +199,10 @@ class DialerScreen extends ConsumerWidget {
                             height: callBtnH,
                             labelFontSize: callLabelSz,
                             isLoading: state.isValidating,
-                            onPressed: () {
+                            onPressed: () async {
                               HapticFeedback.mediumImpact();
-                              final result = controller.validate();
-                              if (result is DialerSuccess) {
+                              final result = await controller.validate();
+                              if (context.mounted && result is DialerSuccess) {
                                 context.go(RouteNames.launcher);
                               }
                             },
