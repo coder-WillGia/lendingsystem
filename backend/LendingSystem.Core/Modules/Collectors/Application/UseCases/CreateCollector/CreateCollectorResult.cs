@@ -3,8 +3,7 @@ using System;
 namespace LendingSystem.Core.Modules.Collectors.Application.UseCases.CreateCollector
 {
     public sealed record CreateCollectorResult(
-        CollectorDto Collector,
-        CredentialDto Credential
+        CollectorDto Collector
     );
 
     public sealed record CollectorDto(
@@ -19,13 +18,5 @@ namespace LendingSystem.Core.Modules.Collectors.Application.UseCases.CreateColle
         DateTime CreatedAt,
         string PasswordHash,
         Guid? SessionId
-    );
-
-    public sealed record CredentialDto(
-        string Value,
-        string Prefix,
-        int Version,
-        string Status,
-        string Hash
     );
 }

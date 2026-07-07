@@ -116,5 +116,17 @@ namespace LendingSystem.Core.Modules.CollectorAppCredentials.Domain.Entities
             Status = CollectorAppCredentialStatus.Expired;
             UpdateModifiedDate();
         }
+
+        public void Restore()
+        {
+            if (Status != CollectorAppCredentialStatus.Revoked)
+                throw new InvalidOperationException("Solo se pueden restaurar credenciales que estén en estado revocadas.");
+
+            Status = CollectorAppCredentialStatus.Active;
+            RevokedAt = null;
+            RevokedByUserId = null;
+            RotationReason = null;
+            UpdateModifiedDate();
+        }
     }
 }

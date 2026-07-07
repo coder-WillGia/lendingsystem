@@ -8,9 +8,6 @@ using LendingSystem.Core.Modules.Collectors.Domain.Entities;
 using LendingSystem.Core.Modules.Collectors.Application.Ports;
 using LendingSystem.Core.Modules.Collectors.Application.UseCases;
 using LendingSystem.Core.Modules.Collectors.Application.UseCases.CreateCollector;
-using LendingSystem.Core.Modules.CollectorAppCredentials.Domain.Entities;
-using LendingSystem.Core.Modules.CollectorAppCredentials.Domain.Services;
-using LendingSystem.Core.Modules.CollectorAppCredentials.Application.Ports;
 using LendingSystem.Core.Modules.Shared.Domain.Repositories;
 
 namespace LendingSystem.Core.Modules.Collectors.Application.Services
@@ -21,8 +18,6 @@ namespace LendingSystem.Core.Modules.Collectors.Application.Services
         private readonly IUserRepository _userRepository;
         private readonly IRoleRepository _roleRepository;
         private readonly ICollectorRepository _collectorRepository;
-        private readonly ICollectorAppCredentialRepository _credentialRepository;
-        private readonly ICollectorCredentialGenerator _credentialGenerator;
         private readonly IPasswordGenerator _passwordGenerator;
         private readonly IUnitOfWork _unitOfWork;
 
@@ -31,8 +26,6 @@ namespace LendingSystem.Core.Modules.Collectors.Application.Services
             IUserRepository userRepository,
             IRoleRepository roleRepository,
             ICollectorRepository collectorRepository,
-            ICollectorAppCredentialRepository credentialRepository,
-            ICollectorCredentialGenerator credentialGenerator,
             IPasswordGenerator passwordGenerator,
             IUnitOfWork unitOfWork)
         {
@@ -40,8 +33,6 @@ namespace LendingSystem.Core.Modules.Collectors.Application.Services
             _userRepository = userRepository;
             _roleRepository = roleRepository;
             _collectorRepository = collectorRepository;
-            _credentialRepository = credentialRepository;
-            _credentialGenerator = credentialGenerator;
             _passwordGenerator = passwordGenerator;
             _unitOfWork = unitOfWork;
         }
@@ -124,23 +115,9 @@ namespace LendingSystem.Core.Modules.Collectors.Application.Services
                     phoneNumber: phoneNumber
                 );
 
-                // 8. Generar credencial APK preautorizada usando el generador desacoplado
-                var generatedCred = _credentialGenerator.Generate();
-
-                var credential = new CollectorAppCredential(
-                    id: Guid.NewGuid(),
-                    collectorId: collector.Id,
-                    userId: userId,
-                    tenantId: tenantId,
-                    credentialHash: generatedCred.Hash,
-                    credentialPrefix: generatedCred.Prefix,
-                    createdByUserId: createdByUserId
-                );
-
-                // 9. Persistir cambios en repositorios
+                // 8. Persistir cambios en repositorios
                 await _userRepository.AddAsync(user);
                 await _collectorRepository.AddAsync(collector, ct);
-                await _credentialRepository.AddAsync(credential, ct);
 
                 // Guardar y consolidar transacción
                 await _unitOfWork.CommitTransactionAsync(ct);
@@ -158,13 +135,6 @@ namespace LendingSystem.Core.Modules.Collectors.Application.Services
                         CreatedAt: collector.CreatedAt,
                         PasswordHash: passwordHash,
                         SessionId: null
-                    ),
-                    Credential: new CredentialDto(
-                        Value: generatedCred.PlainText,
-                        Prefix: generatedCred.Prefix,
-                        Version: 1,
-                        Status: "Active",
-                        Hash: generatedCred.Hash
                     )
                 );
 

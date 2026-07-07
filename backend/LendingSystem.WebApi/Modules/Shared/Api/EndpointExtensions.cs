@@ -30,6 +30,7 @@ namespace LendingSystem.WebApi.Modules.Shared.Api
             new GenerateCollectorAppCredentialEndpoint().MapEndpoint(app);
             new LoginApkEndpoint().MapEndpoint(app);
             new RevokeCollectorAppCredentialEndpoint().MapEndpoint(app);
+            new RestoreCollectorAppCredentialEndpoint().MapEndpoint(app);
             return app;
         }
 

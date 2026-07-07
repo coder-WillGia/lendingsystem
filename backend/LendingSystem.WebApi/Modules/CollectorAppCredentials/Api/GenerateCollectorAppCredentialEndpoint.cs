@@ -30,7 +30,7 @@ namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
 
         private static async Task<IResult> Handle(
             Guid collectorId,
-            [FromBody] GenerateRequest request,
+            [FromBody] GenerateRequest? request,
             ClaimsPrincipal claimsPrincipal,
             IMediator mediator,
             CancellationToken ct)
@@ -54,7 +54,7 @@ namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
                 tenantId, 
                 collectorId, 
                 creatorUserId, 
-                request.RotationReason
+                request?.RotationReason
             );
             
             var result = await mediator.Send(command, ct);

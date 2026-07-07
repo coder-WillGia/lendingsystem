@@ -6,6 +6,8 @@ namespace LendingSystem.Core.Modules.CollectorAppCredentials.Application.UseCase
         Guid CollectorId,
         Guid UserId,
         string CredentialPlainText,
-        string CredentialPrefix
+        string CredentialPrefix,
+        int CredentialVersion,
+        string Status
     );
 }

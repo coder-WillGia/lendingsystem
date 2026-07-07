@@ -21,7 +21,7 @@ namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
                .WithName("RevokeCollectorAppCredential")
                .WithTags("CollectorAppCredentials")
                .RequirePermission("collectors.credentials.revoke")
-               .Produces(StatusCodes.Status204NoContent)
+               .Produces<RevokeCollectorAppCredentialResult>(StatusCodes.Status200OK)
                .Produces(StatusCodes.Status400BadRequest)
                .Produces(StatusCodes.Status401Unauthorized)
                .Produces(StatusCodes.Status403Forbidden);
@@ -29,7 +29,7 @@ namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
 
         private static async Task<IResult> Handle(
             Guid collectorId,
-            [FromBody] RevokeRequest request,
+            [FromBody] RevokeRequest? request,
             ClaimsPrincipal claimsPrincipal,
             IMediator mediator,
             CancellationToken ct)
@@ -41,12 +41,24 @@ namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
                 return Results.Json(new { Message = "No se pudo identificar el Tenant del usuario autenticado." }, statusCode: StatusCodes.Status403Forbidden);
             }
 
-            var command = new RevokeCollectorAppCredentialCommand(tenantId, collectorId, request.RotationReason);
+            // 2. Extraer user_id del creador desde claims
+            var creatorClaim = claimsPrincipal.FindFirst(ClaimTypes.NameIdentifier)?.Value 
+                ?? claimsPrincipal.FindFirst("sub")?.Value;
+            if (string.IsNullOrEmpty(creatorClaim) || !Guid.TryParse(creatorClaim, out var creatorUserId))
+            {
+                return Results.Unauthorized();
+            }
+
+            var command = new RevokeCollectorAppCredentialCommand(tenantId, collectorId, request?.RotationReason)
+            {
+                // Inyectamos el usuario que revoca la credencial
+                CreatedByUserId = creatorUserId
+            };
             var result = await mediator.Send(command, ct);
 
             if (result.IsSuccess)
             {
-                return Results.NoContent();
+                return Results.Ok(result.Value);
             }
 
             return result.ErrorType switch

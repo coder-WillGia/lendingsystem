@@ -7,5 +7,8 @@ namespace LendingSystem.Core.Modules.CollectorAppCredentials.Application.UseCase
         Guid TenantId,
         Guid CollectorId,
         string? RotationReason = null
-    ) : IRequest<Result<bool>>;
+    ) : IRequest<Result<RevokeCollectorAppCredentialResult>>
+    {
+        public Guid? CreatedByUserId { get; init; }
+    }
 }

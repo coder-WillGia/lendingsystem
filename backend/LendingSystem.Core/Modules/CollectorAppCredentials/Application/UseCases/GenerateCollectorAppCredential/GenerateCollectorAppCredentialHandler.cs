@@ -100,7 +100,9 @@ namespace LendingSystem.Core.Modules.CollectorAppCredentials.Application.UseCase
                 CollectorId:          credential.CollectorId,
                 UserId:               credential.UserId,
                 CredentialPlainText:  credentialPlainText,
-                CredentialPrefix:     credential.CredentialPrefix
+                CredentialPrefix:     credential.CredentialPrefix,
+                CredentialVersion:    credential.CredentialVersion,
+                Status:               credential.Status.ToString()
             );
 
             return Result<GenerateCollectorAppCredentialResult>.Success(resultPayload);

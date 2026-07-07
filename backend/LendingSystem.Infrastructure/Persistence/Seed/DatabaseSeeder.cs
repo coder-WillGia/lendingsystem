@@ -42,6 +42,9 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
         private static readonly Guid PermCashMovementsCreate  = Guid.Parse("3aea11bf-c5f7-4eb2-9c16-5ab390fa5dc8");
         private static readonly Guid PermReportsRead          = Guid.Parse("3f0059bb-b43e-4b7d-93fe-5e35a7998b20");
         private static readonly Guid PermTenantDashboardView  = Guid.Parse("9a5d7c8e-2f3b-4c1d-8e9a-7b6c5d4e3f2a");
+        private static readonly Guid PermCredentialsGenerate  = Guid.Parse("b151a66b-4df2-47c1-90a6-5fa1b61c166b");
+        private static readonly Guid PermCredentialsRevoke    = Guid.Parse("c151a66b-4df2-47c1-90a6-5fa1b61c166c");
+        private static readonly Guid PermCredentialsRestore   = Guid.Parse("d151a66b-4df2-47c1-90a6-5fa1b61c166d");
 
         // ─── Permission catalog ───────────────────────────────────────────────────
         private static readonly (Guid Id, string Code, string Description)[] AllPermissions =
@@ -70,6 +73,9 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
             (PermCashMovementsCreate,  "cash_movements.create",   "Log manual box movements"),
             (PermReportsRead,          "reports.read",            "Access financial analytics reports"),
             (PermTenantDashboardView,  "tenant.dashboard.view",   "Allow viewing general tenant dashboard"),
+            (PermCredentialsGenerate,  "collectors.credentials.generate", "Generate collector app credentials"),
+            (PermCredentialsRevoke,    "collectors.credentials.revoke",   "Revoke collector app credentials"),
+            (PermCredentialsRestore,   "collectors.credentials.restore",  "Restore revoked collector app credentials"),
         ];
 
         // ─── Role → Permission assignments ───────────────────────────────────────
@@ -99,6 +105,9 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
             (AdminRoleId, PermCashMovementsCreate),
             (AdminRoleId, PermReportsRead),
             (AdminRoleId, PermTenantDashboardView),
+            (AdminRoleId, PermCredentialsGenerate),
+            (AdminRoleId, PermCredentialsRevoke),
+            (AdminRoleId, PermCredentialsRestore),
             (CollectorRoleId, PermCustomersRead),
             (CollectorRoleId, PermCustomersCreate),
             (CollectorRoleId, PermLoansReadOwn),
