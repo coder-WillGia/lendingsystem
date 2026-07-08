@@ -25,6 +25,8 @@ namespace LendingSystem.Frontend.Models.Responses
         public bool IsActive { get; set; }
         public DateTime CreatedAt { get; set; }
         public List<TenantAdminUserResponse> Admins { get; set; } = new();
+        public List<TenantCollectorResponse> Collectors { get; set; } = new();
+        public List<TenantCustomerResponse> Customers { get; set; } = new();
     }
 
     public sealed class TenantAdminUserResponse
@@ -32,6 +34,24 @@ namespace LendingSystem.Frontend.Models.Responses
         public Guid UserId { get; set; }
         public string FullName { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
+        public bool IsActive { get; set; }
+    }
+
+    public sealed class TenantCollectorResponse
+    {
+        public Guid CollectorId { get; set; }
+        public Guid UserId { get; set; }
+        public string FullName { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string PhoneNumber { get; set; } = string.Empty;
+        public bool IsActive { get; set; }
+    }
+
+    public sealed class TenantCustomerResponse
+    {
+        public Guid CustomerId { get; set; }
+        public string FullName { get; set; } = string.Empty;
+        public string PhoneNumber { get; set; } = string.Empty;
         public bool IsActive { get; set; }
     }
 }

@@ -51,6 +51,7 @@ namespace LendingSystem.Core.Modules.Auth.Domain.Repositories
         Guid UserId,
         string FullName,
         string Email,
+        string PhoneNumber,
         bool IsActive
     );
 

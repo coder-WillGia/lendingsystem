@@ -82,12 +82,13 @@ namespace LendingSystem.Infrastructure.Modules.Auth.Infrastructure.Repositories
 
             var collectors = await _context.Collectors
                 .IgnoreQueryFilters()
-                .Where(c => c.TenantId == id && !c.IsDeleted)
+                .Where(c => c.TenantId == id && !c.IsDeleted && !c.IsOfficeBox)
                 .Select(c => new TenantCollectorDto(
                     c.Id,
                     c.UserId,
                     _context.Users.IgnoreQueryFilters().Where(u => u.Id == c.UserId).Select(u => u.FullName).FirstOrDefault() ?? "Sin nombre",
                     _context.Users.IgnoreQueryFilters().Where(u => u.Id == c.UserId).Select(u => u.Email).FirstOrDefault() ?? "",
+                    c.PhoneNumber,
                     c.IsActive
                 ))
                 .ToListAsync();
