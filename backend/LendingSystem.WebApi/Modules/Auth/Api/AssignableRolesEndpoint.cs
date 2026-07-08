@@ -19,9 +19,10 @@ namespace LendingSystem.WebApi.Modules.Auth.Api
             app.MapGet("/api/v1/auth/assignable-roles", Handle)
                .WithName("GetAssignableRoles")
                .WithTags("Auth")
-               .RequireAuthorization()
+               .RequireAnyPermission("platform.users.manage", "tenant.roles.assign")
                .Produces<List<AssignableRoleResponse>>(StatusCodes.Status200OK)
-               .Produces(StatusCodes.Status401Unauthorized);
+               .Produces(StatusCodes.Status401Unauthorized)
+               .Produces(StatusCodes.Status403Forbidden);
         }
 
         private static async Task<IResult> Handle(
