@@ -39,3 +39,9 @@ doc/api/
 /mobile/android/app/release/
 app.*.symbols
 app.*.map.json
+
+# Local AI Agents & Editor cache
+.agents/
+.codex/
+.gemini/
+.github/modernize/
