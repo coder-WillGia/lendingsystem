@@ -41,5 +41,21 @@ namespace LendingSystem.Infrastructure.Modules.Collectors.Persistence
             return await _context.Set<Collector>()
                 .FirstOrDefaultAsync(c => c.Id == id && !c.IsDeleted, ct);
         }
+
+        public async Task<List<LendingSystem.Core.Modules.Collectors.Application.UseCases.GetTenantCollectors.CollectorListItemDto>> GetCollectorsByTenantIdAsync(Guid tenantId, CancellationToken ct)
+        {
+            return await _context.Collectors
+                .IgnoreQueryFilters()
+                .Where(c => c.TenantId == tenantId && !c.IsDeleted && !c.IsOfficeBox)
+                .Select(c => new LendingSystem.Core.Modules.Collectors.Application.UseCases.GetTenantCollectors.CollectorListItemDto(
+                    c.Id,
+                    c.UserId,
+                    _context.Users.IgnoreQueryFilters().Where(u => u.Id == c.UserId).Select(u => u.FullName).FirstOrDefault() ?? "Sin nombre",
+                    _context.Users.IgnoreQueryFilters().Where(u => u.Id == c.UserId).Select(u => u.Email).FirstOrDefault() ?? "",
+                    c.PhoneNumber,
+                    c.IsActive
+                ))
+                .ToListAsync(ct);
+        }
     }
 }

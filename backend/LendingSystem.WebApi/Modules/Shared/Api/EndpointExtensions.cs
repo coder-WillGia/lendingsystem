@@ -41,6 +41,7 @@ namespace LendingSystem.WebApi.Modules.Shared.Api
         private static IEndpointRouteBuilder MapCollectorsEndpoints(this IEndpointRouteBuilder app)
         {
             new CreateCollectorEndpoint().MapEndpoint(app);
+            new GetCollectorsEndpoint().MapEndpoint(app);
             return app;
         }
 

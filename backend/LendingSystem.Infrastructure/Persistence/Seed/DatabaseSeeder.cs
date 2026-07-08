@@ -122,10 +122,9 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
             (CollectorRoleId, PermCashMovementsReadOwn),
             (CollectorRoleId, PermCashMovementsCreate),
             (CollectorRoleId, PermTenantDashboardView),
-            (CustomerRoleId, PermCustomersRead),
-            (CustomerRoleId, PermLoansReadOwn),
-            (CustomerRoleId, PermPaymentsReadOwn),
-            (CustomerRoleId, PermTenantDashboardView),
+            // CustomerRoleId: sin permisos de plataforma. El rol existe solo como
+            // identificador de dominio en el modelo de negocio (relaciones de préstamo),
+            // pero los clientes no tienen acceso web/API a ningún endpoint.
         ];
 
         // ─── Entry points ────────────────────────────────────────────────────────
@@ -253,8 +252,8 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
                 missing.Add(new RoleAssignment(SuperAdminRoleId, AdminRoleId));
             if (!existingPairs.Contains((AdminRoleId, CollectorRoleId)))
                 missing.Add(new RoleAssignment(AdminRoleId, CollectorRoleId));
-            if (!existingPairs.Contains((AdminRoleId, CustomerRoleId)))
-                missing.Add(new RoleAssignment(AdminRoleId, CustomerRoleId));
+            // CustomerRoleId: eliminado de las asignaciones de roles.
+            // El Admin NO puede asignar el rol Customer a ningún usuario de la plataforma.
 
             context.RoleAssignments.AddRange(missing);
         }
