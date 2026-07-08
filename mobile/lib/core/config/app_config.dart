@@ -1,24 +1,22 @@
 // core/config/app_config.dart
-// Configuración temporal hardcodeada para la Fase 2.2 de validación de comunicación.
+// Configuración dinámica por inyección de variables en tiempo de compilación.
 
 class AppConfig {
   AppConfig._();
 
-  /// URL base del backend. 
-  /// Para emulador Android usa 'http://10.0.2.2:5079' (o el puerto configurado de WebApi).
-  /// Para dispositivo físico usa la IP de tu PC o el dominio HTTPS de pruebas.
-  static const String apiUrl = 'http://10.0.2.2:5000'; 
+  /// URL base del backend, leída con --dart-define=API_URL
+  static const String apiUrl = String.fromEnvironment(
+    'API_URL',
+    defaultValue: 'http://10.0.2.2:5000',
+  ); 
 
-  /// Credencial de acceso móvil (token en texto plano).
-  static const String credential = 'LSC_live_ESX-VBP6_f6lF1RASOQP8vikOKnw1JpO3db6W60dN6U';
+  /// Credencial de acceso móvil embebida, leída con --dart-define=CREDENTIAL
+  static const String credential = String.fromEnvironment('CREDENTIAL');
 
-  /// Identificador único del dispositivo (installationId).
-  static const String installationId = 'd744b82d-88b9-4a9f-a0bb-d6023ea9a1b6';
-
-  /// Metadatos del dispositivo móvil.
-  static const String deviceName = 'Samsung Galaxy S23';
-  static const String deviceModel = 'SM-G998B';
+  /// Metadatos del dispositivo móvil
+  static const String deviceName = String.fromEnvironment('DEVICE_NAME', defaultValue: 'Android Device');
+  static const String deviceModel = String.fromEnvironment('DEVICE_MODEL', defaultValue: 'Generic Model');
   static const String platform = 'Android';
-  static const String appVersion = '1.0.0';
-  static const int appBuildNumber = 45;
+  static const String appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0');
+  static const int appBuildNumber = int.fromEnvironment('BUILD_NUMBER', defaultValue: 45);
 }

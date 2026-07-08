@@ -7,6 +7,7 @@ using LendingSystem.Infrastructure.Modules.CollectorAppCredentials;
 using LendingSystem.Infrastructure.Modules.Collectors;
 using LendingSystem.Infrastructure.Modules.AppVersions;
 using LendingSystem.Infrastructure.Modules.LauncherSecrets;
+using LendingSystem.Infrastructure.Modules.ApkBuilds;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace LendingSystem.Infrastructure.Modules
@@ -24,6 +25,7 @@ namespace LendingSystem.Infrastructure.Modules
             services.AddCollectorsModule();
             services.AddAppVersionsModule();
             services.AddLauncherSecretsModule();
+            services.AddApkBuildsModule();
 
             return services;
         }

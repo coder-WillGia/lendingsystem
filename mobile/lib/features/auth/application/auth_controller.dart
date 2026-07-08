@@ -16,9 +16,11 @@ class AuthController extends Notifier<AuthState> {
       final repository = ref.read(authRepositoryProvider);
       final storageService = ref.read(secureStorageProvider);
 
+      final installationId = await storageService.getOrCreateInstallationId();
+
       final response = await repository.loginApk(
         credential: AppConfig.credential,
-        installationId: AppConfig.installationId,
+        installationId: installationId,
         deviceName: AppConfig.deviceName,
         deviceModel: AppConfig.deviceModel,
         platform: AppConfig.platform,

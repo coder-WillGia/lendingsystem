@@ -8,6 +8,7 @@ using LendingSystem.WebApi.Modules.Users.Api;
 using LendingSystem.WebApi.Modules.CollectorAppCredentials.Api;
 using LendingSystem.WebApi.Modules.Collectors.Api;
 using LendingSystem.WebApi.Modules.LauncherSecrets.Api;
+using LendingSystem.WebApi.Modules.ApkBuilds.Api;
 
 namespace LendingSystem.WebApi.Modules.Shared.Api
 {
@@ -23,6 +24,7 @@ namespace LendingSystem.WebApi.Modules.Shared.Api
             app.MapCollectorAppCredentialsEndpoints();
             app.MapCollectorsEndpoints();
             app.MapLauncherSecretsEndpoints();
+            app.MapApkBuildsEndpoints();
 
             return app;
         }
@@ -47,6 +49,14 @@ namespace LendingSystem.WebApi.Modules.Shared.Api
             new GetLauncherSecretEndpoint().MapEndpoint(app);
             new UpsertLauncherSecretEndpoint().MapEndpoint(app);
             new VerifyLauncherSecretEndpoint().MapEndpoint(app);
+            return app;
+        }
+
+        private static IEndpointRouteBuilder MapApkBuildsEndpoints(this IEndpointRouteBuilder app)
+        {
+            new RequestApkBuildEndpoint().MapEndpoint(app);
+            new CompleteApkBuildWebhookEndpoint().MapEndpoint(app);
+            new DownloadApkEndpoint().MapEndpoint(app);
             return app;
         }
     }

@@ -1,0 +1,111 @@
+name: Build and Deploy APK to Cloudinary
+
+on:
+  workflow_dispatch:
+    inputs:
+      collectorId:
+        description: 'ID del Cobrador para organizar la carpeta en Cloudinary'
+        required: true
+      credential:
+        description: 'Credencial móvil plana a inyectar'
+        required: true
+      apiUrl:
+        description: 'URL base del servidor backend .NET'
+        required: true
+      appVersion:
+        description: 'Versión de la aplicación (Ej: 1.0.0)'
+        required: true
+        default: '1.0.0'
+      buildNumber:
+        description: 'Número de compilación (Ej: 45)'
+        required: true
+        default: '45'
+
+jobs:
+  build:
+    name: Build & Upload APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java JDK
+        uses: actions/setup-java@v3
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Setup Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.7.x' # Ajustado a la versión de tu pubspec
+          channel: 'stable'
+          cache: true
+
+      - name: Install Flutter Dependencies
+        run: |
+          cd mobile
+          flutter pub get
+
+      - name: Build Android APK Release
+        run: |
+          cd mobile
+          flutter build apk --release \
+            --dart-define=CREDENTIAL=${{ github.event.inputs.credential }} \
+            --dart-define=API_URL=${{ github.event.inputs.apiUrl }} \
+            --dart-define=APP_VERSION=${{ github.event.inputs.appVersion }} \
+            --dart-define=BUILD_NUMBER=${{ github.event.inputs.buildNumber }}
+
+      - name: Sign APK (Placeholder - Se asume Keystore configurada en secrets)
+        run: |
+          # Si tienes las credenciales de la keystore en secrets, aquí las firmamos
+          # Usamos apksigner nativo del Android SDK
+          echo "Firmando APK..."
+          # cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/app-release-signed.apk
+          # En este MVP usamos el APK generado directamente para la subida
+          mv mobile/build/app/outputs/flutter-apk/app-release.apk mobile/build/app/outputs/flutter-apk/app-release-signed.apk
+
+      - name: Upload APK to Cloudinary
+        env:
+          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+          CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
+          CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
+        run: |
+          # 1. Definir rutas y variables
+          PUBLIC_ID="LadySystem/${{ github.event.inputs.collectorId }}/app-release"
+          FILE_PATH="mobile/build/app/outputs/flutter-apk/app-release-signed.apk"
+          
+          echo "Subiendo APK a Cloudinary en LadySystem/${{ github.event.inputs.collectorId }}..."
+          
+          # 2. Autenticación básica base64 (apiKey:apiSecret)
+          AUTH_HEADER="Basic $(echo -n "$CLOUDINARY_API_KEY:$CLOUDINARY_API_SECRET" | base64 | tr -d '\n')"
+          
+          # 3. Petición POST REST a la API de Cloudinary para recursos raw
+          RESPONSE=$(curl -s -X POST \
+            -H "Authorization: $AUTH_HEADER" \
+            -F "file=@$FILE_PATH" \
+            -F "public_id=$PUBLIC_ID" \
+            -F "folder=LadySystem/${{ github.event.inputs.collectorId }}" \
+            -F "resource_type=raw" \
+            "https://api.cloudinary.com/v1_1/$CLOUDINARY_CLOUD_NAME/raw/upload")
+            
+          # 4. Extraer resultados
+          SECURE_URL=$(echo $RESPONSE | jq -r '.secure_url')
+          CLOUDINARY_PUBLIC_ID=$(echo $RESPONSE | jq -r '.public_id')
+          
+          if [ "$SECURE_URL" == "null" ] || [ -z "$SECURE_URL" ]; then
+            echo "Error subiendo archivo a Cloudinary. Respuesta de la API:"
+            echo "$RESPONSE"
+            exit 1
+          fi
+          
+          echo "Subida exitosa: $SECURE_URL"
+          echo "Public ID: $CLOUDINARY_PUBLIC_ID"
+          
+          # 5. Enviar Callback Webhook al Backend de .NET
+          echo "Enviando callback al backend: ${{ github.event.inputs.apiUrl }}"
+          curl -s -X POST \
+            -H "Content-Type: application/json" \
+            -d "{\"collectorId\":\"${{ github.event.inputs.collectorId }}\", \"secureUrl\":\"$SECURE_URL\", \"publicId\":\"$CLOUDINARY_PUBLIC_ID\", \"status\":\"Completed\"}" \
+            "${{ github.event.inputs.apiUrl }}/api/v1/webhook/apk-build-completed"
