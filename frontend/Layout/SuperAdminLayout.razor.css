@@ -257,6 +257,18 @@ article.content {
 @media (min-width: 641px) {
     .page {
         flex-direction: row;
+        height: 100vh;
+        overflow: hidden;
+    }
+
+    main {
+        height: 100vh;
+        overflow: hidden;
+    }
+
+    article.content {
+        height: calc(100vh - 5.2rem);
+        overflow-y: auto;
     }
 
     .superadmin-sidebar {
