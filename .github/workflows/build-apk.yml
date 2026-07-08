@@ -107,5 +107,6 @@ jobs:
           echo "Enviando callback al backend: ${{ github.event.inputs.apiUrl }}"
           curl -s -X POST \
             -H "Content-Type: application/json" \
+            -H "X-Webhook-Secret: ${{ secrets.APK_BUILD_WEBHOOK_SECRET }}" \
             -d "{\"collectorId\":\"${{ github.event.inputs.collectorId }}\", \"secureUrl\":\"$SECURE_URL\", \"publicId\":\"$CLOUDINARY_PUBLIC_ID\", \"status\":\"Completed\"}" \
             "${{ github.event.inputs.apiUrl }}/api/v1/webhook/apk-build-completed"
