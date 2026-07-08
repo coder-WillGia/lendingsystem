@@ -1,0 +1,411 @@
+.ops-shell {
+    max-width: 1180px;
+    margin: 0 auto;
+    display: grid;
+    gap: 1.5rem;
+    font-family: 'Outfit', sans-serif;
+}
+
+.ops-hero,
+.ops-tabs-card,
+.ops-metric-card,
+.loan-customer-card,
+.ops-info-card,
+.ops-empty-card {
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid rgba(131, 146, 184, 0.16);
+    box-shadow: 0 20px 45px rgba(64, 76, 115, 0.07);
+}
+
+.ops-hero {
+    border-radius: 32px;
+    padding: 1.8rem;
+    display: flex;
+    justify-content: space-between;
+    gap: 1.4rem;
+    align-items: flex-start;
+    background:
+        radial-gradient(circle at top right, rgba(59, 130, 246, 0.12), transparent 28%),
+        radial-gradient(circle at 15% 20%, rgba(20, 184, 166, 0.10), transparent 30%),
+        rgba(255, 255, 255, 0.96);
+}
+
+.ops-hero-copy {
+    max-width: 760px;
+}
+
+.ops-hero-side {
+    min-width: 220px;
+    display: grid;
+    gap: 0.9rem;
+}
+
+.ops-kicker,
+.mini-kicker,
+.loan-card-kicker,
+.loan-preview-kicker {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.45rem 0.8rem;
+    border-radius: 999px;
+    background: rgba(37, 99, 235, 0.08);
+    color: #1d4ed8;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.ops-hero h1 {
+    margin: 0.9rem 0 0.5rem;
+    font-size: clamp(2.1rem, 3.4vw, 3rem);
+    color: var(--text-primary);
+    letter-spacing: -0.05em;
+}
+
+.ops-hero p {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 1rem;
+}
+
+.ops-summary-chip {
+    border-radius: 22px;
+    padding: 1rem 1.1rem;
+    background: rgba(244, 247, 255, 0.92);
+    border: 1px solid rgba(131, 146, 184, 0.16);
+    display: grid;
+    gap: 0.25rem;
+}
+
+.ops-summary-chip span {
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+}
+
+.ops-summary-chip strong {
+    color: var(--text-primary);
+    font-size: 1.9rem;
+    letter-spacing: -0.05em;
+}
+
+.ops-primary-btn,
+.card-action,
+.filter-chip {
+    border: none;
+    border-radius: 14px;
+    font-weight: 700;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.ops-primary-btn {
+    background: linear-gradient(135deg, #2563eb 0%, #0f766e 100%);
+    color: #fff;
+    padding: 0.85rem 1.05rem;
+    box-shadow: 0 12px 24px rgba(37, 99, 235, 0.16);
+}
+
+.ops-primary-btn:disabled,
+.card-action:disabled {
+    opacity: 0.68;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+}
+
+.ops-banner {
+    border-radius: 18px;
+    padding: 0.95rem 1.1rem;
+    font-weight: 600;
+}
+
+.ops-banner-error {
+    background: rgba(239, 68, 68, 0.08);
+    color: #b91c1c;
+    border: 1px solid rgba(239, 68, 68, 0.16);
+}
+
+.ops-tabs-card {
+    border-radius: 30px;
+    overflow: hidden;
+}
+
+.ops-tabs {
+    display: flex;
+    gap: 0.6rem;
+    padding: 1rem 1rem 0;
+    border-bottom: 1px solid rgba(131, 146, 184, 0.14);
+}
+
+.ops-tab {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 0.95rem 1.05rem;
+    border-radius: 16px 16px 0 0;
+    font-weight: 700;
+}
+
+.ops-tab.active {
+    color: #0f3d91;
+    background: linear-gradient(180deg, rgba(37, 99, 235, 0.08) 0%, rgba(255, 255, 255, 0.92) 100%);
+}
+
+.ops-panel {
+    padding: 1.35rem;
+    display: grid;
+    gap: 1.2rem;
+}
+
+.ops-filterbar {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    align-items: center;
+}
+
+.ops-filters {
+    display: flex;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+}
+
+.filter-chip {
+    padding: 0.72rem 0.95rem;
+    background: rgba(244, 247, 255, 0.94);
+    color: var(--text-secondary);
+    border: 1px solid rgba(131, 146, 184, 0.16);
+}
+
+.filter-chip.active {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.12) 0%, rgba(15, 118, 110, 0.08) 100%);
+    color: #0f3d91;
+    border-color: rgba(37, 99, 235, 0.16);
+}
+
+.ops-search {
+    width: 100%;
+    max-width: 300px;
+    background: rgba(247, 249, 252, 0.94);
+    border: 1px solid rgba(131, 146, 184, 0.18);
+    border-radius: 16px;
+    padding: 0.82rem 1rem;
+    font-size: 0.95rem;
+    color: var(--text-primary);
+}
+
+.ops-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.ops-metric-card {
+    border-radius: 24px;
+    padding: 1.15rem 1.2rem;
+}
+
+.ops-metric-card span {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.ops-metric-card strong {
+    display: block;
+    margin-top: 0.75rem;
+    color: var(--text-primary);
+    font-size: 2rem;
+    letter-spacing: -0.05em;
+}
+
+.ops-metric-card small {
+    color: var(--text-secondary);
+}
+
+.loan-card-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.loan-customer-card {
+    border-radius: 28px;
+    padding: 1.25rem;
+    display: grid;
+    gap: 1rem;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(247, 250, 255, 0.95) 100%);
+}
+
+.loan-card-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    align-items: flex-start;
+}
+
+.loan-card-top h2 {
+    margin: 0.7rem 0 0.25rem;
+    font-size: 1.35rem;
+    color: var(--text-primary);
+    letter-spacing: -0.04em;
+}
+
+.loan-card-top p {
+    margin: 0;
+    color: var(--text-secondary);
+}
+
+.loan-status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.42rem 0.8rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.loan-status-pill.success {
+    background: rgba(16, 185, 129, 0.1);
+    color: #047857;
+}
+
+.loan-status-pill.danger {
+    background: rgba(239, 68, 68, 0.1);
+    color: #b91c1c;
+}
+
+.loan-preview-block {
+    border-radius: 22px;
+    padding: 1rem;
+    background: rgba(244, 247, 255, 0.9);
+    border: 1px solid rgba(131, 146, 184, 0.14);
+}
+
+.loan-preview-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.8rem;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.loan-preview-tag {
+    color: #0f766e;
+    background: rgba(20, 184, 166, 0.1);
+    border: 1px solid rgba(20, 184, 166, 0.14);
+    padding: 0.35rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+
+.loan-preview-values {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.8rem;
+}
+
+.loan-preview-values span {
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+}
+
+.loan-preview-values strong {
+    display: block;
+    margin-top: 0.5rem;
+    color: var(--text-primary);
+    font-size: 0.98rem;
+}
+
+.loan-card-footer {
+    display: flex;
+    gap: 0.7rem;
+    flex-wrap: wrap;
+}
+
+.card-action {
+    padding: 0.78rem 1rem;
+}
+
+.card-action.primary {
+    background: linear-gradient(135deg, #2563eb 0%, #0f766e 100%);
+    color: #fff;
+}
+
+.card-action.subtle {
+    background: rgba(148, 163, 184, 0.12);
+    color: #64748b;
+}
+
+.ops-info-card,
+.ops-empty-card {
+    border-radius: 24px;
+    padding: 1.4rem;
+}
+
+.ops-info-card strong,
+.ops-empty-card strong {
+    display: block;
+    margin-top: 0.8rem;
+    color: var(--text-primary);
+}
+
+.ops-info-card p,
+.ops-empty-card p {
+    margin: 0.55rem 0 0;
+    color: var(--text-secondary);
+}
+
+.ops-info-card {
+    background: linear-gradient(180deg, rgba(239, 246, 255, 0.96) 0%, rgba(255, 255, 255, 0.98) 100%);
+}
+
+.ops-empty-card {
+    background: linear-gradient(180deg, rgba(255, 251, 235, 0.92) 0%, rgba(255, 255, 255, 0.98) 100%);
+}
+
+@media (max-width: 980px) {
+    .ops-hero,
+    .ops-filterbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .ops-hero-side {
+        min-width: 0;
+    }
+
+    .ops-summary-grid,
+    .loan-card-grid,
+    .loan-preview-values {
+        grid-template-columns: 1fr;
+    }
+
+    .ops-search {
+        max-width: none;
+    }
+}
+
+@media (max-width: 720px) {
+    .ops-tabs {
+        flex-direction: column;
+        padding-right: 1rem;
+    }
+
+    .loan-card-top,
+    .loan-preview-head {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}

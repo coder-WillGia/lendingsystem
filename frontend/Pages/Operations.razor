@@ -1,0 +1,235 @@
+@page "/operations"
+@inject AuthState AuthState
+@inject NavigationManager Navigation
+@inject ApiClient Api
+@using System.Net.Http.Json
+@using LendingSystem.Frontend.Models.Responses
+@using LendingSystem.Frontend.Services
+
+<PageTitle>Préstamos y Cobros - LendingSystem</PageTitle>
+
+<div class="ops-shell">
+    <section class="ops-hero">
+        <div class="ops-hero-copy">
+            <span class="ops-kicker">Collections workspace</span>
+            <h1>Préstamos y Cobros</h1>
+            <p>
+                Vista operativa inspirada en consolas de cobranza: filtros arriba, estado visible
+                del cliente y tarjetas enfocadas en la revisión rápida.
+            </p>
+        </div>
+
+        <div class="ops-hero-side">
+            <div class="ops-summary-chip">
+                <span>Clientes cargados</span>
+                <strong>@customers.Count</strong>
+            </div>
+            <button class="ops-primary-btn" disabled title="Se activará al integrar el formulario completo de creación.">
+                + Crear préstamo
+            </button>
+        </div>
+    </section>
+
+    @if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="ops-banner ops-banner-error">@errorMessage</div>
+    }
+
+    <section class="ops-tabs-card">
+        <div class="ops-tabs">
+            <button class="ops-tab @(activeTab == "loans" ? "active" : "")" @onclick='() => SetTab("loans")'>Préstamos</button>
+            <button class="ops-tab @(activeTab == "payments" ? "active" : "")" @onclick='() => SetTab("payments")'>Cobros de hoy</button>
+            <button class="ops-tab @(activeTab == "schedules" ? "active" : "")" @onclick='() => SetTab("schedules")'>Cronogramas</button>
+        </div>
+
+        @if (activeTab == "loans")
+        {
+            <div class="ops-panel">
+                <div class="ops-filterbar">
+                    <div class="ops-filters">
+                        <button class="filter-chip @(statusFilter == "all" ? "active" : "")" @onclick='() => SetStatusFilter("all")'>Todos</button>
+                        <button class="filter-chip @(statusFilter == "active" ? "active" : "")" @onclick='() => SetStatusFilter("active")'>Clientes activos</button>
+                        <button class="filter-chip @(statusFilter == "inactive" ? "active" : "")" @onclick='() => SetStatusFilter("inactive")'>Clientes inactivos</button>
+                    </div>
+                    <input class="ops-search" @bind="searchTerm" @bind:event="oninput" placeholder="Buscar cliente o teléfono" />
+                </div>
+
+                <div class="ops-summary-grid">
+                    <article class="ops-metric-card">
+                        <span>Activos</span>
+                        <strong>@customers.Count(x => x.IsActive)</strong>
+                        <small>Clientes habilitados hoy</small>
+                    </article>
+                    <article class="ops-metric-card">
+                        <span>Inactivos</span>
+                        <strong>@customers.Count(x => !x.IsActive)</strong>
+                        <small>Clientes pausados o bloqueados</small>
+                    </article>
+                    <article class="ops-metric-card">
+                        <span>Tarjetas visibles</span>
+                        <strong>@FilteredCustomers.Count</strong>
+                        <small>Resultado actual de filtros</small>
+                    </article>
+                </div>
+
+                @if (isLoading)
+                {
+                    <div class="ops-empty-card">
+                        <strong>Cargando cartera de clientes...</strong>
+                        <p>Estamos preparando la vista operativa.</p>
+                    </div>
+                }
+                else if (FilteredCustomers.Count == 0)
+                {
+                    <div class="ops-empty-card">
+                        <strong>No hay clientes para este filtro.</strong>
+                        <p>Ajusta el estado o la búsqueda para revisar otra parte de la cartera.</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="loan-card-grid">
+                        @foreach (var customer in FilteredCustomers)
+                        {
+                            <article class="loan-customer-card">
+                                <div class="loan-card-top">
+                                    <div>
+                                        <span class="loan-card-kicker">Cliente</span>
+                                        <h2>@customer.FullName</h2>
+                                        <p>@customer.PhoneNumber</p>
+                                    </div>
+                                    <span class="loan-status-pill @(customer.IsActive ? "success" : "danger")">
+                                        @(customer.IsActive ? "Activo" : "Inactivo")
+                                    </span>
+                                </div>
+
+                                <div class="loan-preview-block">
+                                    <div class="loan-preview-head">
+                                        <span class="loan-preview-kicker">Préstamo visible</span>
+                                        <span class="loan-preview-tag">Pendiente de integrar listado</span>
+                                    </div>
+                                    <div class="loan-preview-values">
+                                        <div>
+                                            <span>Monto</span>
+                                            <strong>Por cargar</strong>
+                                        </div>
+                                        <div>
+                                            <span>Inicio</span>
+                                            <strong>Por cargar</strong>
+                                        </div>
+                                        <div>
+                                            <span>Estado</span>
+                                            <strong>@(customer.IsActive ? "Listo para originar" : "Cliente inactivo")</strong>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="loan-card-footer">
+                                    <button class="card-action primary" disabled>Crear préstamo</button>
+                                    <button class="card-action subtle" disabled>Ver cronograma</button>
+                                </div>
+                            </article>
+                        }
+                    </div>
+                }
+            </div>
+        }
+
+        @if (activeTab == "payments")
+        {
+            <div class="ops-panel">
+                <div class="ops-info-card">
+                    <span class="mini-kicker">Cobros de hoy</span>
+                    <strong>Esta vista quedará ideal para seguimiento diario apenas exista `GET /api/v1/payments/today`.</strong>
+                    <p>
+                        Siguiendo el patrón de plataformas de cobranza, aquí conviene mostrar primero la cola de acción:
+                        cliente, cuota, monto, teléfono y botón de registrar pago.
+                    </p>
+                </div>
+            </div>
+        }
+
+        @if (activeTab == "schedules")
+        {
+            <div class="ops-panel">
+                <div class="ops-info-card">
+                    <span class="mini-kicker">Cronogramas</span>
+                    <strong>La estructura está lista para conectarse a `GET /api/v1/loans/{loanId}/schedule`.</strong>
+                    <p>
+                        Lo correcto aquí será navegar desde la tarjeta del cliente hacia el detalle del préstamo
+                        y abrir su cronograma completo, no mezclarlo todo en una sola tabla enorme.
+                    </p>
+                </div>
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    private readonly List<TenantCustomerResponse> customers = new();
+    private string activeTab = "loans";
+    private string statusFilter = "all";
+    private string searchTerm = string.Empty;
+    private bool isLoading = true;
+    private string? errorMessage;
+
+    private List<TenantCustomerResponse> FilteredCustomers =>
+        customers
+            .Where(customer =>
+                statusFilter switch
+                {
+                    "active" => customer.IsActive,
+                    "inactive" => !customer.IsActive,
+                    _ => true
+                })
+            .Where(customer =>
+                string.IsNullOrWhiteSpace(searchTerm) ||
+                customer.FullName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                customer.PhoneNumber.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+    protected override void OnInitialized()
+    {
+        if (AuthState.IsAuthenticated && AuthState.HasPermission("platform.tenants.manage"))
+        {
+            Navigation.NavigateTo("/superadmin/dashboard");
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadCustomers();
+    }
+
+    private async Task LoadCustomers()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            var response = await Api.GetAsync("/api/v1/tenant/customers");
+            if (response.IsSuccessStatusCode)
+            {
+                var result = await response.Content.ReadFromJsonAsync<List<TenantCustomerResponse>>() ?? new();
+                customers.Clear();
+                customers.AddRange(result);
+            }
+            else
+            {
+                errorMessage = $"No se pudo obtener la cartera de clientes ({(int)response.StatusCode}).";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error al cargar clientes para operaciones: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void SetTab(string tab) => activeTab = tab;
+    private void SetStatusFilter(string filter) => statusFilter = filter;
+}

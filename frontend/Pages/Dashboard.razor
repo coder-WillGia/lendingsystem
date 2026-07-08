@@ -1,521 +1,102 @@
 @page "/dashboard"
 @inject AuthState AuthState
-@inject AuthService AuthService
 @inject NavigationManager Navigation
-@inject HttpClient Http
-@using LendingSystem.Frontend.Models.Responses
-@implements IDisposable
 
 <PageTitle>Dashboard - LendingSystem</PageTitle>
 
-<div class="dashboard-shell">
-    
-    <!-- Header del Dashboard Premium -->
-    <div class="dashboard-header">
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+<div class="mvp-dashboard">
+    <section class="hero-card">
+        <div>
+            <span class="hero-kicker">Panel Principal</span>
+            <h1>Dashboard operativo</h1>
+            <p>
+                Vista rápida del MVP para monitorear la operación diaria de cobradores,
+                clientes y cartera activa.
+            </p>
+        </div>
+
+        @if (AuthState.IsAuthenticated)
+        {
+            <div class="hero-user-chip">
+                <span>Usuario actual</span>
+                <strong>@AuthState.FullName</strong>
+                <small>@AuthState.UserRole</small>
+            </div>
+        }
+    </section>
+
+    <section class="stats-grid">
+        @foreach (var item in DashboardStats)
+        {
+            <article class="stat-card">
+                <span class="stat-label">@item.Label</span>
+                <strong class="stat-value">@item.Value</strong>
+                <p>@item.Description</p>
+            </article>
+        }
+    </section>
+
+    <section class="panel-card">
+        <div class="panel-head">
             <div>
-                <div class="dashboard-alert-role">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-shield-check" viewBox="0 0 16 16">
-                        <path d="M8 14.5c-3.837 0-7-3.163-7-7 0-3.837 3.163-7 7-7 3.837 0 7 3.163 7 7 0 3.837-3.163 7-7 7zM8 0a8 8 0 1 0 0 16A8 8 0 0 0 8 0z"/>
-                        <path d="M10.97 4.97a.235.235 0 0 0-.02.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-1.071-1.05z"/>
-                    </svg>
-                    <span>Consola Corporativa | @AuthState.UserRole</span>
-                </div>
-                <h1>Panel de Administración</h1>
-                <p>Gestiona los cobradores de ruta, crea clientes de crédito y realiza el control operativo de tu empresa.</p>
+                <span class="panel-kicker">Actividad del día</span>
+                <h2>Cobradores activos</h2>
             </div>
-            @if (AuthState.IsAuthenticated)
-            {
-                <div style="background: rgba(243, 246, 255, 0.9); border: 1px solid rgba(131, 146, 184, 0.2); padding: 0.6rem 1.1rem; border-radius: 16px; font-size: 0.85rem; color: var(--text-secondary);">
-                    ID de Usuario: <strong class="tenant-detail-mono">@AuthState.UserId</strong>
-                </div>
-            }
+            <span class="mock-badge">Datos mock MVP</span>
         </div>
-    </div>
 
-    @if (AuthState.IsAuthenticated)
-    {
-        <!-- Alert Messages (Toast Style) -->
-        @if (!string.IsNullOrEmpty(successMessage))
-        {
-            <div class="alert alert-success" role="alert" style="background: rgba(16, 185, 129, 0.08); border-color: rgba(16, 185, 129, 0.16); color: #0f766e; border-radius: 18px; padding: 0.9rem 1.25rem; font-weight: 600; font-size: 0.92rem; display: flex; align-items: center; gap: 0.6rem;">
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" class="bi bi-check-circle-fill" viewBox="0 0 16 16">
-                    <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zm-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/>
-                </svg>
-                <span>@successMessage</span>
-            </div>
-        }
-        @if (!string.IsNullOrEmpty(errorMessage))
-        {
-            <div class="alert alert-danger" role="alert" style="background: rgba(239, 68, 68, 0.08); border-color: rgba(239, 68, 68, 0.16); color: #b91c1c; border-radius: 18px; padding: 0.9rem 1.25rem; font-weight: 600; font-size: 0.92rem; display: flex; align-items: center; gap: 0.6rem;">
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" class="bi bi-exclamation-triangle-fill" viewBox="0 0 16 16">
-                    <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>
-                </svg>
-                <span>@errorMessage</span>
-            </div>
-        }
-
-        <!-- Seccion de Viñetas (Pestañas) -->
-        <div class="dashboard-tabs-section">
-            <div class="dashboard-tabs-nav">
-                <button class="dashboard-tab-btn @(activeTab == "collectors" ? "active" : "")" @onclick='() => SetActiveTab("collectors")'>
-                    Cobradores de Ruta
-                    <span class="dashboard-tab-badge">@collectors.Count</span>
-                </button>
-                <button class="dashboard-tab-btn @(activeTab == "customers" ? "active" : "")" @onclick='() => SetActiveTab("customers")'>
-                    Clientes de Crédito
-                    <span class="dashboard-tab-badge">@customers.Count</span>
-                </button>
-            </div>
-
-            <!-- TAB 1: COBRADORES -->
-            @if (activeTab == "collectors")
-            {
-                <div class="dashboard-table-card">
-                    <div class="dashboard-table-header">
-                        <h2>Lista de Cobradores de Calle</h2>
-                        <button class="dashboard-btn-create" @onclick="OpenCreateCollectorModal">
-                            + Crear Cobrador
-                        </button>
-                    </div>
-
-                    @if (isLoading)
+        <div class="table-responsive">
+            <table class="table mvp-table">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Teléfono</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var collector in ActiveCollectors)
                     {
-                        <div style="padding: 3rem; text-align: center;">
-                            <div class="spinner-border text-indigo" role="status" style="color: #4338ca;"></div>
-                        </div>
+                        <tr>
+                            <td class="name-cell">@collector.Name</td>
+                            <td>@collector.Phone</td>
+                            <td>
+                                <span class="status-pill @(collector.IsOnline ? "success" : "neutral")">
+                                    @(collector.IsOnline ? "Disponible" : "En ruta")
+                                </span>
+                            </td>
+                        </tr>
                     }
-                    else if (collectors.Count == 0)
-                    {
-                        <div class="dashboard-empty">
-                            <p>No tienes cobradores registrados. Haz clic en "+ Crear Cobrador" para provisionar tu primer acceso móvil.</p>
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="table-responsive">
-                            <table class="table tenant-admin-table" style="margin:0;">
-                                <thead>
-                                    <tr>
-                                        <th>Nombre Completo</th>
-                                        <th>Email</th>
-                                        <th>Teléfono</th>
-                                        <th class="align-center">Estado</th>
-                                        <th class="align-center">Acciones APK</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach (var collector in collectors)
-                                    {
-                                        <tr>
-                                            <td class="tenant-admin-name">@collector.FullName</td>
-                                            <td>@collector.Email</td>
-                                            <td>@collector.PhoneNumber</td>
-                                            <td class="align-center">
-                                                @if (collector.IsActive)
-                                                {
-                                                    <span class="tenant-admin-badge success">Activo</span>
-                                                }
-                                                else
-                                                {
-                                                    <span class="tenant-admin-badge danger">Inactivo</span>
-                                                }
-                                            </td>
-                                            <td class="align-center">
-                                                <button class="dashboard-btn-apk" 
-                                                        disabled="@isBuildingApk" 
-                                                        @onclick="() => HandleBuildApk(collector.CollectorId)">
-                                                    @if (isBuildingApk)
-                                                    {
-                                                        <span>Procesando...</span>
-                                                    }
-                                                    else
-                                                    {
-                                                        <span>Generar APK</span>
-                                                    }
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
-                        </div>
-                    }
-                </div>
-            }
-
-            <!-- TAB 2: CLIENTES -->
-            @if (activeTab == "customers")
-            {
-                <div class="dashboard-table-card">
-                    <div class="dashboard-table-header">
-                        <h2>Directorio de Clientes de Crédito</h2>
-                        <button class="dashboard-btn-create" @onclick="OpenCreateCustomerModal">
-                            + Crear Cliente
-                        </button>
-                    </div>
-
-                    @if (isLoading)
-                    {
-                        <div style="padding: 3rem; text-align: center;">
-                            <div class="spinner-border text-indigo" role="status" style="color: #4338ca;"></div>
-                        </div>
-                    }
-                    else if (customers.Count == 0)
-                    {
-                        <div class="dashboard-empty">
-                            <p>No hay clientes registrados en esta empresa. Comienza registrando un cliente para asignarle préstamos.</p>
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="table-responsive">
-                            <table class="table tenant-admin-table" style="margin:0;">
-                                <thead>
-                                    <tr>
-                                        <th>Nombre Completo</th>
-                                        <th>Teléfono</th>
-                                        <th class="align-center">Estado</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach (var customer in customers)
-                                    {
-                                        <tr>
-                                            <td class="tenant-admin-name">@customer.FullName</td>
-                                            <td>@customer.PhoneNumber</td>
-                                            <td class="align-center">
-                                                @if (customer.IsActive)
-                                                {
-                                                    <span class="tenant-admin-badge success">Activo</span>
-                                                }
-                                                else
-                                                {
-                                                    <span class="tenant-admin-badge danger">Inactivo</span>
-                                                }
-                                            </td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
-                        </div>
-                    }
-                </div>
-            }
+                </tbody>
+            </table>
         </div>
-    }
+    </section>
 </div>
 
-<!-- ==========================================
-     MODAL: CREAR COBRADOR
-     ========================================== -->
-@if (showCreateCollectorModal)
-{
-    <div class="premium-modal-backdrop" @onclick="CloseCreateCollectorModal">
-        <div class="premium-modal-card" @onclick:stopPropagation>
-            <div class="premium-modal-header">
-                <h3>Crear Nuevo Cobrador</h3>
-                <button class="premium-modal-close" @onclick="CloseCreateCollectorModal">&times;</button>
-            </div>
-            <EditForm Model="@createCollectorModel" OnValidSubmit="SubmitCreateCollector">
-                <div class="premium-modal-body">
-                    <div class="premium-form-group">
-                        <label for="colName">Nombre Completo</label>
-                        <input id="colName" type="text" class="premium-form-input" 
-                               placeholder="Ej: Juan Pérez" required 
-                               @bind-value="createCollectorModel.FullName" />
-                    </div>
-                    <div class="premium-form-group">
-                        <label for="colEmail">Correo Electrónico</label>
-                        <input id="colEmail" type="email" class="premium-form-input" 
-                               placeholder="juan.perez@empresa.com" required 
-                               @bind-value="createCollectorModel.Email" />
-                    </div>
-                    <div class="premium-form-group">
-                        <label for="colPhone">Teléfono Móvil</label>
-                        <input id="colPhone" type="text" class="premium-form-input" 
-                               placeholder="Ej: +51999888777" required 
-                               @bind-value="createCollectorModel.PhoneNumber" />
-                    </div>
-                </div>
-                <div class="premium-modal-footer">
-                    <button type="button" class="premium-btn-cancel" @onclick="CloseCreateCollectorModal">Cancelar</button>
-                    <button type="submit" class="premium-btn-submit" disabled="@isSubmitting">
-                        @(isSubmitting ? "Guardando..." : "Registrar Cobrador")
-                    </button>
-                </div>
-            </EditForm>
-        </div>
-    </div>
-}
-
-<!-- ==========================================
-     MODAL: CREAR CLIENTE
-     ========================================== -->
-@if (showCreateCustomerModal)
-{
-    <div class="premium-modal-backdrop" @onclick="CloseCreateCustomerModal">
-        <div class="premium-modal-card" @onclick:stopPropagation>
-            <div class="premium-modal-header">
-                <h3>Crear Nuevo Cliente</h3>
-                <button class="premium-modal-close" @onclick="CloseCreateCustomerModal">&times;</button>
-            </div>
-            <EditForm Model="@createCustomerModel" OnValidSubmit="SubmitCreateCustomer">
-                <div class="premium-modal-body">
-                    <div class="premium-form-group">
-                        <label for="custName">Nombre Completo</label>
-                        <input id="custName" type="text" class="premium-form-input" 
-                               placeholder="Ej: Alejandro Silva" required 
-                               @bind-value="createCustomerModel.Name" />
-                    </div>
-                    <div class="premium-form-group">
-                        <label for="custDoc">Documento Nacional (DNI/RUC)</label>
-                        <input id="custDoc" type="text" class="premium-form-input" 
-                               placeholder="Ej: 10777888999" required 
-                               @bind-value="createCustomerModel.NationalId" />
-                    </div>
-                    <div class="premium-form-group">
-                        <label for="custPhone">Teléfono de Contacto</label>
-                        <input id="custPhone" type="text" class="premium-form-input" 
-                               placeholder="Ej: 999888777" required 
-                               @bind-value="createCustomerModel.PhoneNumber" />
-                    </div>
-                    <div class="premium-form-group">
-                        <label for="custAddress">Dirección de Domicilio</label>
-                        <input id="custAddress" type="text" class="premium-form-input" 
-                               placeholder="Ej: Av. Central 123, Lima" required 
-                               @bind-value="createCustomerModel.Address" />
-                    </div>
-                    <div class="premium-form-group">
-                        <label for="custBus">Razón Social (Opcional)</label>
-                        <input id="custBus" type="text" class="premium-form-input" 
-                               placeholder="Ej: Silva Bodega S.A.C." 
-                               @bind-value="createCustomerModel.BusinessName" />
-                    </div>
-                </div>
-                <div class="premium-modal-footer">
-                    <button type="button" class="premium-btn-cancel" @onclick="CloseCreateCustomerModal">Cancelar</button>
-                    <button type="submit" class="premium-btn-submit" disabled="@isSubmitting">
-                        @(isSubmitting ? "Guardando..." : "Crear Cliente")
-                    </button>
-                </div>
-            </EditForm>
-        </div>
-    </div>
-}
-
 @code {
-    private List<TenantCollectorResponse> collectors = new();
-    private List<TenantCustomerResponse> customers = new();
-    
-    private string activeTab = "collectors";
-    private bool isLoading = true;
-    private bool isSubmitting = false;
-    private bool isBuildingApk = false;
-    
-    private string? successMessage;
-    private string? errorMessage;
-    
-    // Modals visibility state
-    private bool showCreateCollectorModal = false;
-    private bool showCreateCustomerModal = false;
-    
-    // Form models
-    private CreateCollectorFormModel createCollectorModel = new();
-    private CreateCustomerFormModel createCustomerModel = new();
+    private static readonly IReadOnlyList<DashboardStatItem> DashboardStats =
+    [
+        new("Total prestado", "$ 128,500", "Cartera acumulada del mes actual."),
+        new("Préstamos activos", "32", "Operaciones con cronograma vigente."),
+        new("Clientes activos", "18", "Clientes con actividad comercial reciente."),
+        new("Cobradores activos", "5", "Personal con operación habilitada.")
+    ];
+
+    private static readonly IReadOnlyList<DashboardCollectorItem> ActiveCollectors =
+    [
+        new("Juan Pérez", "+57 300 111 2233", true),
+        new("Carla Ruiz", "+57 300 456 7812", false),
+        new("Luis Gómez", "+57 301 222 8844", true)
+    ];
 
     protected override void OnInitialized()
     {
-        AuthState.OnChange += StateHasChanged;
-
-        // Si es SuperAdmin (tiene platform.tenants.manage), redirigir a su dashboard correspondiente
         if (AuthState.IsAuthenticated && AuthState.HasPermission("platform.tenants.manage"))
         {
             Navigation.NavigateTo("/superadmin/dashboard");
         }
     }
 
-    protected override async Task OnInitializedAsync()
-    {
-        await LoadData();
-    }
-
-    private async Task LoadData()
-    {
-        isLoading = true;
-        successMessage = null;
-        errorMessage = null;
-
-        try
-        {
-            // Cargar Cobradores del Tenant
-            var collectorsList = await Http.GetFromJsonAsync<List<TenantCollectorResponse>>("/api/v1/tenant/collectors");
-            collectors = collectorsList ?? new();
-
-            // Cargar Clientes del Tenant
-            var customersList = await Http.GetFromJsonAsync<List<TenantCustomerResponse>>("/api/v1/tenant/customers");
-            customers = customersList ?? new();
-        }
-        catch (Exception ex)
-        {
-            errorMessage = $"Error al recuperar los datos corporativos: {ex.Message}";
-        }
-        finally
-        {
-            isLoading = false;
-        }
-    }
-
-    private void SetActiveTab(string tab)
-    {
-        activeTab = tab;
-        successMessage = null;
-        errorMessage = null;
-    }
-
-    // Modal Control: Collectors
-    private void OpenCreateCollectorModal()
-    {
-        createCollectorModel = new();
-        showCreateCollectorModal = true;
-        successMessage = null;
-        errorMessage = null;
-    }
-
-    private void CloseCreateCollectorModal()
-    {
-        showCreateCollectorModal = false;
-    }
-
-    private async Task SubmitCreateCollector()
-    {
-        isSubmitting = true;
-        successMessage = null;
-        errorMessage = null;
-
-        try
-        {
-            var response = await Http.PostAsJsonAsync("/api/v1/tenant/collectors", createCollectorModel);
-            if (response.IsSuccessStatusCode)
-            {
-                successMessage = $"Cobrador '{createCollectorModel.FullName}' creado exitosamente.";
-                showCreateCollectorModal = false;
-                await LoadData(); // Recargar listados
-            }
-            else
-            {
-                var errorObj = await response.Content.ReadFromJsonAsync<ErrorResponse>();
-                errorMessage = errorObj?.Message ?? "No se pudo registrar el cobrador. Verifica los datos.";
-            }
-        }
-        catch (Exception ex)
-        {
-            errorMessage = $"Error de red: {ex.Message}";
-        }
-        finally
-        {
-            isSubmitting = false;
-        }
-    }
-
-    // Modal Control: Customers
-    private void OpenCreateCustomerModal()
-    {
-        createCustomerModel = new();
-        showCreateCustomerModal = true;
-        successMessage = null;
-        errorMessage = null;
-    }
-
-    private void CloseCreateCustomerModal()
-    {
-        showCreateCustomerModal = false;
-    }
-
-    private async Task SubmitCreateCustomer()
-    {
-        isSubmitting = true;
-        successMessage = null;
-        errorMessage = null;
-
-        try
-        {
-            var response = await Http.PostAsJsonAsync("/api/v1/tenant/customers", createCustomerModel);
-            if (response.IsSuccessStatusCode)
-            {
-                successMessage = $"Cliente '{createCustomerModel.Name}' registrado de forma exitosa.";
-                showCreateCustomerModal = false;
-                await LoadData(); // Recargar listados
-            }
-            else
-            {
-                var errorObj = await response.Content.ReadFromJsonAsync<ErrorResponse>();
-                errorMessage = errorObj?.Message ?? "No se pudo crear el cliente. Comprueba que el DNI/RUC no esté duplicado.";
-            }
-        }
-        catch (Exception ex)
-        {
-            errorMessage = $"Error de comunicación: {ex.Message}";
-        }
-        finally
-        {
-            isSubmitting = false;
-        }
-    }
-
-    // APK compilation build trigger
-    private async Task HandleBuildApk(Guid collectorId)
-    {
-        isBuildingApk = true;
-        successMessage = null;
-        errorMessage = null;
-
-        try
-        {
-            var response = await Http.PostAsync($"/api/v1/tenant/collectors/{collectorId}/build-apk", null);
-            if (response.IsSuccessStatusCode)
-            {
-                successMessage = "Se ha solicitado la compilación del APK en GitHub Actions. La descarga estará disponible en unos minutos.";
-            }
-            else
-            {
-                errorMessage = "No se pudo disparar la compilación. Verifica los secretos del servidor.";
-            }
-        }
-        catch (Exception ex)
-        {
-            errorMessage = $"Error al disparar workflow: {ex.Message}";
-        }
-        finally
-        {
-            isBuildingApk = false;
-        }
-    }
-
-    public void Dispose()
-    {
-        AuthState.OnChange -= StateHasChanged;
-    }
-
-    // Sub-clases de formulario y respuestas de error
-    private sealed class CreateCollectorFormModel
-    {
-        public string FullName { get; set; } = string.Empty;
-        public string Email { get; set; } = string.Empty;
-        public string PhoneNumber { get; set; } = string.Empty;
-    }
-
-    private sealed class CreateCustomerFormModel
-    {
-        public string Name { get; set; } = string.Empty;
-        public string PhoneNumber { get; set; } = string.Empty;
-        public string Address { get; set; } = string.Empty;
-        public string? BusinessName { get; set; }
-        public string NationalId { get; set; } = string.Empty;
-    }
-
-    private sealed class ErrorResponse
-    {
-        public string Message { get; set; } = string.Empty;
-    }
+    private sealed record DashboardStatItem(string Label, string Value, string Description);
+    private sealed record DashboardCollectorItem(string Name, string Phone, bool IsOnline);
 }
