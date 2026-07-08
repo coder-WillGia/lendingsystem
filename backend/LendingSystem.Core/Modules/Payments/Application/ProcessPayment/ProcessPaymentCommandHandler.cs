@@ -12,6 +12,7 @@ using LendingSystem.Core.Modules.CashMovements.Domain.Entities;
 using LendingSystem.Core.Modules.CashMovements.Domain.Repositories;
 using LendingSystem.Core.Modules.Shared.Domain.Repositories;
 using LendingSystem.Core.Modules.Shared.Domain.ValueObjects;
+using LendingSystem.Core.Modules.Shared.Application.Ports;
 using MediatR;
 
 namespace LendingSystem.Core.Modules.Payments.Application.ProcessPayment
@@ -22,6 +23,7 @@ namespace LendingSystem.Core.Modules.Payments.Application.ProcessPayment
         private readonly IPaymentRepository _paymentRepository;
         private readonly ICollectorRepository _collectorRepository;
         private readonly ICashMovementRepository _cashMovementRepository;
+        private readonly IReverseGeocodingService _geocodingService;
         private readonly IUnitOfWork _unitOfWork;
         private readonly ITenantProvider _tenantProvider;
 
@@ -30,6 +32,7 @@ namespace LendingSystem.Core.Modules.Payments.Application.ProcessPayment
             IPaymentRepository paymentRepository,
             ICollectorRepository collectorRepository,
             ICashMovementRepository cashMovementRepository,
+            IReverseGeocodingService geocodingService,
             IUnitOfWork unitOfWork,
             ITenantProvider tenantProvider)
         {
@@ -37,6 +40,7 @@ namespace LendingSystem.Core.Modules.Payments.Application.ProcessPayment
             _paymentRepository = paymentRepository;
             _collectorRepository = collectorRepository;
             _cashMovementRepository = cashMovementRepository;
+            _geocodingService = geocodingService;
             _unitOfWork = unitOfWork;
             _tenantProvider = tenantProvider;
         }
@@ -124,6 +128,9 @@ namespace LendingSystem.Core.Modules.Payments.Application.ProcessPayment
             // Registrar pago en el préstamo (amortización)
             loan.RegisterPayment(amountToPay, DateTime.UtcNow);
 
+            // Obtener dirección resolviendo coordenadas de geocoding inverso
+            var collectionAddress = await _geocodingService.GetAddressFromCoordinatesAsync(request.Latitude, request.Longitude, cancellationToken);
+
             var location = new Location(request.Latitude, request.Longitude);
             var payment = new Payment(
                 tenantId.Value,
@@ -131,7 +138,7 @@ namespace LendingSystem.Core.Modules.Payments.Application.ProcessPayment
                 resolvedCollectorId,
                 amountToPay,
                 location,
-                request.CollectionAddress,
+                collectionAddress,
                 request.Notes,
                 createdByUserId: request.CurrentUserId // Auditoría completa
             );

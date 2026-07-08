@@ -7,10 +7,9 @@ namespace LendingSystem.Core.Modules.Customers.Application.UseCases.CreateCustom
         Guid TenantId,
         string Name,
         string PhoneNumber,
-        string Address,
         string? BusinessName,
         string NationalId,
-        double? Latitude,
-        double? Longitude
+        double Latitude,
+        double Longitude
     ) : IRequest<Result<CreateCustomerResult>>;
 }

@@ -19,7 +19,12 @@ namespace LendingSystem.WebApi.Modules.Payments.Api
             app.MapPost("/api/v1/payments", Handle)
                .WithName("ProcessPayment")
                .WithTags("Payments")
-               .WithSummary("Registra un pago y amortiza las cuotas correspondientes.");
+               .RequirePermission("payments.create") // Protección por política de permisos del sistema
+               .WithSummary("Registra un pago y amortiza las cuotas correspondientes.")
+               .Produces(StatusCodes.Status200OK)
+               .Produces(StatusCodes.Status400BadRequest)
+               .Produces(StatusCodes.Status401Unauthorized)
+               .Produces(StatusCodes.Status403Forbidden);
         }
 
         private static async Task<IResult> Handle(
@@ -46,7 +51,6 @@ namespace LendingSystem.WebApi.Modules.Payments.Api
             {
                 commandCollectorId = parsedCollectorId;
             }
-            // Si no tiene claim de collector_id es Admin, por ende commandCollectorId = null (el handler lo resolverá automáticamente)
 
             var command = new ProcessPaymentCommand(
                 LoanId: request.LoanId,
@@ -55,7 +59,6 @@ namespace LendingSystem.WebApi.Modules.Payments.Api
                 InstallmentNumber: request.InstallmentNumber,
                 Latitude: request.Latitude,
                 Longitude: request.Longitude,
-                CollectionAddress: request.CollectionAddress,
                 Notes: request.Notes
             );
 
@@ -82,7 +85,6 @@ namespace LendingSystem.WebApi.Modules.Payments.Api
             int InstallmentNumber,
             double Latitude,
             double Longitude,
-            string? CollectionAddress,
             string? Notes
         );
     }

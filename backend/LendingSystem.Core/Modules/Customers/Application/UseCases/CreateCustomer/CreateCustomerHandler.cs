@@ -7,6 +7,7 @@ using LendingSystem.Core.Modules.Customers.Domain.ValueObjects;
 using LendingSystem.Core.Modules.Customers.Domain.Services;
 using LendingSystem.Core.Modules.Customers.Application.Ports;
 using LendingSystem.Core.Modules.Shared.Domain.Repositories;
+using LendingSystem.Core.Modules.Shared.Application.Ports;
 
 namespace LendingSystem.Core.Modules.Customers.Application.UseCases.CreateCustomer
 {
@@ -14,15 +15,18 @@ namespace LendingSystem.Core.Modules.Customers.Application.UseCases.CreateCustom
     {
         private readonly ICustomerRepository _customerRepository;
         private readonly CustomerDomainService _customerDomainService;
+        private readonly IReverseGeocodingService _geocodingService;
         private readonly IUnitOfWork _unitOfWork;
 
         public CreateCustomerHandler(
             ICustomerRepository customerRepository, 
             CustomerDomainService customerDomainService,
+            IReverseGeocodingService geocodingService,
             IUnitOfWork unitOfWork)
         {
             _customerRepository = customerRepository;
             _customerDomainService = customerDomainService;
+            _geocodingService = geocodingService;
             _unitOfWork = unitOfWork;
         }
 
@@ -42,10 +46,6 @@ namespace LendingSystem.Core.Modules.Customers.Application.UseCases.CreateCustom
             if (string.IsNullOrWhiteSpace(request.PhoneNumber))
             {
                 return Result<CreateCustomerResult>.Failure(ResultErrorType.ValidationError, "El número de teléfono es obligatorio.");
-            }
-            if (string.IsNullOrWhiteSpace(request.Address))
-            {
-                return Result<CreateCustomerResult>.Failure(ResultErrorType.ValidationError, "La dirección es obligatoria.");
             }
             if (string.IsNullOrWhiteSpace(request.NationalId))
             {
@@ -67,33 +67,31 @@ namespace LendingSystem.Core.Modules.Customers.Application.UseCases.CreateCustom
             }
 
             // 5. Construir Location obligatoria
-            if (!request.Latitude.HasValue || !request.Longitude.HasValue)
-            {
-                return Result<CreateCustomerResult>.Failure(ResultErrorType.ValidationError, "Las coordenadas de geolocalización (latitud y longitud) son obligatorias.");
-            }
-
-            CustomerLocation? location = null;
+            CustomerLocation location;
             try
             {
-                location = new CustomerLocation(request.Latitude.Value, request.Longitude.Value);
+                location = new CustomerLocation(request.Latitude, request.Longitude);
             }
             catch (ArgumentOutOfRangeException ex)
             {
                 return Result<CreateCustomerResult>.Failure(ResultErrorType.ValidationError, ex.Message);
             }
 
-            // 5. Crear entidad Customer
+            // 6. Obtener dirección resolviendo coordenadas de geocoding inverso
+            var address = await _geocodingService.GetAddressFromCoordinatesAsync(request.Latitude, request.Longitude, cancellationToken);
+
+            // 7. Crear entidad Customer
             var customer = new Customer(
                 tenantId: request.TenantId,
                 name: request.Name,
                 phoneNumber: request.PhoneNumber,
-                address: request.Address,
+                address: address,
                 businessName: request.BusinessName,
                 nationalId: request.NationalId,
                 location: location
             );
 
-            // 6. Guardar en la base de datos
+            // 8. Guardar en la base de datos
             await _customerRepository.AddAsync(customer, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 

@@ -16,6 +16,18 @@ namespace LendingSystem.Infrastructure
                 .AddAuthorizationInfrastructure()
                 .AddFeatureModules();
 
+            // Registrar HttpClient tipado para el servicio de Geolocalización
+            services.AddHttpClient<LendingSystem.Core.Modules.Shared.Application.Ports.IReverseGeocodingService, LendingSystem.Infrastructure.Modules.Shared.Geolocation.NominatimReverseGeocodingService>(client =>
+            {
+                var baseUrl = configuration["ReverseGeocoding:BaseUrl"] ?? "https://nominatim.openstreetmap.org";
+                var userAgent = configuration["ReverseGeocoding:UserAgent"] ?? "LendingSystem/1.0";
+                var timeoutSeconds = configuration.GetValue<int>("ReverseGeocoding:TimeoutSeconds", 10);
+
+                client.BaseAddress = new System.Uri(baseUrl);
+                client.Timeout = System.TimeSpan.FromSeconds(timeoutSeconds);
+                client.DefaultRequestHeaders.Add("User-Agent", userAgent);
+            });
+
             return services;
         }
     }

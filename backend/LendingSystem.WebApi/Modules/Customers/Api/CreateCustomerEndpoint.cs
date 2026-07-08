@@ -47,7 +47,6 @@ namespace LendingSystem.WebApi.Modules.Customers.Api
                 TenantId:     tenantId,
                 Name:         request.Name,
                 PhoneNumber:  request.PhoneNumber,
-                Address:      request.Address,
                 BusinessName: request.BusinessName,
                 NationalId:   request.NationalId,
                 Latitude:     request.Latitude,
@@ -64,7 +63,7 @@ namespace LendingSystem.WebApi.Modules.Customers.Api
             // 4. Invocar al caso de uso
             var result = await mediator.Send(command, ct);
 
-            // 4. Traducir el resultado tipado a códigos HTTP sin lógica de negocio en el endpoint
+            // 5. Traducir el resultado tipado a códigos HTTP
             if (result.IsSuccess)
             {
                 return Results.Created($"/api/v1/tenant/customers/{result.Value!.Id}", result.Value);
@@ -83,11 +82,10 @@ namespace LendingSystem.WebApi.Modules.Customers.Api
         private sealed record CreateCustomerRequest(
             string Name,
             string PhoneNumber,
-            string Address,
             string? BusinessName,
             string NationalId,
-            double? Latitude,
-            double? Longitude
+            double Latitude,
+            double Longitude
         );
     }
 }

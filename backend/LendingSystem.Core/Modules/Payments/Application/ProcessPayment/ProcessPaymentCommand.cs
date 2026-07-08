@@ -10,7 +10,6 @@ namespace LendingSystem.Core.Modules.Payments.Application.ProcessPayment
         int InstallmentNumber,
         double Latitude,
         double Longitude,
-        string? CollectionAddress,
         string? Notes
     ) : IRequest;
 }

@@ -103,8 +103,12 @@
                         <input class="field-input" @bind="createCustomerModel.PhoneNumber" placeholder="Ej: 999888777" />
                     </div>
                     <div class="field-group">
-                        <label>Dirección</label>
-                        <input class="field-input" @bind="createCustomerModel.Address" placeholder="Ej: Av. Central 123" />
+                        <label>Latitud</label>
+                        <input type="number" step="any" class="field-input" @bind="createCustomerModel.Latitude" placeholder="Ej: -12.0943" />
+                    </div>
+                    <div class="field-group">
+                        <label>Longitud</label>
+                        <input type="number" step="any" class="field-input" @bind="createCustomerModel.Longitude" placeholder="Ej: -77.0371" />
                     </div>
                     <div class="field-group">
                         <label>Razón social (opcional)</label>
@@ -233,9 +237,10 @@
     {
         public string Name { get; set; } = string.Empty;
         public string PhoneNumber { get; set; } = string.Empty;
-        public string Address { get; set; } = string.Empty;
         public string? BusinessName { get; set; }
         public string NationalId { get; set; } = string.Empty;
+        public double Latitude { get; set; } = -12.046374;
+        public double Longitude { get; set; } = -77.042793;
     }
 
     private sealed class ApiErrorResponse
