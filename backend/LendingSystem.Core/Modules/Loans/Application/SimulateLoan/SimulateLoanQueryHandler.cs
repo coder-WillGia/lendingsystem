@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using LendingSystem.Core.Modules.Loans.Domain.Repositories;
+using LendingSystem.Core.Modules.Shared.Application.Ports;
 using MediatR;
 
 namespace LendingSystem.Core.Modules.Loans.Application.SimulateLoan
@@ -56,25 +58,38 @@ namespace LendingSystem.Core.Modules.Loans.Application.SimulateLoan
                 throw new InvalidOperationException("Debe existir al menos un día cobrable en el rango especificado.");
             }
 
-            decimal installmentBaseAmount = Math.Ceiling(totalDue / totalInstallments);
-            decimal totalGenerated = 0;
-            int installmentNumber = 1;
+            decimal installmentBaseAmount = Math.Floor(totalDue / totalInstallments);
+            decimal remainder = totalDue - (installmentBaseAmount * totalInstallments);
+            bool adjustFirst = string.Equals(request.AdjustmentPosition, "first", StringComparison.OrdinalIgnoreCase);
 
             currentDate = request.FirstPaymentDate;
+            int installmentNumber = 1;
             while (currentDate <= lastPaymentDate)
             {
                 if (!request.ExcludeSundays || currentDate.DayOfWeek != DayOfWeek.Sunday)
                 {
-                    decimal amount = (installmentNumber == totalInstallments)
-                        ? (totalDue - totalGenerated)
-                        : installmentBaseAmount;
+                    decimal amount;
+                    if (adjustFirst)
+                        amount = (installmentNumber == 1) ? (installmentBaseAmount + remainder) : installmentBaseAmount;
+                    else
+                        amount = (installmentNumber == totalInstallments) ? (installmentBaseAmount + remainder) : installmentBaseAmount;
 
                     simulatedInstallments.Add(new SimulatedInstallmentDto(installmentNumber, currentDate, amount));
-                    totalGenerated += amount;
                     installmentNumber++;
                 }
                 currentDate = currentDate.AddDays(1);
             }
+
+            int page = request.Page <= 0 ? 1 : request.Page;
+            int pageSize = request.PageSize <= 0 ? 10 : request.PageSize;
+
+            var pagedInstallments = simulatedInstallments
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList();
+
+            var pagedResult = PagedResult<SimulatedInstallmentDto>.Create(pagedInstallments, simulatedInstallments.Count, page, pageSize);
+
 
             return new SimulateLoanResult(
                 PrincipalAmount: request.Amount,
@@ -87,7 +102,7 @@ namespace LendingSystem.Core.Modules.Loans.Application.SimulateLoan
                 FirstPaymentDate: request.FirstPaymentDate,
                 LastPaymentDate: lastPaymentDate,
                 ExcludeSundays: request.ExcludeSundays,
-                Installments: simulatedInstallments
+                Installments: pagedResult
             );
         }
     }

@@ -7,6 +7,9 @@ namespace LendingSystem.Core.Modules.Loans.Application.SimulateLoan
         decimal Amount,
         Guid LoanConfigId,
         DateOnly FirstPaymentDate,
-        bool ExcludeSundays
+        bool ExcludeSundays,
+        int Page,
+        int PageSize,
+        string AdjustmentPosition = "last"
     ) : IRequest<SimulateLoanResult>;
 }

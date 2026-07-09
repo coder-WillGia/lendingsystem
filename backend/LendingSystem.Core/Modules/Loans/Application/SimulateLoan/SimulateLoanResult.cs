@@ -1,5 +1,5 @@
 using System;
-using System.Collections.Generic;
+using LendingSystem.Core.Modules.Shared.Application.Ports;
 
 namespace LendingSystem.Core.Modules.Loans.Application.SimulateLoan
 {
@@ -14,7 +14,7 @@ namespace LendingSystem.Core.Modules.Loans.Application.SimulateLoan
         DateOnly FirstPaymentDate,
         DateOnly LastPaymentDate,
         bool ExcludeSundays,
-        List<SimulatedInstallmentDto> Installments
+        PagedResult<SimulatedInstallmentDto> Installments
     );
 
     public sealed record SimulatedInstallmentDto(

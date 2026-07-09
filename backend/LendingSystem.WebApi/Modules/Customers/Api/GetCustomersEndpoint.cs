@@ -8,7 +8,7 @@ using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Routing;
+using LendingSystem.Core.Modules.Shared.Application.Ports;
 
 namespace LendingSystem.WebApi.Modules.Customers.Api
 {
@@ -26,6 +26,8 @@ namespace LendingSystem.WebApi.Modules.Customers.Api
         }
 
         private static async Task<IResult> Handle(
+            [FromQuery] int? page,
+            [FromQuery] int? pageSize,
             ClaimsPrincipal claimsPrincipal,
             [FromServices] IMediator mediator,
             CancellationToken ct)
@@ -39,8 +41,12 @@ namespace LendingSystem.WebApi.Modules.Customers.Api
                     statusCode: StatusCodes.Status403Forbidden);
             }
 
+            // Establecer valores por defecto para paginación si se envían nulos o <= 0
+            int pageNumber = (page ?? 1) <= 0 ? 1 : (page ?? 1);
+            int size = (pageSize ?? 10) <= 0 ? 10 : (pageSize ?? 10);
+
             // 2. Enviar consulta a la arquitectura hexagonal (Core) usando MediatR
-            var query = new GetTenantCustomersQuery(tenantId);
+            var query = new GetTenantCustomersQuery(tenantId, pageNumber, size);
             var result = await mediator.Send(query, ct);
 
             return Results.Ok(result);

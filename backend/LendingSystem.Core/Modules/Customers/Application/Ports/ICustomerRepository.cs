@@ -41,6 +41,8 @@ namespace LendingSystem.Core.Modules.Customers.Application.Ports
         /// </summary>
         Task<bool> ExistsActiveByIdAsync(Guid tenantId, Guid customerId, CancellationToken ct);
 
+        Task<(List<Customer> Items, int TotalCount)> ListByTenantPagedAsync(Guid tenantId, int page, int pageSize, CancellationToken ct);
+
         Task<Customer?> GetByNationalIdIncludingDeletedAsync(Guid tenantId, string nationalId, CancellationToken ct);
         
         Task<Customer?> GetByPhoneNumberIncludingDeletedAsync(Guid tenantId, string phoneNumber, CancellationToken ct);

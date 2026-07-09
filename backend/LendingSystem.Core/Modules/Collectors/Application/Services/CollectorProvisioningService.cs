@@ -70,16 +70,123 @@ namespace LendingSystem.Core.Modules.Collectors.Application.Services
                 return Result<CreateCollectorResult>.Failure(ResultErrorType.ValidationError, "La empresa (Tenant) se encuentra inactiva.");
             }
 
-            // 3. Validar correo duplicado en la base de datos
-            if (await _userRepository.ExistsByEmailAsync(email))
-            {
-                return Result<CreateCollectorResult>.Failure(ResultErrorType.Conflict, $"El correo electrónico '{email}' ya está registrado.");
-            }
+            // 3. Buscar si existe el User o el Collector (incluyendo eliminados lógicamente)
+            var existingUser = await _userRepository.FindByEmailIncludingDeletedAsync(email);
+            var existingCollectorByPhone = await _collectorRepository.GetByPhoneNumberIncludingDeletedAsync(tenantId, phoneNumber, ct);
 
-            // 4. Validar teléfono duplicado para el Tenant
-            if (await _collectorRepository.ExistsByPhoneNumberAsync(tenantId, phoneNumber, ct))
+            // Intentar obtener el perfil de cobrador asociado al usuario encontrado
+            var existingCollector = existingUser != null 
+                ? await _collectorRepository.GetByUserIdIncludingDeletedAsync(existingUser.Id, ct) 
+                : null;
+
+            var targetCollector = existingCollector ?? existingCollectorByPhone;
+            var targetUser = existingUser ?? (existingCollectorByPhone != null ? existingCollectorByPhone.User : null);
+
+            // Si alguno ya existe físicamente en la BD
+            if (targetUser != null || targetCollector != null)
             {
-                return Result<CreateCollectorResult>.Failure(ResultErrorType.Conflict, $"El número de teléfono '{phoneNumber}' ya está registrado para otro cobrador de esta empresa.");
+                // Determinar si están eliminados para restaurarlos, o si están activos para dar error
+                var isUserDeleted = targetUser?.IsDeleted ?? true;
+                var isCollectorDeleted = targetCollector?.IsDeleted ?? true;
+
+                if (!isUserDeleted || !isCollectorDeleted)
+                {
+                    // Si están activos, arrojamos el conflicto clásico
+                    if (existingUser != null && !existingUser.IsDeleted)
+                    {
+                        return Result<CreateCollectorResult>.Failure(ResultErrorType.Conflict, $"El correo electrónico '{email}' ya se encuentra registrado por otro usuario activo.");
+                    }
+                    else
+                    {
+                        return Result<CreateCollectorResult>.Failure(ResultErrorType.Conflict, $"El número de teléfono '{phoneNumber}' ya se encuentra registrado por otro cobrador activo.");
+                    }
+                }
+
+                // SI ESTABAN ELIMINADOS LÓGICAMENTE: ¡Los restauramos automáticamente en una transacción!
+                var collectorRoleToAssign = await _roleRepository.FindByCodeAsync(Role.CollectorRoleCode);
+                if (collectorRoleToAssign == null)
+                {
+                    return Result<CreateCollectorResult>.Failure(ResultErrorType.NotFound, "El rol de cobrador (Collector) no está configurado en el sistema.");
+                }
+
+                // Determinar si ya tenía credenciales móviles registradas históricamente
+                var hasCredentials = targetCollector != null && await _collectorRepository.HasDeviceCredentialsAsync(targetCollector.Id, ct);
+
+                await _unitOfWork.BeginTransactionAsync(ct);
+                try
+                {
+                    // Restaurar y reactivar usuario
+                    if (targetUser != null)
+                    {
+                        targetUser.UndoDelete();
+                        if (hasCredentials)
+                        {
+                            targetUser.Activate();
+                        }
+                        else
+                        {
+                            targetUser.Deactivate();
+                        }
+                        targetUser.UpdateProfile(fullName, email);
+                        
+                        // Asegurar el rol
+                        var hasRole = false;
+                        foreach (var ur in targetUser.UserRoles)
+                        {
+                            if (ur.RoleId == collectorRoleToAssign.Id) hasRole = true;
+                        }
+                        if (!hasRole)
+                        {
+                            targetUser.AssignRole(collectorRoleToAssign.Id);
+                        }
+                    }
+
+                    // Restaurar y reactivar cobrador
+                    if (targetCollector != null)
+                    {
+                        targetCollector.UndoDelete();
+                        if (hasCredentials)
+                        {
+                            targetCollector.Activate();
+                        }
+                        else
+                        {
+                            targetCollector.Deactivate();
+                        }
+                        
+                        // Modificar el teléfono
+                        var phoneProp = typeof(Collector).GetProperty(nameof(Collector.PhoneNumber));
+                        phoneProp?.SetValue(targetCollector, phoneNumber);
+                    }
+
+                    await _unitOfWork.CommitTransactionAsync(ct);
+
+                    var restoredPayload = new CreateCollectorResult(
+                        Collector: new CollectorDto(
+                            Id: targetCollector?.Id ?? Guid.Empty,
+                            UserId: targetUser?.Id ?? Guid.Empty,
+                            TenantId: tenantId,
+                            FullName: targetUser?.FullName ?? "Sin nombre",
+                            Email: targetUser?.Email ?? "",
+                            PhoneNumber: targetCollector?.PhoneNumber ?? "",
+                            Role: Role.CollectorRoleCode,
+                            Status: hasCredentials ? "Active" : "Inactive",
+                            CreatedAt: targetCollector?.CreatedAt ?? DateTime.UtcNow,
+                            PasswordHash: targetUser?.PasswordHash ?? "",
+                            SessionId: null
+                        )
+                    );
+
+                    return Result<CreateCollectorResult>.Success(restoredPayload);
+                }
+                catch (Exception ex)
+                {
+                    await _unitOfWork.RollbackTransactionAsync(ct);
+                    var detailedError = ex.InnerException != null 
+                        ? $"{ex.Message} -> DETALLE: {ex.InnerException.Message}" 
+                        : ex.Message;
+                    return Result<CreateCollectorResult>.Failure(ResultErrorType.ValidationError, $"Error al restaurar cobrador: {detailedError}");
+                }
             }
 
             // 5. Cargar rol "Collector" mediante la constante de dominio estable del código de rol

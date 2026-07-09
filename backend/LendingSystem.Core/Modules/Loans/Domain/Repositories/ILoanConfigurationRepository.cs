@@ -10,5 +10,6 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Repositories
     {
         Task<LoanConfiguration?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
         Task<List<LoanConfiguration>> ListActiveAsync(CancellationToken cancellationToken = default);
+        Task<(List<LoanConfiguration> Items, int TotalCount)> ListActivePagedAsync(int page, int pageSize, CancellationToken cancellationToken = default);
     }
 }

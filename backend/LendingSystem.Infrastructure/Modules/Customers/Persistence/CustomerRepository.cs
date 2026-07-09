@@ -64,6 +64,22 @@ namespace LendingSystem.Infrastructure.Modules.Customers.Persistence
                 .AnyAsync(c => c.TenantId == tenantId && c.Id == customerId && c.IsActive && !c.IsDeleted, ct);
         }
 
+        public async Task<(List<Customer> Items, int TotalCount)> ListByTenantPagedAsync(Guid tenantId, int page, int pageSize, CancellationToken ct)
+        {
+            var baseQuery = _context.Set<Customer>()
+                .Where(c => c.TenantId == tenantId && !c.IsDeleted);
+
+            var totalCount = await baseQuery.CountAsync(ct);
+
+            var items = await baseQuery
+                .OrderBy(c => c.Name)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            return (items, totalCount);
+        }
+
         public async Task<Customer?> GetByNationalIdIncludingDeletedAsync(Guid tenantId, string nationalId, CancellationToken ct)
         {
             return await _context.Set<Customer>()

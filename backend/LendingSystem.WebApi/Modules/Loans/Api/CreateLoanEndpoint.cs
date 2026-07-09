@@ -42,7 +42,21 @@ namespace LendingSystem.WebApi.Modules.Loans.Api
                 return Results.Unauthorized();
             }
 
-            // 2. Resolver collector_id desde los claims si es un cobrador autenticado
+            // 2. Validar formato del CustomerId
+            if (string.IsNullOrWhiteSpace(request.CustomerId))
+                return Results.BadRequest(new { Message = "El campo 'customerId' es obligatorio y no puede estar vacío." });
+
+            if (!Guid.TryParse(request.CustomerId, out var parsedCustomerId))
+                return Results.BadRequest(new { Message = $"El valor '{request.CustomerId}' no es un identificador UUID válido para 'customerId'. Use el formato: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx." });
+
+            // 3. Validar formato del LoanConfigId
+            if (string.IsNullOrWhiteSpace(request.LoanConfigId))
+                return Results.BadRequest(new { Message = "El campo 'loanConfigId' es obligatorio y no puede estar vacío." });
+
+            if (!Guid.TryParse(request.LoanConfigId, out var parsedLoanConfigId))
+                return Results.BadRequest(new { Message = $"El valor '{request.LoanConfigId}' no es un identificador UUID válido para 'loanConfigId'. Use el formato: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx." });
+
+            // 4. Resolver collector_id desde los claims si es un cobrador autenticado
             Guid? createdByCollectorId = null;
             var collectorClaim = claimsPrincipal.FindFirst("collector_id")?.Value;
 
@@ -54,14 +68,15 @@ namespace LendingSystem.WebApi.Modules.Loans.Api
             bool isAdmin = claimsPrincipal.IsInRole("Admin") || claimsPrincipal.IsInRole("SuperAdmin");
 
             var command = new CreateLoanCommand(
-                CustomerId: request.CustomerId,
+                CustomerId: parsedCustomerId,
                 CreatedByCollectorId: createdByCollectorId,
                 CreatedByUserId: createdByUserId,
                 Amount: request.Amount,
-                LoanConfigId: request.LoanConfigId,
+                LoanConfigId: parsedLoanConfigId,
                 FirstPaymentDate: request.FirstPaymentDate,
                 ExcludeSundays: request.ExcludeSundays,
-                IsAdmin: isAdmin
+                IsAdmin: isAdmin,
+                AdjustmentPosition: request.AdjustmentPosition ?? "last"
             );
 
             // 3. Validar formatos usando FluentValidation
@@ -83,11 +98,12 @@ namespace LendingSystem.WebApi.Modules.Loans.Api
         }
 
         private sealed record CreateLoanRequest(
-            Guid CustomerId,
+            string? CustomerId,
             decimal Amount,
-            Guid LoanConfigId,
+            string? LoanConfigId,
             DateOnly FirstPaymentDate,
-            bool ExcludeSundays
+            bool ExcludeSundays,
+            string? AdjustmentPosition
         );
     }
 }

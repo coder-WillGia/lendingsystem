@@ -10,5 +10,6 @@ namespace LendingSystem.Core.Modules.Auth.Domain.Repositories
         Task<User?> FindByIdWithRolesAsync(Guid userId);
         Task AddAsync(User user);
         Task<bool> ExistsByEmailAsync(string email);
+        Task<User?> FindByEmailIncludingDeletedAsync(string email);
     }
 }

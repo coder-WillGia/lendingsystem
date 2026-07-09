@@ -88,7 +88,7 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Entities
             Status = LoanStatus.Active;
         }
 
-        public void GenerateSchedule(DateOnly firstPaymentDate, DateOnly lastPaymentDate, bool excludeSundays)
+        public void GenerateSchedule(DateOnly firstPaymentDate, DateOnly lastPaymentDate, bool excludeSundays, string adjustmentPosition = "last")
         {
             _installments.Clear();
 
@@ -113,21 +113,23 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Entities
             TotalInstallments = totalInstallments;
 
             // 2. Calcular monto base por cuota
-            decimal installmentBaseAmount = Math.Ceiling(TotalDue.Amount / totalInstallments);
-            decimal totalGenerated = 0;
-            int installmentNumber = 1;
+            decimal installmentBaseAmount = Math.Floor(TotalDue.Amount / totalInstallments);
+            decimal remainder = TotalDue.Amount - (installmentBaseAmount * totalInstallments);
+            bool adjustFirst = string.Equals(adjustmentPosition, "first", StringComparison.OrdinalIgnoreCase);
 
             currentDate = firstPaymentDate;
+            int installmentNumber = 1;
             while (currentDate <= lastPaymentDate)
             {
                 if (!excludeSundays || currentDate.DayOfWeek != DayOfWeek.Sunday)
                 {
-                    decimal amount = (installmentNumber == totalInstallments)
-                        ? (TotalDue.Amount - totalGenerated)
-                        : installmentBaseAmount;
+                    decimal amount;
+                    if (adjustFirst)
+                        amount = (installmentNumber == 1) ? (installmentBaseAmount + remainder) : installmentBaseAmount;
+                    else
+                        amount = (installmentNumber == totalInstallments) ? (installmentBaseAmount + remainder) : installmentBaseAmount;
 
                     _installments.Add(new Installment(Id, TenantId, installmentNumber, currentDate, amount));
-                    totalGenerated += amount;
                     installmentNumber++;
                 }
                 currentDate = currentDate.AddDays(1);

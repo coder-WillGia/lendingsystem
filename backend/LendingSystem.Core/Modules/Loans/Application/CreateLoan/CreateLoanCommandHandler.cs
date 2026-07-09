@@ -125,7 +125,7 @@ namespace LendingSystem.Core.Modules.Loans.Application.CreateLoan
             );
 
             // 7. Generar el cronograma
-            loan.GenerateSchedule(request.FirstPaymentDate, lastPaymentDate, request.ExcludeSundays);
+            loan.GenerateSchedule(request.FirstPaymentDate, lastPaymentDate, request.ExcludeSundays, request.AdjustmentPosition);
 
             await _loanRepository.AddAsync(loan, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);

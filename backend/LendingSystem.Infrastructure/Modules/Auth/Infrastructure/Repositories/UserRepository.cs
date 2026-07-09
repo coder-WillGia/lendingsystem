@@ -54,5 +54,13 @@ namespace LendingSystem.Infrastructure.Modules.Auth.Infrastructure.Repositories
                 .IgnoreQueryFilters()
                 .AnyAsync(u => u.Email == email);
         }
+
+        public async Task<User?> FindByEmailIncludingDeletedAsync(string email)
+        {
+            return await _context.Users
+                .IgnoreQueryFilters()
+                .Include(u => u.UserRoles)
+                .FirstOrDefaultAsync(u => u.Email == email);
+        }
     }
 }
