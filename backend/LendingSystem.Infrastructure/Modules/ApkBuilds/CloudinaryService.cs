@@ -39,8 +39,8 @@ namespace LendingSystem.Infrastructure.Modules.ApkBuilds
                 return false;
             }
 
-            // Cloudinary Admin API DELETE URI
-            var requestUri = $"https://api.cloudinary.com/v1_1/{cloudName}/resources/raw/upload?public_ids[]={Uri.EscapeDataString(publicId)}";
+            // Cloudinary Admin API DELETE URI (ahora para tipo video)
+            var requestUri = $"https://api.cloudinary.com/v1_1/{cloudName}/resources/video/upload?public_ids[]={Uri.EscapeDataString(publicId)}";
 
             using var request = new HttpRequestMessage(HttpMethod.Delete, requestUri);
             
@@ -51,14 +51,15 @@ namespace LendingSystem.Infrastructure.Modules.ApkBuilds
 
             try
             {
-                _logger.LogInformation("Llamando a Cloudinary para eliminar físicamente el recurso raw: {PublicId}", publicId);
+                _logger.LogInformation("Llamando a Cloudinary para eliminar físicamente el recurso de tipo video: {PublicId}", publicId);
                 using var response = await _httpClient.SendAsync(request, ct);
 
                 if (response.IsSuccessStatusCode)
                 {
-                    _logger.LogInformation("Recurso raw '{PublicId}' eliminado exitosamente de Cloudinary.", publicId);
+                    _logger.LogInformation("Recurso video '{PublicId}' eliminado exitosamente de Cloudinary.", publicId);
                     return true;
                 }
+
 
                 var error = await response.Content.ReadAsStringAsync(ct);
                 _logger.LogError("Fallo al eliminar recurso en Cloudinary. Status: {Status}. Detalle: {Error}", response.StatusCode, error);

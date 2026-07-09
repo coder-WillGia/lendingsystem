@@ -82,14 +82,15 @@ jobs:
           # 2. Autenticación básica base64 (apiKey:apiSecret)
           AUTH_HEADER="Basic $(echo -n "$CLOUDINARY_API_KEY:$CLOUDINARY_API_SECRET" | base64 | tr -d '\n')"
           
-          # 3. Petición POST REST a la API de Cloudinary para recursos raw
+          # 3. Petición POST REST a la API de Cloudinary para recursos de tipo video (para permitir hasta 100MB gratis)
           RESPONSE=$(curl -s -X POST \
             -H "Authorization: $AUTH_HEADER" \
             -F "file=@$FILE_PATH" \
             -F "public_id=$PUBLIC_ID" \
             -F "folder=LadySystem/${{ github.event.inputs.collectorId }}" \
-            -F "resource_type=raw" \
-            "https://api.cloudinary.com/v1_1/$CLOUDINARY_CLOUD_NAME/raw/upload")
+            -F "resource_type=video" \
+            "https://api.cloudinary.com/v1_1/$CLOUDINARY_CLOUD_NAME/video/upload")
+
             
           # 4. Extraer resultados
           SECURE_URL=$(echo $RESPONSE | jq -r '.secure_url')
