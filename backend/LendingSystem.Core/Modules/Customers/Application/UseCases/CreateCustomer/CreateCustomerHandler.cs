@@ -52,21 +52,64 @@ namespace LendingSystem.Core.Modules.Customers.Application.UseCases.CreateCustom
                 return Result<CreateCustomerResult>.Failure(ResultErrorType.ValidationError, "El número de documento (DNI) es obligatorio y no puede enviarse vacío.");
             }
 
-            // 3. Validar regla de negocio de documento único
-            var isDniUnique = await _customerDomainService.IsNationalIdUniqueAsync(request.TenantId, request.NationalId, cancellationToken);
-            if (!isDniUnique)
+            // 3. Buscar si existe el cliente por DNI o Teléfono celular (incluyendo eliminados lógicamente)
+            var existingByDni = await _customerRepository.GetByNationalIdIncludingDeletedAsync(request.TenantId, request.NationalId, cancellationToken);
+            var existingByPhone = await _customerRepository.GetByPhoneNumberIncludingDeletedAsync(request.TenantId, request.PhoneNumber, cancellationToken);
+
+            // Determinar si debemos restaurar un cliente existente que fue eliminado lógicamente
+            var targetCustomer = existingByDni ?? existingByPhone;
+
+            if (targetCustomer != null)
             {
-                return Result<CreateCustomerResult>.Failure(ResultErrorType.Conflict, $"El documento de identidad '{request.NationalId}' ya se encuentra registrado por otro cliente.");
+                if (!targetCustomer.IsDeleted)
+                {
+                    // Si el cliente ya existe y está activo, lanzamos el error de conflicto clásico
+                    if (existingByDni != null)
+                    {
+                        return Result<CreateCustomerResult>.Failure(ResultErrorType.Conflict, $"El documento de identidad '{request.NationalId}' ya se encuentra registrado por otro cliente activo.");
+                    }
+                    else
+                    {
+                        return Result<CreateCustomerResult>.Failure(ResultErrorType.Conflict, $"El número de teléfono '{request.PhoneNumber}' ya se encuentra registrado por otro cliente activo.");
+                    }
+                }
+
+                // SI ESTABA ELIMINADO LÓGICAMENTE: ¡Lo restauramos automáticamente!
+                targetCustomer.UndoDelete();
+                targetCustomer.Activate();
+
+                // Resolver geocoding inverso de dirección
+                var restoredAddress = await _geocodingService.GetAddressFromCoordinatesAsync(request.Latitude, request.Longitude, cancellationToken);
+                var restoredLocation = new CustomerLocation(request.Latitude, request.Longitude);
+
+                targetCustomer.UpdateInfo(
+                    request.Name,
+                    request.PhoneNumber,
+                    restoredAddress,
+                    request.BusinessName,
+                    request.NationalId,
+                    restoredLocation
+                );
+
+                _customerRepository.Update(targetCustomer);
+                await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+                var restoredPayload = new CreateCustomerResult(
+                    Id: targetCustomer.Id,
+                    Name: targetCustomer.Name,
+                    PhoneNumber: targetCustomer.PhoneNumber,
+                    Address: targetCustomer.Address,
+                    BusinessName: targetCustomer.BusinessName,
+                    NationalId: targetCustomer.NationalId,
+                    Latitude: targetCustomer.Location?.Latitude,
+                    Longitude: targetCustomer.Location?.Longitude,
+                    IsActive: targetCustomer.IsActive
+                );
+
+                return Result<CreateCustomerResult>.Success(restoredPayload);
             }
 
-            // 4. Validar regla de negocio de teléfono único
-            var isPhoneUnique = await _customerDomainService.IsPhoneNumberUniqueAsync(request.TenantId, request.PhoneNumber, cancellationToken);
-            if (!isPhoneUnique)
-            {
-                return Result<CreateCustomerResult>.Failure(ResultErrorType.Conflict, $"El número de teléfono '{request.PhoneNumber}' ya se encuentra registrado por otro cliente.");
-            }
-
-            // 5. Construir Location obligatoria
+            // 5. Construir Location obligatoria para nuevo cliente
             CustomerLocation location;
             try
             {
@@ -80,7 +123,7 @@ namespace LendingSystem.Core.Modules.Customers.Application.UseCases.CreateCustom
             // 6. Obtener dirección resolviendo coordenadas de geocoding inverso
             var address = await _geocodingService.GetAddressFromCoordinatesAsync(request.Latitude, request.Longitude, cancellationToken);
 
-            // 7. Crear entidad Customer
+            // 7. Crear entidad Customer nuevo
             var customer = new Customer(
                 tenantId: request.TenantId,
                 name: request.Name,

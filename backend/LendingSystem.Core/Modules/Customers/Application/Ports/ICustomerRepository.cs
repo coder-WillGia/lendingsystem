@@ -40,5 +40,9 @@ namespace LendingSystem.Core.Modules.Customers.Application.Ports
         /// Determina si un cliente existe y está activo para operaciones de préstamo.
         /// </summary>
         Task<bool> ExistsActiveByIdAsync(Guid tenantId, Guid customerId, CancellationToken ct);
+
+        Task<Customer?> GetByNationalIdIncludingDeletedAsync(Guid tenantId, string nationalId, CancellationToken ct);
+        
+        Task<Customer?> GetByPhoneNumberIncludingDeletedAsync(Guid tenantId, string phoneNumber, CancellationToken ct);
     }
 }

@@ -10,6 +10,7 @@ namespace LendingSystem.WebApi.Modules.Customers.Api
             new GetCustomersEndpoint().MapEndpoint(app);
             new GetCustomerDetailEndpoint().MapEndpoint(app);
             new UpdateCustomerEndpoint().MapEndpoint(app);
+            new DeleteCustomerEndpoint().MapEndpoint(app);
             return app;
         }
     }

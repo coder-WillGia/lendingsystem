@@ -63,5 +63,19 @@ namespace LendingSystem.Infrastructure.Modules.Customers.Persistence
             return await _context.Set<Customer>()
                 .AnyAsync(c => c.TenantId == tenantId && c.Id == customerId && c.IsActive && !c.IsDeleted, ct);
         }
+
+        public async Task<Customer?> GetByNationalIdIncludingDeletedAsync(Guid tenantId, string nationalId, CancellationToken ct)
+        {
+            return await _context.Set<Customer>()
+                .IgnoreQueryFilters()
+                .FirstOrDefaultAsync(c => c.TenantId == tenantId && c.NationalId == nationalId, ct);
+        }
+
+        public async Task<Customer?> GetByPhoneNumberIncludingDeletedAsync(Guid tenantId, string phoneNumber, CancellationToken ct)
+        {
+            return await _context.Set<Customer>()
+                .IgnoreQueryFilters()
+                .FirstOrDefaultAsync(c => c.TenantId == tenantId && c.PhoneNumber == phoneNumber, ct);
+        }
     }
 }
