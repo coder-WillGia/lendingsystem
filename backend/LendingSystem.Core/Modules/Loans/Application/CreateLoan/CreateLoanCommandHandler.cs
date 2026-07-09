@@ -57,12 +57,8 @@ namespace LendingSystem.Core.Modules.Loans.Application.CreateLoan
                 throw new InvalidOperationException("La configuración de préstamo seleccionada no existe o está inactiva.");
             }
 
-            // 3. Validar rango de fechas coherente con el plazo
-            int calendarDays = (request.LastPaymentDate.DayNumber - request.FirstPaymentDate.DayNumber) + 1;
-            if (calendarDays != loanConfig.TermInDays)
-            {
-                throw new InvalidOperationException($"La diferencia entre la fecha de inicio y fin debe ser exactamente de {loanConfig.TermInDays} días calendario (recibido: {calendarDays} días).");
-            }
+            // 3. Calcular la fecha final de pago automáticamente en base al plazo
+            var lastPaymentDate = request.FirstPaymentDate.AddDays(loanConfig.TermInDays - 1);
 
             // Validar límites de fecha retroactiva según rol
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
@@ -123,13 +119,13 @@ namespace LendingSystem.Core.Modules.Loans.Application.CreateLoan
                 loanConfig.InterestRate,
                 loanConfig.TermInDays,
                 request.FirstPaymentDate,
-                request.LastPaymentDate,
+                lastPaymentDate,
                 request.ExcludeSundays,
                 startDate
             );
 
             // 7. Generar el cronograma
-            loan.GenerateSchedule(request.FirstPaymentDate, request.LastPaymentDate, request.ExcludeSundays);
+            loan.GenerateSchedule(request.FirstPaymentDate, lastPaymentDate, request.ExcludeSundays);
 
             await _loanRepository.AddAsync(loan, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);

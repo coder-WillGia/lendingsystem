@@ -79,6 +79,8 @@ namespace LendingSystem.WebApi.Modules.Customers.Api
             };
         }
 
+        // IMPORTANTE PARA EL FRONTEND: Todos los campos del cliente son obligatorios y no se pueden enviar vacíos.
+        // BusinessName es opcional pero si se envía debe tener valor o null. Latitude/Longitude son numéricos obligatorios.
         private sealed record CreateCustomerRequest(
             string Name,
             string PhoneNumber,

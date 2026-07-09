@@ -38,32 +38,32 @@ namespace LendingSystem.Core.Modules.Customers.Application.UseCases.CreateCustom
                 return Result<CreateCustomerResult>.Failure(ResultErrorType.ValidationError, "El ID del Tenant no es válido.");
             }
 
-            // 2. Validar campos obligatorios
+            // 2. Validar campos obligatorios (No se permiten datos vacíos)
             if (string.IsNullOrWhiteSpace(request.Name))
             {
-                return Result<CreateCustomerResult>.Failure(ResultErrorType.ValidationError, "El nombre del cliente es obligatorio.");
+                return Result<CreateCustomerResult>.Failure(ResultErrorType.ValidationError, "El nombre del cliente es obligatorio y no puede enviarse vacío.");
             }
             if (string.IsNullOrWhiteSpace(request.PhoneNumber))
             {
-                return Result<CreateCustomerResult>.Failure(ResultErrorType.ValidationError, "El número de teléfono es obligatorio.");
+                return Result<CreateCustomerResult>.Failure(ResultErrorType.ValidationError, "El número de teléfono es obligatorio y no puede enviarse vacío.");
             }
             if (string.IsNullOrWhiteSpace(request.NationalId))
             {
-                return Result<CreateCustomerResult>.Failure(ResultErrorType.ValidationError, "El número de documento (DNI/RUC) es obligatorio.");
+                return Result<CreateCustomerResult>.Failure(ResultErrorType.ValidationError, "El número de documento (DNI) es obligatorio y no puede enviarse vacío.");
             }
 
-            // 3. Validar regla de negocio de DNI único usando el Domain Service
+            // 3. Validar regla de negocio de documento único
             var isDniUnique = await _customerDomainService.IsNationalIdUniqueAsync(request.TenantId, request.NationalId, cancellationToken);
             if (!isDniUnique)
             {
-                return Result<CreateCustomerResult>.Failure(ResultErrorType.Conflict, $"El cliente con documento '{request.NationalId}' ya está registrado en esta empresa.");
+                return Result<CreateCustomerResult>.Failure(ResultErrorType.Conflict, $"El documento de identidad '{request.NationalId}' ya se encuentra registrado por otro cliente.");
             }
 
-            // 4. Validar regla de negocio de Teléfono celular único usando el Domain Service
+            // 4. Validar regla de negocio de teléfono único
             var isPhoneUnique = await _customerDomainService.IsPhoneNumberUniqueAsync(request.TenantId, request.PhoneNumber, cancellationToken);
             if (!isPhoneUnique)
             {
-                return Result<CreateCustomerResult>.Failure(ResultErrorType.Conflict, $"El cliente con número telefónico '{request.PhoneNumber}' ya está registrado en esta empresa.");
+                return Result<CreateCustomerResult>.Failure(ResultErrorType.Conflict, $"El número de teléfono '{request.PhoneNumber}' ya se encuentra registrado por otro cliente.");
             }
 
             // 5. Construir Location obligatoria

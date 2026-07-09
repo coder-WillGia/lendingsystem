@@ -60,7 +60,6 @@ namespace LendingSystem.WebApi.Modules.Loans.Api
                 Amount: request.Amount,
                 LoanConfigId: request.LoanConfigId,
                 FirstPaymentDate: request.FirstPaymentDate,
-                LastPaymentDate: request.LastPaymentDate,
                 ExcludeSundays: request.ExcludeSundays,
                 IsAdmin: isAdmin
             );
@@ -86,9 +85,8 @@ namespace LendingSystem.WebApi.Modules.Loans.Api
         private sealed record CreateLoanRequest(
             Guid CustomerId,
             decimal Amount,
-            int LoanConfigId,
+            Guid LoanConfigId,
             DateOnly FirstPaymentDate,
-            DateOnly LastPaymentDate,
             bool ExcludeSundays
         );
     }

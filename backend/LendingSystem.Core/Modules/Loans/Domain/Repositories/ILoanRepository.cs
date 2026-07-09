@@ -13,5 +13,6 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Repositories
         Task<IEnumerable<Loan>> GetActiveByCollectorIdAsync(Guid collectorId, CancellationToken cancellationToken = default);
         Task AddAsync(Loan loan, CancellationToken cancellationToken = default);
         void Update(Loan loan);
+        Task<IEnumerable<Loan>> ListByTenantAsync(Guid tenantId, CancellationToken cancellationToken = default);
     }
 }

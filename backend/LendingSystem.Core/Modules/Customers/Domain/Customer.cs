@@ -42,6 +42,25 @@ namespace LendingSystem.Core.Modules.Customers.Domain
             IsActive = true;
         }
 
+        public void UpdateInfo(string name, string phoneNumber, string address, string? businessName, string nationalId, CustomerLocation? location)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                throw new ArgumentException("Name cannot be empty.", nameof(name));
+            if (string.IsNullOrWhiteSpace(phoneNumber))
+                throw new ArgumentException("Phone number cannot be empty.", nameof(phoneNumber));
+            if (string.IsNullOrWhiteSpace(address))
+                throw new ArgumentException("Address cannot be empty.", nameof(address));
+            if (string.IsNullOrWhiteSpace(nationalId))
+                throw new ArgumentException("National ID cannot be empty.", nameof(nationalId));
+
+            Name = name;
+            PhoneNumber = phoneNumber;
+            Address = address;
+            BusinessName = businessName;
+            NationalId = nationalId;
+            Location = location;
+        }
+
         public void Deactivate() => IsActive = false;
         public void Activate() => IsActive = true;
 

@@ -8,9 +8,8 @@ namespace LendingSystem.Core.Modules.Loans.Application.CreateLoan
         Guid? CreatedByCollectorId,
         Guid CreatedByUserId,
         decimal Amount,
-        int LoanConfigId,
+        Guid LoanConfigId,
         DateOnly FirstPaymentDate,
-        DateOnly LastPaymentDate,
         bool ExcludeSundays,
         bool IsAdmin
     ) : IRequest<Guid>;

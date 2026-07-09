@@ -4,7 +4,7 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Entities
 {
     public class LoanConfiguration
     {
-        public int Id { get; private set; }
+        public Guid Id { get; private set; }
         public int TermInDays { get; private set; }
         public decimal InterestRate { get; private set; }
         public bool IsActive { get; private set; }
@@ -13,7 +13,7 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Entities
 
         protected LoanConfiguration() { }
 
-        public LoanConfiguration(int id, int termInDays, decimal interestRate, bool isActive)
+        public LoanConfiguration(Guid id, int termInDays, decimal interestRate, bool isActive)
         {
             Id = id;
             TermInDays = termInDays;

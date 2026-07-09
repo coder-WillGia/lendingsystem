@@ -1178,8 +1178,8 @@ namespace LendingSystem.Infrastructure.Migrations
                         .HasColumnName("last_payment_date")
                         .HasComment("Fecha del último pago planificado (local de negocio).");
 
-                    b.Property<int?>("LoanConfigId")
-                        .HasColumnType("integer")
+                    b.Property<Guid?>("LoanConfigId")
+                        .HasColumnType("uuid")
                         .HasColumnName("loan_config_id")
                         .HasComment("Identificador de la configuración de plazo y tasa de interés aplicada.");
 
@@ -1229,13 +1229,11 @@ namespace LendingSystem.Infrastructure.Migrations
 
             modelBuilder.Entity("LendingSystem.Core.Modules.Loans.Domain.Entities.LoanConfiguration", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
+                        .HasColumnType("uuid")
                         .HasColumnName("id")
                         .HasComment("Identificador único de la configuración.");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")

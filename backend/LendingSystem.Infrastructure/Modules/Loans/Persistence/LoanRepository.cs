@@ -23,6 +23,7 @@ namespace LendingSystem.Infrastructure.Modules.Loans.Persistence
         public async Task<Loan?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
         {
             return await _context.Loans
+                .Include(p => p.Customer)
                 .Include(p => p.Installments)
                 .Include(p => p.Payments)
                 .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
@@ -54,6 +55,15 @@ namespace LendingSystem.Infrastructure.Modules.Loans.Persistence
         public void Update(Loan loan)
         {
             _context.Loans.Update(loan);
+        }
+
+        public async Task<IEnumerable<Loan>> ListByTenantAsync(Guid tenantId, CancellationToken cancellationToken = default)
+        {
+            return await _context.Loans
+                .Include(p => p.Customer)
+                .Where(p => p.TenantId == tenantId && !p.IsDeleted)
+                .OrderByDescending(p => p.StartDate)
+                .ToListAsync(cancellationToken);
         }
     }
 }

@@ -141,9 +141,6 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
             SeedLoanConfigurations(context);
 
             context.SaveChanges();
-
-            // Sincronizar secuencia del ID autoincremental de configuraciones
-            SyncLoanConfigSequence(context);
         }
 
         private static void SeedRoutes(ApplicationDbContext context)
@@ -263,17 +260,17 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
             var existingIds = context.Set<LoanConfiguration>().Select(c => c.Id).ToHashSet();
             var missing = new List<LoanConfiguration>();
 
-            var configs = new (int Id, int TermInDays, decimal InterestRate, bool IsActive)[]
+            var configs = new (Guid Id, int TermInDays, decimal InterestRate, bool IsActive)[]
             {
-                (1, 12, 12.00m, true),
-                (58, 7, 8.50m, true),
-                (59, 15, 12.75m, true),
-                (60, 21, 15.20m, true),
-                (61, 30, 18.90m, true),
-                (62, 45, 22.40m, true),
-                (63, 60, 28.30m, true),
-                (64, 90, 35.75m, true),
-                (67, 24, 20.00m, true)
+                (Guid.Parse("019f43fa-0001-7c51-86aa-00a24c8213eb"), 12, 12.00m, true),
+                (Guid.Parse("019f43fa-0058-7c51-86aa-00a24c8213eb"), 7, 8.50m, true),
+                (Guid.Parse("019f43fa-0059-7c51-86aa-00a24c8213eb"), 15, 12.75m, true),
+                (Guid.Parse("019f43fa-0060-7c51-86aa-00a24c8213eb"), 21, 15.20m, true),
+                (Guid.Parse("019f43fa-0061-7c51-86aa-00a24c8213eb"), 30, 18.90m, true),
+                (Guid.Parse("019f43fa-0062-7c51-86aa-00a24c8213eb"), 45, 22.40m, true),
+                (Guid.Parse("019f43fa-0063-7c51-86aa-00a24c8213eb"), 60, 28.30m, true),
+                (Guid.Parse("019f43fa-0064-7c51-86aa-00a24c8213eb"), 90, 35.75m, true),
+                (Guid.Parse("019f43fa-0067-7c51-86aa-00a24c8213eb"), 24, 20.00m, true)
             };
 
             foreach (var cfg in configs)
@@ -287,20 +284,6 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
             if (missing.Any())
             {
                 context.Set<LoanConfiguration>().AddRange(missing);
-            }
-        }
-
-        private static void SyncLoanConfigSequence(ApplicationDbContext context)
-        {
-            try
-            {
-                context.Database.ExecuteSqlRaw(
-                    "SELECT setval('loan_configurations_id_seq', COALESCE((SELECT MAX(id)+1 FROM loan_configurations), 1), false);"
-                );
-            }
-            catch
-            {
-                // Ignorar si la BD no soporta secuencias o si ocurre algún error menor en la primera ejecución
             }
         }
     }

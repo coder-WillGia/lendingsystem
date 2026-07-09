@@ -211,7 +211,7 @@ namespace LendingSystem.Infrastructure.Persistence
             {
                 entity.ToTable("loan_configurations", t => t.HasComment("Almacena la configuración de plazos y tasas de interés predefinidas para los préstamos."));
                 entity.HasKey(e => e.Id);
-                entity.Property(e => e.Id).HasColumnName("id").UseIdentityByDefaultColumn().HasComment("Identificador único de la configuración.");
+                entity.Property(e => e.Id).HasColumnName("id").HasComment("Identificador único de la configuración.");
                 entity.Property(e => e.TermInDays).HasColumnName("term_in_days").IsRequired().HasComment("Plazo total del préstamo expresado en días.");
                 entity.Property(e => e.InterestRate).HasColumnName("interest_rate").HasPrecision(5, 2).IsRequired().HasComment("Tasa de interés expresada en porcentaje (ej: 18.90 para 18.90%).");
                 entity.Property(e => e.IsActive).HasColumnName("is_active").IsRequired().HasDefaultValue(true).HasComment("Indica si la configuración está activa para nuevos préstamos.");

@@ -17,14 +17,10 @@ namespace LendingSystem.Core.Modules.Loans.Application.CreateLoan
                 .GreaterThan(0).WithMessage("El monto del préstamo (Amount) debe ser mayor a cero.");
 
             RuleFor(x => x.LoanConfigId)
-                .GreaterThan(0).WithMessage("El ID de la configuración de préstamo (LoanConfigId) es obligatorio y debe ser mayor a cero.");
+                .NotEmpty().WithMessage("El ID de la configuración de préstamo (LoanConfigId) es obligatorio.");
 
             RuleFor(x => x.FirstPaymentDate)
                 .NotEmpty().WithMessage("La fecha del primer pago (FirstPaymentDate) es obligatoria.");
-
-            RuleFor(x => x.LastPaymentDate)
-                .NotEmpty().WithMessage("La fecha del último pago (LastPaymentDate) es obligatoria.")
-                .GreaterThanOrEqualTo(x => x.FirstPaymentDate).WithMessage("La fecha del último pago debe ser mayor o igual a la fecha del primer pago.");
         }
     }
 }

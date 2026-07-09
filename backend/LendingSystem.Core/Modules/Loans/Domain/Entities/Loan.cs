@@ -15,7 +15,7 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Entities
         public LendingSystem.Core.Modules.Customers.Domain.Customer Customer { get; private set; } = null!;
         public Guid? CreatedByCollectorId { get; private set; }
         public Guid CreatedByUserId { get; private set; }
-        public int? LoanConfigId { get; private set; }
+        public Guid? LoanConfigId { get; private set; }
         public LoanConfiguration? LoanConfiguration { get; private set; }
         public Money PrincipalAmount { get; private set; } = null!;
         public decimal InterestRate { get; private set; } // e.g. 18.90 for 18.90%
@@ -47,7 +47,7 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Entities
             Guid customerId, 
             Guid? createdByCollectorId, 
             Guid createdByUserId,
-            int? loanConfigId, 
+            Guid? loanConfigId, 
             decimal principalAmount, 
             decimal interestRate, 
             int termInDays, 

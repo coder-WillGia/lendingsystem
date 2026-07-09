@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using LendingSystem.Core.Modules.Loans.Domain.Entities;
@@ -16,10 +19,18 @@ namespace LendingSystem.Infrastructure.Modules.Loans.Persistence
             _context = context;
         }
 
-        public async Task<LoanConfiguration?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+        public async Task<LoanConfiguration?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
         {
             return await _context.Set<LoanConfiguration>()
                 .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        }
+
+        public async Task<List<LoanConfiguration>> ListActiveAsync(CancellationToken cancellationToken = default)
+        {
+            return await _context.Set<LoanConfiguration>()
+                .Where(c => c.IsActive)
+                .OrderBy(c => c.TermInDays)
+                .ToListAsync(cancellationToken);
         }
     }
 }
