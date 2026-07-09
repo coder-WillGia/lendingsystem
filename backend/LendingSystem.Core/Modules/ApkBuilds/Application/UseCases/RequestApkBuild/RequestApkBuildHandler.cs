@@ -32,11 +32,12 @@ namespace LendingSystem.Core.Modules.ApkBuilds.Application.UseCases.RequestApkBu
         {
             // 1. Generar la nueva credencial móvil (esto invalida y rota las anteriores automáticamente)
             var credentialCommand = new GenerateCollectorAppCredentialCommand(
-                request.CollectorId,
                 request.TenantId,
+                request.CollectorId,
                 request.CreatedByUserId,
                 "Rotación Automática para Generación de APK Embebida"
             );
+
 
             var credentialResult = await _mediator.Send(credentialCommand, cancellationToken);
             if (!credentialResult.IsSuccess || credentialResult.Value == null)
