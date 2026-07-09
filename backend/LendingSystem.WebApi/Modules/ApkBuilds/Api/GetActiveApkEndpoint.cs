@@ -18,16 +18,14 @@ namespace LendingSystem.WebApi.Modules.ApkBuilds.Api
     /// </summary>
     public sealed class GetActiveApkEndpoint : IEndpoint
     {
-        /// <summary>
-        /// Mapea la ruta GET y la asocia al handler correspondiente.
-        /// </summary>
         public void MapEndpoint(IEndpointRouteBuilder app)
         {
             app.MapGet("/api/v1/tenant/collectors/{collectorId:guid}/active-apk", Handle)
                .WithName("GetActiveApk")
                .WithTags("ApkBuilds")
-               .RequireAuthorization();
+               .RequirePermission("collectors.manage");
         }
+
 
         /// <summary>
         /// Maneja la petición HTTP para consultar la APK activa.

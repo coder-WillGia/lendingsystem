@@ -18,16 +18,14 @@ namespace LendingSystem.WebApi.Modules.ApkBuilds.Api
     /// </summary>
     public sealed class GetApkBuildHistoryEndpoint : IEndpoint
     {
-        /// <summary>
-        /// Mapea la ruta GET y la asocia al handler correspondiente para el historial.
-        /// </summary>
         public void MapEndpoint(IEndpointRouteBuilder app)
         {
             app.MapGet("/api/v1/tenant/collectors/{collectorId:guid}/apk-builds/history", Handle)
                .WithName("GetApkBuildHistory")
                .WithTags("ApkBuilds")
-               .RequireAuthorization();
+               .RequirePermission("collectors.manage");
         }
+
 
         /// <summary>
         /// Maneja la petición HTTP para consultar el historial paginado de APKs.

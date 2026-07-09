@@ -11,7 +11,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
-
 namespace LendingSystem.WebApi.Modules.ApkBuilds.Api
 {
     public sealed class RequestApkBuildEndpoint : IEndpoint
@@ -21,8 +20,9 @@ namespace LendingSystem.WebApi.Modules.ApkBuilds.Api
             app.MapPost("/api/v1/tenant/collectors/{collectorId:guid}/build-apk", Handle)
                .WithName("RequestApkBuild")
                .WithTags("ApkBuilds")
-               .RequireAuthorization();
+               .RequirePermission("collectors.manage");
         }
+
 
         private static async Task<IResult> Handle(
             Guid collectorId,
