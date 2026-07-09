@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,6 +12,7 @@ using LendingSystem.Core.Modules.Shared.Domain.Repositories;
 
 namespace LendingSystem.Core.Modules.CollectorAppCredentials.Application.UseCases.GenerateCollectorAppCredential
 {
+
     public sealed class GenerateCollectorAppCredentialHandler : IRequestHandler<GenerateCollectorAppCredentialCommand, Result<GenerateCollectorAppCredentialResult>>
     {
         private readonly ICollectorAppCredentialRepository _repository;
@@ -42,12 +44,30 @@ namespace LendingSystem.Core.Modules.CollectorAppCredentials.Application.UseCase
                 return Result<GenerateCollectorAppCredentialResult>.Failure(ResultErrorType.Unauthorized, "No está autorizado para administrar este cobrador.");
             }
 
+            // Activar el cobrador automáticamente ya que ahora tendrá credenciales
+            if (!collector.IsActive)
+            {
+                collector.Activate();
+            }
+
+
             // 3. Revocar credenciales activas previas e incrementar versión
-            var existingCredentials = await _repository.GetByCollectorIdAsync(request.CollectorId, cancellationToken);
+            var existingCredentials = await _repository.GetByCollectorIdAsync(request.CollectorId, cancellationToken)
+                ?? Enumerable.Empty<CollectorAppCredential>();
             int nextVersion = 1;
-            string reason = request.RotationReason ?? "ManualRotation";
+            
+            // Determinar la razón por defecto basada en si ya tenía credenciales
+            bool hasPreviousCredentials = existingCredentials.Any();
+            string? reason = request.RotationReason;
+            if (string.IsNullOrWhiteSpace(reason))
+            {
+                reason = hasPreviousCredentials 
+                    ? "Rotación manual por administrador (regeneración de credenciales)" 
+                    : "Configuración inicial del dispositivo";
+            }
 
             foreach (var cred in existingCredentials)
+
             {
                 if (cred.CredentialVersion >= nextVersion)
                 {
@@ -56,10 +76,11 @@ namespace LendingSystem.Core.Modules.CollectorAppCredentials.Application.UseCase
 
                 if (cred.Status == CollectorAppCredentialStatus.Active)
                 {
-                    cred.Revoke(revokedByUserId: request.CreatedByUserId, rotationReason: reason);
+                    cred.Revoke(revokedByUserId: request.CreatedByUserId, rotationReason: reason ?? "ManualRotation");
                     _repository.Update(cred);
                 }
             }
+
 
             // 4. Generar 32 bytes de seguridad
             byte[] randomBytes = new byte[32];

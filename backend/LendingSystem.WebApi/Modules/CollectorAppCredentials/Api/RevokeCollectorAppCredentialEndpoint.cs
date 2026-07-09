@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Security.Claims;
 using System.Threading;
 using System.Threading.Tasks;
@@ -13,6 +14,9 @@ using LendingSystem.WebApi.Modules.Shared.Api;
 
 namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
 {
+    /// <summary>
+    /// Endpoint administrativo para revocar (bloquear) el acceso de un dispositivo móvil emparejado a un cobrador.
+    /// </summary>
     public sealed class RevokeCollectorAppCredentialEndpoint : IEndpoint
     {
         public void MapEndpoint(IEndpointRouteBuilder app)
@@ -21,6 +25,7 @@ namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
                .WithName("RevokeCollectorAppCredential")
                .WithTags("CollectorAppCredentials")
                .RequirePermission("collectors.credentials.revoke")
+               .WithSummary("Bloquea/Revoca de forma inmediata la credencial activa del cobrador, impidiendo que el dispositivo móvil inicie sesión.")
                .Produces<RevokeCollectorAppCredentialResult>(StatusCodes.Status200OK)
                .Produces(StatusCodes.Status400BadRequest)
                .Produces(StatusCodes.Status401Unauthorized)
@@ -69,7 +74,15 @@ namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
             };
         }
 
+        /// <summary>
+        /// Payload para revocar la credencial activa de un cobrador.
+        /// </summary>
         private sealed record RevokeRequest(
+            /// <summary>
+            /// [Opcional] Razón o motivo del bloqueo de credenciales (ej: "Pérdida de celular", "Despido del cobrador").
+            /// Si se omite, el sistema asignará por defecto: "ManualRotation".
+            /// </summary>
+            [Description("[Opcional] Motivo del bloqueo o revocación de credenciales.")]
             string? RotationReason
         );
     }

@@ -54,8 +54,9 @@ namespace LendingSystem.Infrastructure.Modules.CollectorAppCredentials
         public async Task<Collector?> GetCollectorByIdAsync(Guid collectorId, CancellationToken ct)
         {
             return await _context.Set<Collector>()
-                .FirstOrDefaultAsync(c => c.Id == collectorId && !c.IsDeleted && c.IsActive, ct);
+                .FirstOrDefaultAsync(c => c.Id == collectorId && !c.IsDeleted, ct);
         }
+
 
         public async Task RevokeAsync(Guid id, Guid? revokedByUserId, string? rotationReason, CancellationToken ct)
         {

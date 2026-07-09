@@ -13,6 +13,9 @@ using LendingSystem.WebApi.Modules.Shared.Api;
 
 namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
 {
+    /// <summary>
+    /// Endpoint administrativo para restaurar el acceso de un dispositivo móvil previamente bloqueado (revocado).
+    /// </summary>
     public sealed class RestoreCollectorAppCredentialEndpoint : IEndpoint
     {
         public void MapEndpoint(IEndpointRouteBuilder app)
@@ -21,6 +24,7 @@ namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
                .WithName("RestoreCollectorAppCredential")
                .WithTags("CollectorAppCredentials")
                .RequirePermission("collectors.credentials.restore")
+               .WithSummary("Desbloquea y restaura el acceso al dispositivo móvil del cobrador previamente revocado, sin necesidad de compilar un nuevo APK.")
                .Produces<RestoreCollectorAppCredentialResult>(StatusCodes.Status200OK)
                .Produces(StatusCodes.Status400BadRequest)
                .Produces(StatusCodes.Status401Unauthorized)

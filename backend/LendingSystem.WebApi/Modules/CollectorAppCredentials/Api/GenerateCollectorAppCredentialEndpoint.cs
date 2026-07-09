@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Security.Claims;
 using System.Threading;
 using System.Threading.Tasks;
@@ -13,6 +14,9 @@ using LendingSystem.WebApi.Modules.Shared.Api;
 
 namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
 {
+    /// <summary>
+    /// Endpoint administrativo para generar y rotar las credenciales criptográficas de acceso móvil para un cobrador específico.
+    /// </summary>
     public sealed class GenerateCollectorAppCredentialEndpoint : IEndpoint
     {
         public void MapEndpoint(IEndpointRouteBuilder app)
@@ -21,6 +25,7 @@ namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
                .WithName("GenerateCollectorAppCredential")
                .WithTags("CollectorAppCredentials")
                .RequirePermission("collectors.credentials.generate")
+               .WithSummary("Genera una nueva firma criptográfica de acceso para la aplicación móvil del cobrador. Invalida cualquier credencial previa del mismo cobrador.")
                .Produces<GenerateCollectorAppCredentialResult>(StatusCodes.Status200OK)
                .Produces(StatusCodes.Status400BadRequest)
                .Produces(StatusCodes.Status401Unauthorized)
@@ -72,7 +77,16 @@ namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
             };
         }
 
+        /// <summary>
+        /// Payload para solicitar la generación o rotación de credenciales.
+        /// </summary>
         private sealed record GenerateRequest(
+            /// <summary>
+            /// [Opcional] Razón o motivo de la generación/rotación.
+            /// Si es la primera vez, el sistema asignará por defecto: "Configuración inicial del dispositivo".
+            /// Si ya tenía credenciales previas, asignará: "Rotación manual por administrador (regeneración de credenciales)".
+            /// </summary>
+            [Description("[Opcional] Motivo o razón del cambio o rotación de credenciales.")]
             string? RotationReason
         );
     }

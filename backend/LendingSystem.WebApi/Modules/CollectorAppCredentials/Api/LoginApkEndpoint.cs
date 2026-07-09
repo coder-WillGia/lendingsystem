@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Threading;
 using System.Threading.Tasks;
 using MediatR;
@@ -13,6 +14,9 @@ using LendingSystem.WebApi.Modules.Shared.Api;
 
 namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
 {
+    /// <summary>
+    /// Endpoint público de autenticación silenciosa para el dispositivo de la App Flutter del cobrador.
+    /// </summary>
     public sealed class LoginApkEndpoint : IEndpoint
     {
         public void MapEndpoint(IEndpointRouteBuilder app)
@@ -21,6 +25,7 @@ namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
                .WithName("LoginApk")
                .WithTags("Auth")
                .AllowAnonymous()
+               .WithSummary("Autentica de forma silenciosa el dispositivo móvil del cobrador a través de su firma digital criptográfica.")
                .Produces<LoginApkResult>(StatusCodes.Status200OK)
                .Produces(StatusCodes.Status400BadRequest)
                .Produces(StatusCodes.Status401Unauthorized);
@@ -75,13 +80,36 @@ namespace LendingSystem.WebApi.Modules.CollectorAppCredentials.Api
             };
         }
 
+        /// <summary>
+        /// Datos requeridos por el dispositivo móvil para iniciar sesión de forma silenciosa.
+        /// </summary>
         private sealed record LoginApkRequest(
+            /// <summary>Firma o token criptográfico en texto plano (comienza con 'LSC_live_').</summary>
+            [Description("Firma digital criptográfica en texto plano. Ej: LSC_live_xxx")]
             string Credential,
+
+            /// <summary>Identificador único de la instalación física de la app en el dispositivo (UUID).</summary>
+            [Description("UUID de instalación de la app en el dispositivo.")]
             string InstallationId,
+
+            /// <summary>[Opcional] Nombre legible del dispositivo (ej: 'Xiaomi Redmi Note 10').</summary>
+            [Description("[Opcional] Nombre del dispositivo.")]
             string? DeviceName,
+
+            /// <summary>[Opcional] Modelo de hardware del dispositivo (ej: 'M2101K7AG').</summary>
+            [Description("[Opcional] Modelo de hardware.")]
             string? DeviceModel,
+
+            /// <summary>Plataforma del sistema operativo del dispositivo. Valores: Android = 0, iOS = 1.</summary>
+            [Description("Plataforma. 0 = Android, 1 = iOS.")]
             AppPlatform? Platform,
+
+            /// <summary>[Opcional] Versión semántica de la app instalada (ej: '1.0.0').</summary>
+            [Description("[Opcional] Versión semántica de la app. Ej: 1.0.0")]
             string? AppVersion,
+
+            /// <summary>[Opcional] Número secuencial de compilación (ej: 45).</summary>
+            [Description("[Opcional] Número secuencial de build.")]
             int? AppBuildNumber
         );
     }
