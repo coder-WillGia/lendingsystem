@@ -33,17 +33,47 @@ namespace LendingSystem.Infrastructure.Modules.ApkBuilds
             {
                 try
                 {
+                    // 1. Obtener la zona horaria de Lima, Perú (UTC-5)
+                    TimeZoneInfo peruZone;
+                    try
+                    {
+                        peruZone = TimeZoneInfo.FindSystemTimeZoneById("America/Lima");
+                    }
+                    catch (TimeZoneNotFoundException)
+                    {
+                        peruZone = TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time");
+                    }
+
+                    // 2. Calcular la fecha y hora de la próxima ejecución a las 11:00 PM (23:00) en Lima
+                    var nowInPeru = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, peruZone);
+                    var nextExecution = nowInPeru.Date.AddHours(23); // 23:00 del día de hoy en Lima
+
+                    // Si ya pasó de las 11:00 PM del día de hoy, programar para las 11:00 PM de mañana
+                    if (nowInPeru >= nextExecution)
+                    {
+                        nextExecution = nextExecution.AddDays(1);
+                    }
+
+                    var delay = nextExecution - nowInPeru;
+                    _logger.LogInformation("Próxima limpieza de APKs programada para las: {NextExecution} (Hora Lima, Perú). Esperando {Hours} horas y {Minutes} minutos.", 
+                        nextExecution, (int)delay.TotalHours, delay.Minutes);
+
+                    // 3. Esperar hasta la hora objetivo
+                    await Task.Delay(delay, stoppingToken);
+
+                    // 4. Ejecutar la limpieza
+                    _logger.LogInformation("Iniciando tarea programada diaria de limpieza de APKs expiradas...");
                     await CleanExpiredBuildsAsync(stoppingToken);
                 }
                 catch (Exception ex)
                 {
                     _logger.LogError(ex, "Ocurrió un error inesperado al procesar la limpieza de compilaciones expiradas.");
+                    // En caso de error, esperar 10 minutos antes de reintentar para no saturar el servidor
+                    await Task.Delay(TimeSpan.FromMinutes(10), stoppingToken);
                 }
-
-                // Esperar 1 minuto antes del próximo ciclo de limpieza
-                await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken);
             }
         }
+
 
         private async Task CleanExpiredBuildsAsync(CancellationToken ct)
         {
