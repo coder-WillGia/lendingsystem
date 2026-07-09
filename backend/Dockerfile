@@ -29,8 +29,6 @@ ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
 # Copiar compilado final
 COPY --from=build /app/publish .
 
-# Puerto expuesto dinámicamente por Railway
-EXPOSE 5000
-
 # Comando para iniciar el backend
 ENTRYPOINT ["dotnet", "LendingSystem.WebApi.dll"]
+
