@@ -41,19 +41,13 @@ namespace LendingSystem.WebApi.Modules.Payments.Api
             IValidator<GetPaymentsHistoryQuery> validator,
             CancellationToken ct)
         {
-            // 1. Restricción explícita de rol administrativo
-            bool isAdmin = claimsPrincipal.IsInRole("Admin") || claimsPrincipal.IsInRole("SuperAdmin");
-            if (!isAdmin)
-            {
-                return Results.Forbid();
-            }
-
-            // 2. Resolver tenant_id
+            // 1. Resolver tenant_id
             var tenantIdClaim = claimsPrincipal.FindFirst("tenant_id")?.Value;
             if (string.IsNullOrEmpty(tenantIdClaim) || !Guid.TryParse(tenantIdClaim, out var tenantId))
             {
                 return Results.Unauthorized();
             }
+
 
             // 3. Validar formato de LoanId si se provee
             Guid? parsedLoanId = null;
