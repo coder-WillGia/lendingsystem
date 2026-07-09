@@ -15,5 +15,6 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Repositories
         void Update(Loan loan);
         Task<IEnumerable<Loan>> ListByTenantAsync(Guid tenantId, CancellationToken cancellationToken = default);
         Task<(IEnumerable<Loan> Items, int TotalCount)> ListByTenantPagedAsync(Guid tenantId, int page, int pageSize, CancellationToken cancellationToken = default);
+        Task<List<Installment>> GetPaidInstallmentsByLoanIdsAsync(List<Guid> loanIds, CancellationToken cancellationToken = default);
     }
 }

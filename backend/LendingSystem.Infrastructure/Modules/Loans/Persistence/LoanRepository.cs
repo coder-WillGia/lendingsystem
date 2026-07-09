@@ -82,5 +82,13 @@ namespace LendingSystem.Infrastructure.Modules.Loans.Persistence
 
             return (items, totalCount);
         }
+
+        public async Task<List<Installment>> GetPaidInstallmentsByLoanIdsAsync(List<Guid> loanIds, CancellationToken cancellationToken = default)
+        {
+            return await _context.Installments
+                .Where(i => loanIds.Contains(i.LoanId) && i.Status == InstallmentStatus.Paid)
+                .ToListAsync(cancellationToken);
+        }
     }
 }
+
