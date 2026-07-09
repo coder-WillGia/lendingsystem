@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -33,12 +34,14 @@ namespace LendingSystem.Infrastructure.Modules.Collectors.Persistence
         public async Task<Collector?> GetOfficeBoxByTenantIdAsync(Guid tenantId, CancellationToken ct)
         {
             return await _context.Set<Collector>()
+                .Include(c => c.User)
                 .FirstOrDefaultAsync(c => c.TenantId == tenantId && c.IsOfficeBox && !c.IsDeleted, ct);
         }
 
         public async Task<Collector?> GetByIdAsync(Guid id, CancellationToken ct)
         {
             return await _context.Set<Collector>()
+                .Include(c => c.User)
                 .FirstOrDefaultAsync(c => c.Id == id && !c.IsDeleted, ct);
         }
 
@@ -56,6 +59,18 @@ namespace LendingSystem.Infrastructure.Modules.Collectors.Persistence
                     c.IsActive
                 ))
                 .ToListAsync(ct);
+        }
+
+        public async Task<Collector?> GetByIdAndTenantIdAsync(Guid tenantId, Guid id, CancellationToken ct)
+        {
+            return await _context.Set<Collector>()
+                .Include(c => c.User)
+                .FirstOrDefaultAsync(c => c.TenantId == tenantId && c.Id == id && !c.IsDeleted, ct);
+        }
+
+        public void Update(Collector collector)
+        {
+            _context.Set<Collector>().Update(collector);
         }
     }
 }

@@ -14,5 +14,7 @@ namespace LendingSystem.Core.Modules.Collectors.Application.Ports
         Task<Collector?> GetOfficeBoxByTenantIdAsync(Guid tenantId, CancellationToken ct);
         Task<Collector?> GetByIdAsync(Guid id, CancellationToken ct);
         Task<List<CollectorListItemDto>> GetCollectorsByTenantIdAsync(Guid tenantId, CancellationToken ct);
+        Task<Collector?> GetByIdAndTenantIdAsync(Guid tenantId, Guid id, CancellationToken ct);
+        void Update(Collector collector);
     }
 }

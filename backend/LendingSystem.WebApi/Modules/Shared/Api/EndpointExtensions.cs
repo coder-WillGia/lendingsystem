@@ -42,6 +42,9 @@ namespace LendingSystem.WebApi.Modules.Shared.Api
         {
             new CreateCollectorEndpoint().MapEndpoint(app);
             new GetCollectorsEndpoint().MapEndpoint(app);
+            new GetCollectorDetailEndpoint().MapEndpoint(app);
+            new UpdateCollectorEndpoint().MapEndpoint(app);
+            new DeleteCollectorEndpoint().MapEndpoint(app);
             return app;
         }
 

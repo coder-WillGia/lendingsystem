@@ -40,6 +40,17 @@ namespace LendingSystem.Core.Modules.Auth.Domain.Entities
             IsActive = true;
         }
 
+        public void UpdateProfile(string fullName, string email)
+        {
+            if (string.IsNullOrWhiteSpace(fullName))
+                throw new ArgumentException("Full name cannot be empty.", nameof(fullName));
+            if (string.IsNullOrWhiteSpace(email))
+                throw new ArgumentException("Email cannot be empty.", nameof(email));
+
+            FullName = fullName;
+            Email = email;
+        }
+
         public void Deactivate() => IsActive = false;
         public void Activate() => IsActive = true;
 
