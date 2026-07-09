@@ -67,48 +67,30 @@ jobs:
           # En este MVP usamos el APK generado directamente para la subida
           mv mobile/build/app/outputs/flutter-apk/app-release.apk mobile/build/app/outputs/flutter-apk/app-release-signed.apk
 
-      - name: Upload APK to Cloudinary
+      - name: Create and Upload to GitHub Release
+        id: create_release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: build-${{ github.event.inputs.collectorId }}
+          name: APK Release - Cobrador ${{ github.event.inputs.collectorId }}
+          draft: false
+          prerelease: false
+          files: mobile/build/app/outputs/flutter-apk/app-release-signed.apk
         env:
-          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
-          CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
-          CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
-        run: |
-          # 1. Definir rutas y variables
-          PUBLIC_ID="LadySystem/${{ github.event.inputs.collectorId }}/app-release"
-          FILE_PATH="mobile/build/app/outputs/flutter-apk/app-release-signed.apk"
-          
-          echo "Subiendo APK a Cloudinary en LadySystem/${{ github.event.inputs.collectorId }}..."
-          
-          # 2. Autenticación básica base64 (apiKey:apiSecret)
-          AUTH_HEADER="Basic $(echo -n "$CLOUDINARY_API_KEY:$CLOUDINARY_API_SECRET" | base64 | tr -d '\n')"
-          
-          # 3. Petición POST REST a la API de Cloudinary para recursos de tipo video (para permitir hasta 100MB gratis)
-          RESPONSE=$(curl -s -X POST \
-            -H "Authorization: $AUTH_HEADER" \
-            -F "file=@$FILE_PATH" \
-            -F "public_id=$PUBLIC_ID" \
-            -F "folder=LadySystem/${{ github.event.inputs.collectorId }}" \
-            -F "resource_type=video" \
-            "https://api.cloudinary.com/v1_1/$CLOUDINARY_CLOUD_NAME/video/upload")
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-            
-          # 4. Extraer resultados
-          SECURE_URL=$(echo $RESPONSE | jq -r '.secure_url')
-          CLOUDINARY_PUBLIC_ID=$(echo $RESPONSE | jq -r '.public_id')
+      - name: Send Callback Webhook to .NET Backend
+        run: |
+          # 1. Definir URL de descarga en base a la Release de GitHub
+          SECURE_URL="https://github.com/${{ github.repository }}/releases/download/build-${{ github.event.inputs.collectorId }}/app-release-signed.apk"
+          CLOUDINARY_PUBLIC_ID="github-release-${{ github.event.inputs.collectorId }}"
           
-          if [ "$SECURE_URL" == "null" ] || [ -z "$SECURE_URL" ]; then
-            echo "Error subiendo archivo a Cloudinary. Respuesta de la API:"
-            echo "$RESPONSE"
-            exit 1
-          fi
+          echo "Enviando callback de éxito al backend: ${{ github.event.inputs.apiUrl }}"
           
-          echo "Subida exitosa: $SECURE_URL"
-          echo "Public ID: $CLOUDINARY_PUBLIC_ID"
-          
-          # 5. Enviar Callback Webhook al Backend de .NET
-          echo "Enviando callback al backend: ${{ github.event.inputs.apiUrl }}"
+          # 2. Enviar callback
           curl -s -X POST \
             -H "Content-Type: application/json" \
             -H "X-Webhook-Secret: ${{ secrets.APK_BUILD_WEBHOOK_SECRET }}" \
             -d "{\"collectorId\":\"${{ github.event.inputs.collectorId }}\", \"secureUrl\":\"$SECURE_URL\", \"publicId\":\"$CLOUDINARY_PUBLIC_ID\", \"status\":\"Completed\"}" \
             "${{ github.event.inputs.apiUrl }}/api/v1/webhook/apk-build-completed"
+
