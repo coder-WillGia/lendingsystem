@@ -1,0 +1,78 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div class="customer-map-shell">
+    <div id="@_mapElementId" class="customer-map-canvas @CssClass" style="height:@Height;"></div>
+    @if (!string.IsNullOrWhiteSpace(Caption))
+    {
+        <p class="customer-map-caption">@Caption</p>
+    }
+</div>
+
+@code {
+    private readonly string _mapElementId = $"customer-map-{Guid.NewGuid():N}";
+    private DotNetObjectReference<CustomerLocationMap>? _dotNetRef;
+    private bool _mapInitialized;
+    private double? _lastLatitude;
+    private double? _lastLongitude;
+    private bool? _lastInteractive;
+
+    [Parameter] public double Latitude { get; set; }
+    [Parameter] public double Longitude { get; set; }
+    [Parameter] public bool Interactive { get; set; }
+    [Parameter] public int Zoom { get; set; } = 16;
+    [Parameter] public string Height { get; set; } = "280px";
+    [Parameter] public string CssClass { get; set; } = string.Empty;
+    [Parameter] public string? Caption { get; set; }
+    [Parameter] public EventCallback<MapLocationChangedEventArgs> OnLocationChanged { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var shouldRenderMap =
+            !_mapInitialized ||
+            _lastLatitude != Latitude ||
+            _lastLongitude != Longitude ||
+            _lastInteractive != Interactive;
+
+        if (!shouldRenderMap)
+        {
+            return;
+        }
+
+        _dotNetRef ??= DotNetObjectReference.Create(this);
+
+        await JS.InvokeVoidAsync("customerMaps.initialize", _mapElementId, new
+        {
+            latitude = Latitude,
+            longitude = Longitude,
+            interactive = Interactive,
+            zoom = Zoom
+        }, _dotNetRef);
+
+        _mapInitialized = true;
+        _lastLatitude = Latitude;
+        _lastLongitude = Longitude;
+        _lastInteractive = Interactive;
+    }
+
+    [JSInvokable]
+    public async Task OnMapPositionChanged(double latitude, double longitude)
+    {
+        await OnLocationChanged.InvokeAsync(new MapLocationChangedEventArgs(latitude, longitude));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("customerMaps.destroy", _mapElementId);
+        }
+        catch
+        {
+        }
+
+        _dotNetRef?.Dispose();
+    }
+
+    public sealed record MapLocationChangedEventArgs(double Latitude, double Longitude);
+}

@@ -108,6 +108,24 @@
     display: none;
 }
 
+.nav-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    padding-top: 1rem;
+}
+
+.nav-main {
+    display: grid;
+    gap: 0;
+}
+
+.nav-logout {
+    margin-top: auto;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(131, 146, 184, 0.14);
+}
+
 .navbar-toggler:checked ~ .nav-scrollable {
     display: block;
 }
@@ -124,10 +142,9 @@
         overflow-y: auto;
     }
     
-    .nav-scrollable nav {
+    .nav-scrollable .nav-shell {
         flex: 1;
-        display: flex;
-        flex-direction: column;
+        min-height: 100%;
         padding-top: 1.2rem;
     }
 }

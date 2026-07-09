@@ -7,6 +7,7 @@ namespace LendingSystem.WebApi.Modules.Customers.Api
         public static IEndpointRouteBuilder MapCustomersModuleEndpoints(this IEndpointRouteBuilder app)
         {
             new CreateCustomerEndpoint().MapEndpoint(app);
+            new PreviewCustomerAddressEndpoint().MapEndpoint(app);
             new GetCustomersEndpoint().MapEndpoint(app);
             new GetCustomerDetailEndpoint().MapEndpoint(app);
             new UpdateCustomerEndpoint().MapEndpoint(app);
