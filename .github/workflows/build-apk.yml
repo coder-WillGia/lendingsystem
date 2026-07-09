@@ -25,6 +25,8 @@ jobs:
   build:
     name: Build & Upload APK
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout Repository
