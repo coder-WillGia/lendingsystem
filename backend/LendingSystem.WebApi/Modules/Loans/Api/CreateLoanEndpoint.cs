@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Security.Claims;
 using System.Threading;
 using System.Threading.Tasks;
@@ -97,12 +98,59 @@ namespace LendingSystem.WebApi.Modules.Loans.Api
             }
         }
 
+        /// <summary>
+        /// Payload para crear y registrar un préstamo real en la base de datos.
+        /// Se recomienda usar primero POST /api/v1/loans/simulate para validar el cronograma
+        /// antes de llamar a este endpoint con los mismos datos.
+        /// </summary>
         private sealed record CreateLoanRequest(
+            /// <summary>
+            /// UUID del cliente al que se le otorgará el préstamo. Obligatorio.
+            /// Consultar IDs disponibles en GET /api/v1/tenant/customers.
+            /// Formato: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+            /// </summary>
+            [Description("UUID del cliente a quien se otorga el préstamo. Ver GET /api/v1/tenant/customers.")]
             string? CustomerId,
+
+            /// <summary>
+            /// Monto de capital a prestar en soles. Obligatorio. Debe ser mayor a 0.
+            /// Ejemplo: 1000.00
+            /// </summary>
+            [Description("Monto de capital a prestar en soles. Debe ser mayor a 0. Ej: 1000.00")]
             decimal Amount,
+
+            /// <summary>
+            /// UUID de la configuración de plazo e interés a aplicar.
+            /// Obligatorio. Consultar IDs disponibles en GET /api/v1/loan-configurations.
+            /// Formato: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+            /// </summary>
+            [Description("UUID de la configuración de plazo e interés. Ver GET /api/v1/loan-configurations.")]
             string? LoanConfigId,
+
+            /// <summary>
+            /// Fecha del primer cobro de cuota. Obligatorio. Formato: YYYY-MM-DD.
+            /// Regla Admin: puede ser hasta 7 días en el pasado.
+            /// Regla Cobrador: no puede ser una fecha pasada.
+            /// Ejemplo: 2026-07-10
+            /// </summary>
+            [Description("Fecha del primer pago. Formato: YYYY-MM-DD. Admin: hasta 7 días atrás. Cobrador: no puede ser en el pasado.")]
             DateOnly FirstPaymentDate,
+
+            /// <summary>
+            /// Indica si los domingos deben omitirse del cronograma de pagos.
+            /// true  = no se generan cuotas en domingo.
+            /// false = se cobran todos los días incluyendo domingo.
+            /// </summary>
+            [Description("true = omitir domingos del cronograma. false = cobrar todos los días.")]
             bool ExcludeSundays,
+
+            /// <summary>
+            /// [Opcional] Posición de la cuota con monto diferente (residuo de la división entera del total entre N cuotas).
+            /// "last"  (por defecto): todas las cuotas base son iguales y la última absorbe el residuo.
+            /// "first": la primera cuota absorbe el residuo y todas las siguientes son iguales.
+            /// Si no se envía, aplica "last" automáticamente.
+            /// </summary>
+            [Description("[Opcional] Posición de la cuota ajustada. Valores: 'first' | 'last'. Por defecto: 'last'.")]
             string? AdjustmentPosition
         );
     }

@@ -65,5 +65,22 @@ namespace LendingSystem.Infrastructure.Modules.Loans.Persistence
                 .OrderByDescending(p => p.StartDate)
                 .ToListAsync(cancellationToken);
         }
+
+        public async Task<(IEnumerable<Loan> Items, int TotalCount)> ListByTenantPagedAsync(Guid tenantId, int page, int pageSize, CancellationToken cancellationToken = default)
+        {
+            var query = _context.Loans
+                .Include(p => p.Customer)
+                .Where(p => p.TenantId == tenantId && !p.IsDeleted)
+                .OrderByDescending(p => p.StartDate);
+
+            int totalCount = await query.CountAsync(cancellationToken);
+
+            var items = await query
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(cancellationToken);
+
+            return (items, totalCount);
+        }
     }
 }

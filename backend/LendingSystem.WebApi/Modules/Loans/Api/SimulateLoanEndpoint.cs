@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentValidation;
@@ -67,13 +68,62 @@ namespace LendingSystem.WebApi.Modules.Loans.Api
             }
         }
 
+        /// <summary>
+        /// Payload para simular el cronograma de cuotas en memoria, sin persistir datos.
+        /// Los campos <c>Page</c>, <c>PageSize</c> y <c>AdjustmentPosition</c> son opcionales y tienen valores por defecto.
+        /// </summary>
         private sealed record SimulateLoanRequest(
+            /// <summary>
+            /// Monto de capital a prestar en soles. Obligatorio. Debe ser mayor a 0.
+            /// Ejemplo: 1000.00
+            /// </summary>
+            [Description("Monto de capital a prestar en soles. Debe ser mayor a 0. Ej: 1000.00")]
             decimal Amount,
+
+            /// <summary>
+            /// UUID de la configuración de plazo e interés a aplicar al préstamo.
+            /// Obligatorio. Obtener los IDs disponibles desde GET /api/v1/loan-configurations.
+            /// Formato esperado: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+            /// </summary>
+            [Description("UUID de la configuración de plazo e interés. Ver GET /api/v1/loan-configurations.")]
             string? LoanConfigId,
+
+            /// <summary>
+            /// Fecha del primer cobro de cuota. Obligatorio.
+            /// Formato: YYYY-MM-DD. Ejemplo: 2026-07-10
+            /// </summary>
+            [Description("Fecha del primer pago. Formato: YYYY-MM-DD. Ej: 2026-07-10")]
             DateOnly FirstPaymentDate,
+
+            /// <summary>
+            /// Indica si los domingos deben omitirse del cronograma de pagos.
+            /// true  = no se generan cuotas en domingo.
+            /// false = se cobran todos los días incluyendo domingo.
+            /// </summary>
+            [Description("true = omitir domingos del cronograma. false = cobrar todos los días.")]
             bool ExcludeSundays,
+
+            /// <summary>
+            /// [Opcional] Número de página para paginar el listado de cuotas del cronograma.
+            /// Por defecto: 1. Debe ser mayor a 0.
+            /// </summary>
+            [Description("[Opcional] Número de página de cuotas. Por defecto: 1.")]
             int? Page,
+
+            /// <summary>
+            /// [Opcional] Cantidad de cuotas que se muestran por página.
+            /// Rango permitido: 1 a 100. Por defecto: 10.
+            /// </summary>
+            [Description("[Opcional] Cuotas por página. Rango: 1-100. Por defecto: 10.")]
             int? PageSize,
+
+            /// <summary>
+            /// [Opcional] Posición de la cuota con monto diferente (residuo de la división entera del total entre N cuotas).
+            /// "last"  (por defecto): todas las cuotas base son iguales y la última absorbe el residuo.
+            /// "first": la primera cuota absorbe el residuo y todas las siguientes son iguales.
+            /// Si no se envía el campo, aplica "last" automáticamente.
+            /// </summary>
+            [Description("[Opcional] Posición de la cuota ajustada. Valores: 'first' | 'last'. Por defecto: 'last'.")]
             string? AdjustmentPosition
         );
     }
