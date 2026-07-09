@@ -83,9 +83,9 @@ jobs:
 
       - name: Send Callback Webhook to .NET Backend
         run: |
-          # 1. Definir URL de descarga en base a la Release de GitHub
           SECURE_URL="https://github.com/${{ github.repository }}/releases/download/build-${{ github.event.inputs.collectorId }}/app-release-signed.apk"
-          CLOUDINARY_PUBLIC_ID="github-release-${{ github.event.inputs.collectorId }}"
+          CLOUDINARY_PUBLIC_ID="build-${{ github.event.inputs.collectorId }}"
+
           
           echo "Enviando callback de éxito al backend: ${{ github.event.inputs.apiUrl }}"
           

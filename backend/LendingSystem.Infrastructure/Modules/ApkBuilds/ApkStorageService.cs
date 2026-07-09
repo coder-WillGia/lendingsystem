@@ -31,54 +31,6 @@ namespace LendingSystem.Infrastructure.Modules.ApkBuilds
 
         public async Task<bool> DestroyRawResourceAsync(string publicId, CancellationToken ct)
         {
-            // Bifurcar si el recurso es de GitHub Releases
-            if (publicId != null && publicId.StartsWith("github-release-", StringComparison.OrdinalIgnoreCase))
-            {
-                return await DestroyGitHubReleaseAsync(publicId, ct);
-            }
-
-            // Lógica para Cloudinary (recursos anteriores)
-            var cloudName = _configuration["CLOUDINARY_CLOUD_NAME"];
-            var apiKey = _configuration["CLOUDINARY_API_KEY"];
-            var apiSecret = _configuration["CLOUDINARY_API_SECRET"];
-
-            if (string.IsNullOrWhiteSpace(cloudName) || string.IsNullOrWhiteSpace(apiKey) || string.IsNullOrWhiteSpace(apiSecret))
-            {
-                _logger.LogError("Las credenciales de Cloudinary no están completamente configuradas.");
-                return false;
-            }
-
-            var requestUri = $"https://api.cloudinary.com/v1_1/{cloudName}/resources/video/upload?public_ids[]={Uri.EscapeDataString(publicId ?? string.Empty)}";
-
-            using var request = new HttpRequestMessage(HttpMethod.Delete, requestUri);
-            var authBytes = Encoding.UTF8.GetBytes($"{apiKey}:{apiSecret}");
-            var base64Auth = Convert.ToBase64String(authBytes);
-            request.Headers.Authorization = new AuthenticationHeaderValue("Basic", base64Auth);
-
-            try
-            {
-                _logger.LogInformation("Llamando a Cloudinary para eliminar físicamente el recurso de tipo video: {PublicId}", publicId);
-                using var response = await _httpClient.SendAsync(request, ct);
-
-                if (response.IsSuccessStatusCode)
-                {
-                    _logger.LogInformation("Recurso video '{PublicId}' eliminado exitosamente de Cloudinary.", publicId);
-                    return true;
-                }
-
-                var error = await response.Content.ReadAsStringAsync(ct);
-                _logger.LogError("Fallo al eliminar recurso en Cloudinary. Status: {Status}. Detalle: {Error}", response.StatusCode, error);
-                return false;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Ocurrió una excepción al conectar con la API de Cloudinary para destrucción.");
-                return false;
-            }
-        }
-
-        private async Task<bool> DestroyGitHubReleaseAsync(string publicId, CancellationToken ct)
-        {
             var token = _configuration["GITHUB_TOKEN"];
             var owner = _configuration["GITHUB_OWNER"];
             var repo = _configuration["GITHUB_REPO"];
@@ -89,12 +41,18 @@ namespace LendingSystem.Infrastructure.Modules.ApkBuilds
                 return false;
             }
 
-            var collectorId = publicId.Substring("github-release-".Length);
-            var tagName = $"build-{collectorId}";
+            if (string.IsNullOrWhiteSpace(publicId))
+            {
+                _logger.LogWarning("Se intentó eliminar una release de GitHub con un publicId vacío o nulo.");
+                return false;
+            }
+
+            // El publicId almacena directamente el tag de la release en GitHub (ej: build-019f4557-...)
+            var tagName = publicId;
 
             try
             {
-                _logger.LogInformation("Eliminando físicamente la Release y Etiqueta en GitHub para el cobrador: {CollectorId}", collectorId);
+                _logger.LogInformation("Eliminando físicamente la Release y Etiqueta en GitHub para el tag: {TagName}", tagName);
 
                 // 1. Obtener la Release por su etiqueta (tag)
                 var requestUri = $"https://api.github.com/repos/{owner}/{repo}/releases/tags/{tagName}";
