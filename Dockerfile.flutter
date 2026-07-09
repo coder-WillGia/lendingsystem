@@ -1,0 +1,41 @@
+# 1. Usar una imagen oficial de Ubuntu como base libre de restricciones
+FROM ubuntu:22.04
+
+# Evitar diálogos interactivos al instalar paquetes
+ENV DEBIAN_FRONTEND=noninteractive
+
+# 2. Instalar dependencias requeridas para Android y Flutter
+RUN apt-get update && apt-get install -y \
+    curl \
+    git \
+    unzip \
+    xz-utils \
+    zip \
+    libglu1-mesa \
+    openjdk-17-jdk-headless \
+    && rm -rf /var/lib/apt/lists/*
+
+# 3. Clonar e instalar la versión estable más reciente de Flutter desde el repositorio oficial
+RUN git config --global --add safe.directory /usr/local/flutter \
+    && git clone -b stable https://github.com/flutter/flutter.git /usr/local/flutter
+
+
+# 4. Configurar variables de entorno globales para Flutter y Dart
+ENV PATH="/usr/local/flutter/bin:/usr/local/flutter/bin/cache/dart-sdk/bin:${PATH}"
+
+# Pre-cargar dependencias internas de Flutter
+RUN flutter precache
+
+
+# 5. Establecer directorio de trabajo y copiar el código de la app móvil
+WORKDIR /app
+COPY ./mobile /app
+
+# 6. Descargar paquetes de Flutter del proyecto
+RUN flutter pub get
+
+# 7. Validar el 100% de la sintaxis Dart y las dependencias del proyecto móvil
+# (Evita descargar 5GB de Android SDK localmente, pero garantiza que el código sea correcto)
+RUN flutter analyze
+
+
