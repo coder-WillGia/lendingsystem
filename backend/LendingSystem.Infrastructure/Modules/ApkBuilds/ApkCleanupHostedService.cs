@@ -49,7 +49,7 @@ namespace LendingSystem.Infrastructure.Modules.ApkBuilds
         {
             using var scope = _serviceProvider.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            var cloudinaryService = scope.ServiceProvider.GetRequiredService<ICloudinaryService>();
+            var storageService = scope.ServiceProvider.GetRequiredService<IApkStorageService>();
 
             var now = DateTime.UtcNow;
 
@@ -72,13 +72,14 @@ namespace LendingSystem.Infrastructure.Modules.ApkBuilds
                 {
                     if (!string.IsNullOrWhiteSpace(build.CloudinaryPublicId))
                     {
-                        // 1. Eliminar físicamente de Cloudinary
-                        bool destroySuccess = await cloudinaryService.DestroyRawResourceAsync(build.CloudinaryPublicId, ct);
+                        // 1. Eliminar físicamente del almacenamiento remoto (Cloudinary o GitHub)
+                        bool destroySuccess = await storageService.DestroyRawResourceAsync(build.CloudinaryPublicId, ct);
                         if (!destroySuccess)
                         {
-                            _logger.LogWarning("No se pudo eliminar el archivo '{PublicId}' de Cloudinary, pero se marcará como Expirado para evitar reintentos infinitos.", build.CloudinaryPublicId);
+                            _logger.LogWarning("No se pudo eliminar el archivo '{PublicId}' del almacenamiento remoto, pero se marcará como Expirado para evitar reintentos infinitos.", build.CloudinaryPublicId);
                         }
                     }
+
 
                     // 2. Cambiar estado a Expired
                     build.Expire();

@@ -10,16 +10,19 @@ using Microsoft.Extensions.Logging;
 
 namespace LendingSystem.Infrastructure.Modules.ApkBuilds
 {
-    public sealed class CloudinaryService : ICloudinaryService
+    /// <summary>
+    /// Adaptador de infraestructura para gestionar la eliminación de recursos de APK en Cloudinary o GitHub Releases.
+    /// </summary>
+    public sealed class ApkStorageService : IApkStorageService
     {
         private readonly HttpClient _httpClient;
         private readonly IConfiguration _configuration;
-        private readonly ILogger<CloudinaryService> _logger;
+        private readonly ILogger<ApkStorageService> _logger;
 
-        public CloudinaryService(
+        public ApkStorageService(
             HttpClient httpClient,
             IConfiguration configuration,
-            ILogger<CloudinaryService> logger)
+            ILogger<ApkStorageService> logger)
         {
             _httpClient = httpClient;
             _configuration = configuration;
@@ -28,12 +31,13 @@ namespace LendingSystem.Infrastructure.Modules.ApkBuilds
 
         public async Task<bool> DestroyRawResourceAsync(string publicId, CancellationToken ct)
         {
+            // Bifurcar si el recurso es de GitHub Releases
             if (publicId != null && publicId.StartsWith("github-release-", StringComparison.OrdinalIgnoreCase))
             {
                 return await DestroyGitHubReleaseAsync(publicId, ct);
             }
 
-            // Credenciales de Cloudinary
+            // Lógica para Cloudinary (recursos anteriores)
             var cloudName = _configuration["CLOUDINARY_CLOUD_NAME"];
             var apiKey = _configuration["CLOUDINARY_API_KEY"];
             var apiSecret = _configuration["CLOUDINARY_API_SECRET"];
@@ -44,12 +48,9 @@ namespace LendingSystem.Infrastructure.Modules.ApkBuilds
                 return false;
             }
 
-            // Cloudinary Admin API DELETE URI (ahora para tipo video)
-            var requestUri = $"https://api.cloudinary.com/v1_1/{cloudName}/resources/video/upload?public_ids[]={Uri.EscapeDataString(publicId)}";
+            var requestUri = $"https://api.cloudinary.com/v1_1/{cloudName}/resources/video/upload?public_ids[]={Uri.EscapeDataString(publicId ?? string.Empty)}";
 
             using var request = new HttpRequestMessage(HttpMethod.Delete, requestUri);
-            
-            // Generar header Basic Auth
             var authBytes = Encoding.UTF8.GetBytes($"{apiKey}:{apiSecret}");
             var base64Auth = Convert.ToBase64String(authBytes);
             request.Headers.Authorization = new AuthenticationHeaderValue("Basic", base64Auth);
@@ -88,7 +89,6 @@ namespace LendingSystem.Infrastructure.Modules.ApkBuilds
                 return false;
             }
 
-            // Extraer el collectorId del publicId (github-release-{collectorId})
             var collectorId = publicId.Substring("github-release-".Length);
             var tagName = $"build-{collectorId}";
 
@@ -150,4 +150,3 @@ namespace LendingSystem.Infrastructure.Modules.ApkBuilds
         }
     }
 }
-

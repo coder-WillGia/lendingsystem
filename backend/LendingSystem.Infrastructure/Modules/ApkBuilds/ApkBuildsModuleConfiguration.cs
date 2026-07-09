@@ -7,9 +7,9 @@ namespace LendingSystem.Infrastructure.Modules.ApkBuilds
     {
         public static IServiceCollection AddApkBuildsModule(this IServiceCollection services)
         {
-            // Registrar HttpClients y sus servicios
             services.AddHttpClient<IGitHubActionsService, GitHubActionsService>();
-            services.AddHttpClient<ICloudinaryService, CloudinaryService>();
+            services.AddHttpClient<IApkStorageService, ApkStorageService>();
+
 
             // Registrar Repositorio
             services.AddScoped<IApkBuildRepository, ApkBuildRepository>();

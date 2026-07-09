@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -42,9 +43,20 @@ namespace LendingSystem.Infrastructure.Modules.ApkBuilds
                 .FirstOrDefaultAsync(ct);
         }
 
+        public async Task<IEnumerable<ApkBuild>> GetHistoryByCollectorIdAsync(Guid collectorId, CancellationToken ct)
+        {
+            // Retorna todas las compilaciones asociadas al cobrador ordenadas por creación descendente
+            return await _context.ApkBuilds
+                .IgnoreQueryFilters()
+                .Where(x => x.CollectorId == collectorId)
+                .OrderByDescending(x => x.CreatedAt)
+                .ToListAsync(ct);
+        }
+
         public void Update(ApkBuild apkBuild)
         {
             _context.ApkBuilds.Update(apkBuild);
         }
     }
 }
+

@@ -61,7 +61,10 @@ namespace LendingSystem.WebApi.Modules.Shared.Api
             new RequestApkBuildEndpoint().MapEndpoint(app);
             new CompleteApkBuildWebhookEndpoint().MapEndpoint(app);
             new DownloadApkEndpoint().MapEndpoint(app);
+            new GetActiveApkEndpoint().MapEndpoint(app);
+            new GetApkBuildHistoryEndpoint().MapEndpoint(app);
             return app;
         }
     }
 }
+
