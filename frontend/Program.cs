@@ -19,13 +19,23 @@ builder.Services.AddAuthorization();
 // Load environment variables from frontend/.env file
 EnvLoader.Load();
 
-// Configure Frontend Server Port from environment variables (.env)
+// Configure Frontend Server Port from environment variables (.env or PORT from Railway)
 var frontendUrl = Environment.GetEnvironmentVariable("FRONTEND_URL");
 if (string.IsNullOrWhiteSpace(frontendUrl))
 {
     throw new InvalidOperationException("La variable de entorno 'FRONTEND_URL' no está configurada en el archivo frontend/.env.");
 }
-builder.WebHost.UseUrls(frontendUrl);
+
+var port = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(port))
+{
+    builder.WebHost.UseUrls($"http://*:{port}");
+}
+else
+{
+    builder.WebHost.UseUrls(frontendUrl);
+}
+
 
 // 2. Add Infrastructure & Core Services for Blazor Frontend
 var backendUrl = Environment.GetEnvironmentVariable("BACKEND_URL");
