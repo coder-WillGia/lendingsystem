@@ -106,6 +106,8 @@ article.content {
     position: relative;
     padding-top: 2rem;
     padding-bottom: 2.5rem;
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
 }
 
 #blazor-error-ui {
@@ -137,15 +139,56 @@ article.content {
     .top-row {
         padding-left: 1rem;
         padding-right: 1rem;
-        height: 4.8rem;
+        min-height: 4.8rem;
+        height: auto;
     }
 
     .user-badge-header {
+        width: 100%;
         max-width: 100%;
+        gap: 0.75rem;
+        padding-right: 0.85rem;
     }
 
     .role-badge {
         display: none;
+    }
+
+    .user-details {
+        flex: 1;
+    }
+
+    .user-name,
+    .user-email-text {
+        max-width: none;
+    }
+
+    article.content {
+        padding-top: 1.25rem;
+        padding-bottom: 1.5rem;
+        padding-left: 0.85rem;
+        padding-right: 0.85rem;
+    }
+}
+
+@media (min-width: 641px) and (max-width: 1024px) {
+    .sidebar {
+        width: 252px;
+    }
+
+    .top-row {
+        padding-left: 1.25rem;
+        padding-right: 1.25rem;
+    }
+
+    .user-name,
+    .user-email-text {
+        max-width: 140px;
+    }
+
+    article.content {
+        padding-left: 1rem;
+        padding-right: 1rem;
     }
 }
 

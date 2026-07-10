@@ -106,6 +106,9 @@
 
 .nav-scrollable {
     display: none;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.24s ease;
 }
 
 .nav-shell {
@@ -128,6 +131,34 @@
 
 .navbar-toggler:checked ~ .nav-scrollable {
     display: block;
+    max-height: calc(100vh - 6rem);
+    overflow-y: auto;
+}
+
+@media (max-width: 640.98px) {
+    .admin-sidebar-head {
+        min-height: 4.8rem;
+        padding: 0.9rem 0;
+    }
+
+    .admin-brand-copy {
+        max-width: calc(100% - 4.5rem);
+    }
+
+    .nav-shell {
+        min-height: auto;
+        padding-top: 0.75rem;
+        padding-bottom: 1rem;
+    }
+
+    .nav-main {
+        gap: 0.2rem;
+    }
+
+    .nav-logout {
+        margin-top: 1rem;
+        padding-top: 0.8rem;
+    }
 }
 
 @media (min-width: 641px) {
@@ -139,6 +170,8 @@
         display: flex;
         flex-direction: column;
         height: calc(100vh - 5.2rem);
+        max-height: none;
+        overflow: visible;
         overflow-y: auto;
     }
     
@@ -146,5 +179,21 @@
         flex: 1;
         min-height: 100%;
         padding-top: 1.2rem;
+    }
+}
+
+@media (min-width: 641px) and (max-width: 1024px) {
+    .admin-brand {
+        gap: 0.75rem;
+    }
+
+    .admin-brand-title {
+        font-size: 1.08rem;
+    }
+
+    .nav-item ::deep .nav-link,
+    .nav-item a.nav-link {
+        padding: 0.85rem 0.9rem;
+        gap: 0.7rem;
     }
 }

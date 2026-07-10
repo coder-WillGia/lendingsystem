@@ -254,3 +254,116 @@ a:hover, .btn-link:hover {
 @keyframes spin {
     to { transform: rotate(360deg); }
 }
+
+@media (max-width: 1024px) {
+    body::before {
+        background-size: 40px 40px;
+    }
+
+    .login-wrapper {
+        padding: 1.25rem;
+        min-height: 100dvh;
+    }
+
+    .login-card {
+        max-width: 31rem;
+        padding: 2.45rem 2.15rem;
+        border-radius: 28px;
+    }
+}
+
+@media (max-width: 768px) {
+    .login-wrapper {
+        padding: 1rem;
+    }
+
+    .login-card {
+        max-width: 100%;
+        padding: 2rem 1.5rem;
+        border-radius: 26px;
+    }
+
+    .login-header {
+        margin-bottom: 1.8rem;
+    }
+
+    .login-brand-mark {
+        gap: 0.8rem;
+    }
+
+    .login-brand-shield {
+        width: 2.8rem;
+        height: 2.8rem;
+        border-radius: 16px;
+    }
+
+    .login-header h1 {
+        font-size: 1.85rem;
+    }
+
+    .login-header p {
+        font-size: 0.9rem;
+    }
+
+    .custom-form-group {
+        margin-bottom: 1.2rem;
+    }
+
+    .custom-input {
+        padding: 0.85rem 0.95rem;
+        font-size: 0.96rem;
+    }
+
+    .btn-premium {
+        padding: 0.82rem;
+        font-size: 0.96rem;
+    }
+}
+
+@media (max-width: 480px) {
+    body::before {
+        background-size: 32px 32px;
+        opacity: 0.35;
+    }
+
+    .login-wrapper {
+        padding: 0.75rem;
+    }
+
+    .login-card {
+        padding: 1.55rem 1rem;
+        border-radius: 22px;
+    }
+
+    .login-brand-kicker {
+        font-size: 0.66rem;
+        letter-spacing: 0.14em;
+    }
+
+    .login-header h1 {
+        font-size: 1.65rem;
+    }
+
+    .login-header p {
+        font-size: 0.86rem;
+    }
+
+    .custom-form-group label {
+        font-size: 0.78rem;
+    }
+
+    .custom-input {
+        border-radius: 14px;
+        font-size: 0.94rem;
+    }
+
+    .btn-premium {
+        border-radius: 11px;
+        font-size: 0.94rem;
+    }
+
+    .login-footer {
+        margin-top: 1.5rem;
+        font-size: 0.78rem;
+    }
+}
