@@ -114,8 +114,9 @@
                     <div class="field-group">
                         <label>Teléfono</label>
                         <input class="field-input"
-                               value="@createCollectorModel.PhoneNumber"
-                               @oninput="HandleCreateCollectorPhoneInput"
+                               @bind:get="createCollectorModel.PhoneNumber"
+                               @bind:set="value => createCollectorModel.PhoneNumber = NormalizeDigits(value, 9)"
+                               @bind:event="oninput"
                                inputmode="numeric"
                                maxlength="9"
                                placeholder="987654321" />
@@ -269,8 +270,9 @@
                         <div class="field-group">
                             <label>Teléfono</label>
                             <input class="field-input"
-                                   value="@editCollectorModel.PhoneNumber"
-                                   @oninput="HandleEditCollectorPhoneInput"
+                                   @bind:get="editCollectorModel.PhoneNumber"
+                                   @bind:set="value => editCollectorModel.PhoneNumber = NormalizeDigits(value, 9)"
+                                   @bind:event="oninput"
                                    inputmode="numeric"
                                    maxlength="9" />
                             <ValidationMessage For="@(() => editCollectorModel.PhoneNumber)" />
@@ -532,16 +534,6 @@
         editCollectorModel.IsActive = !editCollectorModel.IsActive;
     }
 
-    private void HandleCreateCollectorPhoneInput(ChangeEventArgs args)
-    {
-        createCollectorModel.PhoneNumber = NormalizePeruvianPhone(args.Value?.ToString());
-    }
-
-    private void HandleEditCollectorPhoneInput(ChangeEventArgs args)
-    {
-        editCollectorModel.PhoneNumber = NormalizePeruvianPhone(args.Value?.ToString());
-    }
-
     private async Task SubmitUpdateCollector()
     {
         if (selectedCollectorDetail is null)
@@ -676,7 +668,7 @@
         showConfirmationModal = true;
     }
 
-    private static string NormalizePeruvianPhone(string? value)
+    private static string NormalizeDigits(string? value, int maxLength)
     {
         if (string.IsNullOrWhiteSpace(value))
         {
@@ -684,7 +676,7 @@
         }
 
         var digitsOnly = new string(value.Where(char.IsDigit).ToArray());
-        return digitsOnly.Length <= 9 ? digitsOnly : digitsOnly[..9];
+        return digitsOnly.Length <= maxLength ? digitsOnly : digitsOnly[..maxLength];
     }
 
     private void AskDeleteCollector()

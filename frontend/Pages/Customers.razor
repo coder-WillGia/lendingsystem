@@ -109,14 +109,21 @@
                                 </div>
                                 <div class="field-group">
                                     <label>Documento</label>
-                                    <input class="field-input" @bind="createCustomerModel.NationalId" placeholder="Ej: 10777888999" />
+                                    <input class="field-input"
+                                           @bind:get="createCustomerModel.NationalId"
+                                           @bind:set="value => createCustomerModel.NationalId = NormalizeDigits(value, 12)"
+                                           @bind:event="oninput"
+                                           inputmode="numeric"
+                                           maxlength="12"
+                                           placeholder="Ej: 10777888999" />
                                     <ValidationMessage For="@(() => createCustomerModel.NationalId)" />
                                 </div>
                                 <div class="field-group">
                                     <label>Teléfono</label>
                                     <input class="field-input"
-                                           value="@createCustomerModel.PhoneNumber"
-                                           @oninput="HandleCreateCustomerPhoneInput"
+                                           @bind:get="createCustomerModel.PhoneNumber"
+                                           @bind:set="value => createCustomerModel.PhoneNumber = NormalizeDigits(value, 9)"
+                                           @bind:event="oninput"
                                            inputmode="numeric"
                                            maxlength="9"
                                            placeholder="Ej: 999888777" />
@@ -269,14 +276,20 @@
                                 </div>
                                 <div class="field-group">
                                     <label>Documento</label>
-                                    <input class="field-input" @bind="editCustomerModel.NationalId" />
+                                    <input class="field-input"
+                                           @bind:get="editCustomerModel.NationalId"
+                                           @bind:set="value => editCustomerModel.NationalId = NormalizeDigits(value, 12)"
+                                           @bind:event="oninput"
+                                           inputmode="numeric"
+                                           maxlength="12" />
                                     <ValidationMessage For="@(() => editCustomerModel.NationalId)" />
                                 </div>
                                 <div class="field-group">
                                     <label>Teléfono</label>
                                     <input class="field-input"
-                                           value="@editCustomerModel.PhoneNumber"
-                                           @oninput="HandleEditCustomerPhoneInput"
+                                           @bind:get="editCustomerModel.PhoneNumber"
+                                           @bind:set="value => editCustomerModel.PhoneNumber = NormalizeDigits(value, 9)"
+                                           @bind:event="oninput"
                                            inputmode="numeric"
                                            maxlength="9" />
                                     <ValidationMessage For="@(() => editCustomerModel.PhoneNumber)" />
@@ -555,16 +568,6 @@
         await RefreshEditCustomerAddressPreview();
     }
 
-    private void HandleCreateCustomerPhoneInput(ChangeEventArgs args)
-    {
-        createCustomerModel.PhoneNumber = NormalizePeruvianPhone(args.Value?.ToString());
-    }
-
-    private void HandleEditCustomerPhoneInput(ChangeEventArgs args)
-    {
-        editCustomerModel.PhoneNumber = NormalizePeruvianPhone(args.Value?.ToString());
-    }
-
     private async Task RefreshCreateCustomerAddressPreview()
     {
         createCustomerAddressPreview = await ResolveAddressPreview(
@@ -697,7 +700,7 @@
     private static string DisplayValue(string? value) =>
         string.IsNullOrWhiteSpace(value) ? "No registrado" : value;
 
-    private static string NormalizePeruvianPhone(string? value)
+    private static string NormalizeDigits(string? value, int maxLength)
     {
         if (string.IsNullOrWhiteSpace(value))
         {
@@ -705,7 +708,7 @@
         }
 
         var digitsOnly = new string(value.Where(char.IsDigit).ToArray());
-        return digitsOnly.Length <= 9 ? digitsOnly : digitsOnly[..9];
+        return digitsOnly.Length <= maxLength ? digitsOnly : digitsOnly[..maxLength];
     }
 
     private sealed class CreateCustomerFormModel
