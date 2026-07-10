@@ -27,17 +27,25 @@ if (!string.IsNullOrEmpty(port))
 // ─── OpenAPI & Custom Endpoint Mapping ─────────────────────────────────────────
 builder.Services.AddOpenApi();
 
-// Configurar política de CORS para permitir cookies desde el Frontend (puerto 5001)
+// Configurar política de CORS para permitir cookies desde el Frontend (dinámico desde FRONTEND_URL, requerido)
+var allowedOrigin = Environment.GetEnvironmentVariable("FRONTEND_URL");
+if (string.IsNullOrWhiteSpace(allowedOrigin))
+{
+    throw new InvalidOperationException("La variable de entorno 'FRONTEND_URL' no está configurada en las variables de entorno.");
+}
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("BlazorClient", policy =>
     {
-        policy.WithOrigins("http://localhost:5001")
+        policy.WithOrigins(allowedOrigin)
               .AllowAnyMethod()
               .AllowAnyHeader()
               .AllowCredentials(); // Obligatorio para permitir el envío de cookies HttpOnly
     });
 });
+
+
 
 // ─── HTTP Context & Tenant Provider ───────────────────────────────────────────
 builder.Services.AddHttpContextAccessor();
