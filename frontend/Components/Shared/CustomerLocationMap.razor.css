@@ -1,9 +1,26 @@
 .customer-map-shell {
     display: grid;
     gap: 0.75rem;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    box-sizing: border-box;
 }
 
-.customer-map-canvas {
+.customer-location-map,
+.customer-location-map > div,
+.customer-map-canvas,
+.leaflet-map-container,
+.leaflet-map-container :global(.leaflet-container) {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.customer-map-canvas,
+.leaflet-map-container {
+    display: block;
     width: 100%;
     border-radius: 22px;
     overflow: hidden;

@@ -330,6 +330,28 @@
                                         @(editCustomerModel.IsActive ? "Activo" : "Inactivo")
                                     </button>
                                 </div>
+                                <div class="field-group field-span-2">
+                                    <label>Dirección</label>
+                                    <div class="geocoding-search-box">
+                                        <input class="field-input search-input"
+                                               @bind="editCustomerGeocodingAddress"
+                                               @bind:event="onchange"
+                                               @onkeydown="HandleEditGeocodingKeyDown"
+                                               placeholder="Ej: Jirón Tacna, Santiago de Surco, Lima"
+                                               disabled="@isSearchingEditGeocoding" />
+                                        <button type="button" class="primary-btn search-btn"
+                                                @onclick="SearchEditGeocodingAddress"
+                                                disabled="@(isSearchingEditGeocoding || string.IsNullOrWhiteSpace(editCustomerGeocodingAddress))">
+                                            @(isSearchingEditGeocoding ? "Buscando..." : "Buscar")
+                                        </button>
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(editCustomerGeocodingStatusMessage))
+                                    {
+                                        <span class="geocoding-status-message @editCustomerGeocodingStatusClass">
+                                            @editCustomerGeocodingStatusMessage
+                                        </span>
+                                    }
+                                </div>
                             </div>
                         </section>
 
@@ -338,7 +360,8 @@
                                 <span>Dirección detectada</span>
                                 <strong>@editCustomerAddressPreview</strong>
                             </div>
-                            <CustomerLocationMap Latitude="@editCustomerModel.Latitude"
+                            <CustomerLocationMap @ref="_editMapRef"
+                                                 Latitude="@editCustomerModel.Latitude"
                                                  Longitude="@editCustomerModel.Longitude"
                                                  Interactive="true"
                                                  Height="320px"
@@ -409,6 +432,12 @@
     private string? createCustomerGeocodingStatusMessage;
     private string createCustomerGeocodingStatusClass = string.Empty;
     private System.Threading.CancellationTokenSource? _geocodingCts;
+    private CustomerLocationMap? _editMapRef;
+    private string editCustomerGeocodingAddress = string.Empty;
+    private bool isSearchingEditGeocoding;
+    private string? editCustomerGeocodingStatusMessage;
+    private string editCustomerGeocodingStatusClass = string.Empty;
+    private System.Threading.CancellationTokenSource? _editGeocodingCts;
 
     private string selectedCustomerName => selectedCustomerDetail?.Name ?? selectedCustomerRow?.FullName ?? "este cliente";
 
@@ -685,6 +714,10 @@
         };
 
         editCustomerAddressPreview = DisplayValue(selectedCustomerDetail.Address);
+        editCustomerGeocodingAddress = selectedCustomerDetail.Address ?? string.Empty;
+        editCustomerGeocodingStatusMessage = null;
+        editCustomerGeocodingStatusClass = string.Empty;
+        isSearchingEditGeocoding = false;
         editCustomerModalError = null;
         showEditCustomerModal = true;
     }
@@ -693,6 +726,16 @@
     {
         showEditCustomerModal = false;
         editCustomerModalError = null;
+        editCustomerGeocodingAddress = string.Empty;
+        editCustomerGeocodingStatusMessage = null;
+        editCustomerGeocodingStatusClass = string.Empty;
+        isSearchingEditGeocoding = false;
+        if (_editGeocodingCts != null)
+        {
+            _editGeocodingCts.Cancel();
+            _editGeocodingCts.Dispose();
+            _editGeocodingCts = null;
+        }
     }
 
     private void ToggleCustomerState()
@@ -728,6 +771,95 @@
             editCustomerModel.Latitude,
             editCustomerModel.Longitude,
             editCustomerAddressPreview);
+    }
+
+    private async Task HandleEditGeocodingKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await SearchEditGeocodingAddress();
+        }
+    }
+
+    private async Task SearchEditGeocodingAddress()
+    {
+        if (isSearchingEditGeocoding)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(editCustomerGeocodingAddress) || editCustomerGeocodingAddress.Trim().Length < 3)
+        {
+            editCustomerGeocodingStatusMessage = "Ingresa una dirección de al menos 3 caracteres para buscar.";
+            editCustomerGeocodingStatusClass = "error";
+            return;
+        }
+
+        _editGeocodingCts?.Cancel();
+        _editGeocodingCts?.Dispose();
+        _editGeocodingCts = new System.Threading.CancellationTokenSource();
+        var token = _editGeocodingCts.Token;
+
+        isSearchingEditGeocoding = true;
+        editCustomerGeocodingStatusMessage = "Buscando ubicación...";
+        editCustomerGeocodingStatusClass = "info";
+        StateHasChanged();
+
+        try
+        {
+            var encodedAddress = Uri.EscapeDataString(editCustomerGeocodingAddress.Trim());
+            var response = await Api.GetAsync($"api/v1/geocoding/search?address={encodedAddress}");
+
+            if (token.IsCancellationRequested) return;
+
+            if (response.IsSuccessStatusCode)
+            {
+                var result = await response.Content.ReadFromJsonAsync<GeocodingSearchResponse>(cancellationToken: token);
+                if (result != null)
+                {
+                    editCustomerModel.Latitude = result.Latitude;
+                    editCustomerModel.Longitude = result.Longitude;
+                    editCustomerAddressPreview = result.DisplayName;
+
+                    if (_editMapRef != null)
+                    {
+                        await _editMapRef.SetLocationAsync(result.Latitude, result.Longitude, 16);
+                    }
+
+                    editCustomerGeocodingStatusMessage = "Ubicación encontrada y centrada en el mapa.";
+                    editCustomerGeocodingStatusClass = "success";
+                }
+                else
+                {
+                    editCustomerGeocodingStatusMessage = "No se encontró una ubicación para esa dirección.";
+                    editCustomerGeocodingStatusClass = "error";
+                }
+            }
+            else
+            {
+                editCustomerGeocodingStatusMessage = "No se encontró una ubicación para esa dirección.";
+                editCustomerGeocodingStatusClass = "error";
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception)
+        {
+            if (!token.IsCancellationRequested)
+            {
+                editCustomerGeocodingStatusMessage = "No fue posible consultar la ubicación. Inténtalo nuevamente.";
+                editCustomerGeocodingStatusClass = "error";
+            }
+        }
+        finally
+        {
+            if (!token.IsCancellationRequested)
+            {
+                isSearchingEditGeocoding = false;
+                StateHasChanged();
+            }
+        }
     }
 
     private async Task<string> ResolveAddressPreview(double latitude, double longitude, string fallback)

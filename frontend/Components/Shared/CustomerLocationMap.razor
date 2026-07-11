@@ -1,8 +1,8 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
-<div class="customer-map-shell">
-    <div id="@_mapElementId" class="customer-map-canvas @CssClass" style="height:@Height;"></div>
+<div class="customer-map-shell customer-location-map">
+    <div id="@_mapElementId" class="customer-map-canvas leaflet-map-container @CssClass" style="height:@Height;"></div>
     @if (!string.IsNullOrWhiteSpace(Caption))
     {
         <p class="customer-map-caption">@Caption</p>
