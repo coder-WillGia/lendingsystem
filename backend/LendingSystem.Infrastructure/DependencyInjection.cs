@@ -1,4 +1,5 @@
 using LendingSystem.Infrastructure.Modules;
+using LendingSystem.Infrastructure.Modules.Geocoding;
 using LendingSystem.Infrastructure.Persistence;
 using LendingSystem.Infrastructure.Security;
 using Microsoft.Extensions.Configuration;
@@ -14,7 +15,8 @@ namespace LendingSystem.Infrastructure
                 .AddPersistenceInfrastructure(configuration)
                 .AddAuthenticationInfrastructure(configuration)
                 .AddAuthorizationInfrastructure()
-                .AddFeatureModules();
+                .AddFeatureModules()
+                .AddGeocodingModule(configuration);
 
             // Registrar HttpClient tipado para el servicio de Geolocalización
             services.AddHttpClient<LendingSystem.Core.Modules.Shared.Application.Ports.IReverseGeocodingService, LendingSystem.Infrastructure.Modules.Shared.Geolocation.NominatimReverseGeocodingService>(client =>

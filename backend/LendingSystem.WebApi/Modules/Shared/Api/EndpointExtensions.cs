@@ -9,6 +9,7 @@ using LendingSystem.WebApi.Modules.CollectorAppCredentials.Api;
 using LendingSystem.WebApi.Modules.Collectors.Api;
 using LendingSystem.WebApi.Modules.LauncherSecrets.Api;
 using LendingSystem.WebApi.Modules.ApkBuilds.Api;
+using LendingSystem.WebApi.Modules.Geocoding;
 
 namespace LendingSystem.WebApi.Modules.Shared.Api
 {
@@ -25,6 +26,7 @@ namespace LendingSystem.WebApi.Modules.Shared.Api
             app.MapCollectorsEndpoints();
             app.MapLauncherSecretsEndpoints();
             app.MapApkBuildsEndpoints();
+            app.MapGeocodingModuleEndpoints();
 
             return app;
         }
