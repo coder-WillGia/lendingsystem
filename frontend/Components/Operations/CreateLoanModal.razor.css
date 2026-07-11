@@ -1,10 +1,18 @@
 .loan-modal-card {
     width: min(1180px, calc(100vw - 2rem));
+    height: min(860px, calc(100vh - 2.5rem));
     border-radius: 28px;
     overflow: hidden;
     background: rgba(255, 255, 255, 0.96);
     border: 1px solid rgba(131, 146, 184, 0.16);
     box-shadow: 0 24px 50px rgba(64, 76, 115, 0.12);
+}
+
+.loan-modal-body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
 }
 
 .modal-kicker {
@@ -23,7 +31,9 @@
     display: grid;
     grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
     gap: 1rem;
-    align-items: start;
+    align-items: stretch;
+    flex: 1 1 auto;
+    min-height: 0;
 }
 
 .loan-form-panel,
@@ -38,6 +48,17 @@
 .loan-form-panel,
 .loan-simulation-panel {
     padding: 1rem;
+}
+
+.loan-form-panel {
+    overflow: hidden;
+}
+
+.loan-simulation-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
 }
 
 .loan-form-grid {
@@ -131,11 +152,16 @@
 
 .simulation-table-card {
     margin-top: 0.95rem;
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
+    min-height: 0;
+    flex: 1 1 auto;
 }
 
 .table-head-inline {
     padding: 0.95rem 1rem 0;
+    flex: 0 0 auto;
 }
 
 .table-head-inline strong {
@@ -146,6 +172,13 @@
 
 .ops-table {
     margin: 0;
+}
+
+.simulation-table-card .table-responsive {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: auto;
 }
 
 .ops-table thead th,
@@ -182,11 +215,21 @@
     .simulation-summary-grid {
         grid-template-columns: 1fr;
     }
+
+    .loan-modal-card {
+        height: auto;
+        max-height: calc(100vh - 2rem);
+    }
+
+    .loan-modal-body {
+        overflow: auto;
+    }
 }
 
 @media (max-width: 640px) {
     .loan-modal-card {
         width: min(calc(100vw - 1rem), 100%);
+        height: auto;
         border-radius: 22px;
     }
 

@@ -11,7 +11,7 @@
             <button type="button" class="icon-close" @onclick="() => OnClose.InvokeAsync()">&times;</button>
         </div>
 
-        <div class="modal-body">
+        <div class="modal-body loan-modal-body">
             @if (!string.IsNullOrWhiteSpace(ErrorMessage))
             {
                 <div class="ops-banner ops-banner-error">@ErrorMessage</div>
