@@ -251,6 +251,10 @@
     width: min(1080px, calc(100vw - 2rem));
 }
 
+.create-customer-modal-card {
+    width: min(1112px, calc(100vw - 2rem));
+}
+
 .customer-detail-modal-card {
     width: min(960px, calc(100vw - 2rem));
 }
