@@ -4,7 +4,7 @@
     <div class="loan-card-top">
         <div class="loan-card-identity">
             <h2 title="@Customer.FullName">@Customer.FullName</h2>
-            <p class="loan-card-document">DNI: @DisplayValue(ActiveLoan?.CustomerNationalId)</p>
+            <p class="loan-card-document">DNI: @DisplayValue(Customer.NationalId)</p>
             <p class="loan-card-phone">Tel. @DisplayValue(Customer.PhoneNumber)</p>
         </div>
         <span class="loan-state-chip @LoanStateClass">@LoanStateLabel</span>

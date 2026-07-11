@@ -16,6 +16,7 @@ namespace LendingSystem.Core.Modules.Customers.Application.UseCases.GetTenantCus
         Guid CustomerId,
         string FullName,
         string PhoneNumber,
-        bool IsActive
+        bool IsActive,
+        string NationalId
     );
 }

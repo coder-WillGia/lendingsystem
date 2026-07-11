@@ -30,7 +30,8 @@ namespace LendingSystem.Core.Modules.Customers.Application.UseCases.GetTenantCus
                 c.Id,
                 c.Name,
                 c.PhoneNumber,
-                c.IsActive
+                c.IsActive,
+                c.NationalId
             )).ToList();
 
             return PagedResult<CustomerListItemDto>.Create(dtos, totalCount, page, pageSize);
