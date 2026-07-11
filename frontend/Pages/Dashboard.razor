@@ -5,25 +5,6 @@
 <PageTitle>Dashboard - LendingSystem</PageTitle>
 
 <div class="mvp-dashboard">
-    <section class="hero-card">
-        <div>
-            <span class="hero-kicker">Panel Principal</span>
-            <h1>Dashboard operativo</h1>
-            <p>
-                Vista rápida del MVP para monitorear la operación diaria de cobradores,
-                clientes y cartera activa.
-            </p>
-        </div>
-
-        @if (AuthState.IsAuthenticated)
-        {
-            <div class="hero-user-chip">
-                <span>Usuario actual</span>
-                <strong>@AuthState.FullName</strong>
-                <small>@AuthState.UserRole</small>
-            </div>
-        }
-    </section>
 
     <section class="stats-grid">
         @foreach (var item in DashboardStats)
