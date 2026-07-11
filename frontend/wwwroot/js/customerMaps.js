@@ -62,7 +62,9 @@ window.customerMaps = (() => {
             });
         }
 
-        setTimeout(() => map.invalidateSize(), 80);
+        requestAnimationFrame(() => map.invalidateSize());
+        setTimeout(() => map.invalidateSize(), 120);
+        setTimeout(() => map.invalidateSize(), 260);
 
         maps.set(elementId, { map, marker });
     }
@@ -106,7 +108,8 @@ window.customerMaps = (() => {
         const latlng = L.latLng(latitude, longitude);
         entry.marker.setLatLng(latlng);
         entry.map.setView(latlng, zoom ?? 16);
-        setTimeout(() => entry.map.invalidateSize(), 50);
+        requestAnimationFrame(() => entry.map.invalidateSize());
+        setTimeout(() => entry.map.invalidateSize(), 120);
     }
 
     return {

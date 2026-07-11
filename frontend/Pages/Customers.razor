@@ -188,7 +188,33 @@
     <div class="modal-backdrop" @onclick="CloseCustomerDetailModal">
         <div class="modal-card customer-detail-modal-card" @onclick:stopPropagation>
             <div class="modal-header detail-modal-header">
-                <h3>Ficha del cliente</h3>
+                <div class="detail-header-title">
+                    <h3>Ficha del cliente</h3>
+                </div>
+                @if (selectedCustomerDetail is not null && !isCustomerDetailLoading)
+                {
+                    <div class="detail-header-actions">
+                        <button class="header-action-btn" @onclick="EnterCustomerEditMode">
+                            <span class="icon-shell blue">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M12.146.854a.5.5 0 0 1 .708 0l2.292 2.292a.5.5 0 0 1 0 .708L4.207 14.793 1 15l.207-3.207z"/>
+                                    <path fill-rule="evenodd" d="M1 13.5V16h2.5l8.354-8.354-2.5-2.5z"/>
+                                </svg>
+                            </span>
+                            <span>Editar cliente</span>
+                        </button>
+
+                        <button class="header-action-btn danger" disabled="@isDeleting" @onclick="AskDeleteCustomer">
+                            <span class="icon-shell rose">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0A.5.5 0 0 1 8.5 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/>
+                                    <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2h4.118a1 1 0 0 1 .95-.684h2.864a1 1 0 0 1 .95.684H14.5zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
+                                </svg>
+                            </span>
+                            <span>Eliminar cliente</span>
+                        </button>
+                    </div>
+                }
                 <button class="icon-close" @onclick="CloseCustomerDetailModal">&times;</button>
             </div>
 
@@ -202,8 +228,8 @@
             {
                 <div class="modal-body customer-detail-body">
                     <section class="customer-summary-card">
-                        <div class="customer-layout">
-                            <div class="customer-main-panel">
+                        <div class="customer-detail-layout">
+                            <div class="customer-main-panel customer-detail-panel">
                                 <div class="customer-summary-head">
                                     <div>
                                         <span class="detail-kicker">Detalle</span>
@@ -231,39 +257,17 @@
                                         <span>Dirección</span>
                                         <strong>@DisplayValue(selectedCustomerDetail.Address)</strong>
                                     </div>
-                                    <div class="wide-detail-cell map-section-cell">
-                                        <span>Ubicación en mapa</span>
-                                        <div class="readonly-map-card">
-                                            <CustomerLocationMap Latitude="@selectedCustomerDetail.Latitude"
-                                                                 Longitude="@selectedCustomerDetail.Longitude"
-                                                                 Interactive="false"
-                                                                 Height="270px"
-                                                                 Caption="Ubicación referencial del cliente. Este mapa es solo de consulta." />
-                                        </div>
-                                    </div>
                                 </div>
                             </div>
 
-                            <aside class="customer-action-column">
-                                <button class="icon-action-btn" @onclick="EnterCustomerEditMode">
-                                    <span class="icon-shell blue">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                                            <path d="M12.146.854a.5.5 0 0 1 .708 0l2.292 2.292a.5.5 0 0 1 0 .708L4.207 14.793 1 15l.207-3.207z"/>
-                                            <path fill-rule="evenodd" d="M1 13.5V16h2.5l8.354-8.354-2.5-2.5z"/>
-                                        </svg>
-                                    </span>
-                                    <span>Editar cliente</span>
-                                </button>
-
-                                <button class="icon-action-btn danger" disabled="@isDeleting" @onclick="AskDeleteCustomer">
-                                    <span class="icon-shell rose">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                                            <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0A.5.5 0 0 1 8.5 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/>
-                                            <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2h4.118a1 1 0 0 1 .95-.684h2.864a1 1 0 0 1 .95.684H14.5zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
-                                        </svg>
-                                    </span>
-                                    <span>Eliminar cliente</span>
-                                </button>
+                            <aside class="customer-map-panel">
+                                <div class="readonly-map-card customer-detail-map-card">
+                                    <CustomerLocationMap Latitude="@selectedCustomerDetail.Latitude"
+                                                         Longitude="@selectedCustomerDetail.Longitude"
+                                                         Interactive="false"
+                                                         Height="300px"
+                                                         Caption="Ubicación referencial del cliente. Este mapa es solo de consulta." />
+                                </div>
                             </aside>
                         </div>
                     </section>
