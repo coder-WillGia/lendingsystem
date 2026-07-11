@@ -98,9 +98,21 @@ window.customerMaps = (() => {
         maps.delete(elementId);
     }
 
+    function setMarkerPosition(elementId, latitude, longitude, zoom) {
+        const entry = maps.get(elementId);
+        if (!entry) {
+            return;
+        }
+        const latlng = L.latLng(latitude, longitude);
+        entry.marker.setLatLng(latlng);
+        entry.map.setView(latlng, zoom ?? 16);
+        setTimeout(() => entry.map.invalidateSize(), 50);
+    }
+
     return {
         initialize: buildMap,
         destroy,
-        getBrowserLocation
+        getBrowserLocation,
+        setMarkerPosition
     };
 })();

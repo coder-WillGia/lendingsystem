@@ -367,3 +367,36 @@ a:hover, .btn-link:hover {
         font-size: 0.78rem;
     }
 }
+
+/* Geocoding Search Box styling */
+.geocoding-search-box {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    width: 100%;
+    margin-top: 4px;
+}
+.geocoding-search-box .search-input {
+    flex: 1;
+}
+.geocoding-search-box .search-btn {
+    white-space: nowrap;
+    padding: 8px 16px;
+    height: 42px;
+    font-size: 14px;
+}
+.geocoding-status-message {
+    font-size: 12px;
+    margin-top: 6px;
+    display: block;
+    font-weight: 500;
+}
+.geocoding-status-message.info {
+    color: var(--accent-primary);
+}
+.geocoding-status-message.success {
+    color: var(--success-color);
+}
+.geocoding-status-message.error {
+    color: var(--error-color);
+}

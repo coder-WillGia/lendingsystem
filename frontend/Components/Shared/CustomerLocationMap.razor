@@ -61,6 +61,16 @@
         await OnLocationChanged.InvokeAsync(new MapLocationChangedEventArgs(latitude, longitude));
     }
 
+    public async Task SetLocationAsync(double latitude, double longitude, int zoom)
+    {
+        Latitude = latitude;
+        Longitude = longitude;
+        _lastLatitude = latitude;
+        _lastLongitude = longitude;
+        await JS.InvokeVoidAsync("customerMaps.setMarkerPosition", _mapElementId, latitude, longitude, zoom);
+        StateHasChanged();
+    }
+
     public async ValueTask DisposeAsync()
     {
         try

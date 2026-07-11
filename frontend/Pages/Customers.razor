@@ -14,7 +14,6 @@
         <div>
             <span class="section-kicker">Directorio</span>
             <h1>Clientes</h1>
-            <p>Registra clientes y prepara la base mínima para originación de préstamos.</p>
         </div>
         <button class="primary-btn" @onclick="OpenCreateCustomerModal">+ Crear cliente</button>
     </section>
@@ -133,6 +132,28 @@
                                     <label>Razón social</label>
                                     <input class="field-input" @bind="createCustomerModel.BusinessName" placeholder="Ej: Bodega Silva" />
                                 </div>
+                                <div class="field-group">
+                                    <label>Dirección</label>
+                                    <div class="geocoding-search-box">
+                                        <input class="field-input search-input" 
+                                               @bind="createCustomerGeocodingAddress" 
+                                               @bind:event="onchange"
+                                               @onkeydown="HandleCreateGeocodingKeyDown"
+                                               placeholder="Ej: Jirón Tacna, Santiago de Surco, Lima" 
+                                               disabled="@isSearchingGeocoding" />
+                                        <button type="button" class="primary-btn search-btn" 
+                                                @onclick="SearchCreateGeocodingAddress" 
+                                                disabled="@(isSearchingGeocoding || string.IsNullOrWhiteSpace(createCustomerGeocodingAddress))">
+                                            @(isSearchingGeocoding ? "Buscando..." : "Buscar")
+                                        </button>
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(createCustomerGeocodingStatusMessage))
+                                    {
+                                        <span class="geocoding-status-message @createCustomerGeocodingStatusClass">
+                                            @createCustomerGeocodingStatusMessage
+                                        </span>
+                                    }
+                                </div>
                             </div>
                         </section>
 
@@ -141,7 +162,8 @@
                                 <span>Dirección detectada</span>
                                 <strong>@createCustomerAddressPreview</strong>
                             </div>
-                            <CustomerLocationMap Latitude="@createCustomerModel.Latitude"
+                            <CustomerLocationMap @ref="_createMapRef"
+                                                 Latitude="@createCustomerModel.Latitude"
                                                  Longitude="@createCustomerModel.Longitude"
                                                  Interactive="true"
                                                  Height="320px"
@@ -376,6 +398,14 @@
     private CreateCustomerFormModel createCustomerModel = new();
     private UpdateCustomerFormModel editCustomerModel = new();
 
+    // Geocoding Search state fields
+    private CustomerLocationMap? _createMapRef;
+    private string createCustomerGeocodingAddress = string.Empty;
+    private bool isSearchingGeocoding;
+    private string? createCustomerGeocodingStatusMessage;
+    private string createCustomerGeocodingStatusClass = string.Empty;
+    private System.Threading.CancellationTokenSource? _geocodingCts;
+
     private string selectedCustomerName => selectedCustomerDetail?.Name ?? selectedCustomerRow?.FullName ?? "este cliente";
 
     private List<TenantCustomerResponse> FilteredCustomers =>
@@ -443,7 +473,112 @@
     {
         showCreateCustomerModal = false;
         createCustomerModalError = null;
+        
+        // Limpiar estado de geocodificacion al cerrar
+        createCustomerGeocodingAddress = string.Empty;
+        createCustomerGeocodingStatusMessage = null;
+        createCustomerGeocodingStatusClass = string.Empty;
+        isSearchingGeocoding = false;
+        if (_geocodingCts != null)
+        {
+            _geocodingCts.Cancel();
+            _geocodingCts.Dispose();
+            _geocodingCts = null;
+        }
     }
+
+    private async Task HandleCreateGeocodingKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await SearchCreateGeocodingAddress();
+        }
+    }
+
+    private async Task SearchCreateGeocodingAddress()
+    {
+        if (isSearchingGeocoding)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(createCustomerGeocodingAddress) || createCustomerGeocodingAddress.Trim().Length < 3)
+        {
+            createCustomerGeocodingStatusMessage = "Ingresa una dirección de al menos 3 caracteres para buscar.";
+            createCustomerGeocodingStatusClass = "error";
+            return;
+        }
+
+        // Cancelar busquedas previas activas
+        _geocodingCts?.Cancel();
+        _geocodingCts?.Dispose();
+        _geocodingCts = new System.Threading.CancellationTokenSource();
+        var token = _geocodingCts.Token;
+
+        isSearchingGeocoding = true;
+        createCustomerGeocodingStatusMessage = "Buscando ubicación...";
+        createCustomerGeocodingStatusClass = "info";
+        StateHasChanged();
+
+        try
+        {
+            var encodedAddress = Uri.EscapeDataString(createCustomerGeocodingAddress.Trim());
+            var response = await Api.GetAsync($"api/v1/geocoding/search?address={encodedAddress}");
+
+            if (token.IsCancellationRequested) return;
+
+            if (response.IsSuccessStatusCode)
+            {
+                var result = await response.Content.ReadFromJsonAsync<GeocodingSearchResponse>(cancellationToken: token);
+                if (result != null)
+                {
+                    createCustomerModel.Latitude = result.Latitude;
+                    createCustomerModel.Longitude = result.Longitude;
+                    createCustomerAddressPreview = result.DisplayName;
+                    
+                    if (_createMapRef != null)
+                    {
+                        await _createMapRef.SetLocationAsync(result.Latitude, result.Longitude, 16);
+                    }
+
+                    createCustomerGeocodingStatusMessage = "Ubicación encontrada y centrada en el mapa.";
+                    createCustomerGeocodingStatusClass = "success";
+                }
+                else
+                {
+                    createCustomerGeocodingStatusMessage = "No se encontró una ubicación para esa dirección.";
+                    createCustomerGeocodingStatusClass = "error";
+                }
+            }
+            else
+            {
+                createCustomerGeocodingStatusMessage = "No se encontró una ubicación para esa dirección.";
+                createCustomerGeocodingStatusClass = "error";
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Ignorar cancelaciones
+        }
+        catch (Exception)
+        {
+            if (!token.IsCancellationRequested)
+            {
+                createCustomerGeocodingStatusMessage = "No fue posible consultar la ubicación. Inténtalo nuevamente.";
+                createCustomerGeocodingStatusClass = "error";
+            }
+        }
+        finally
+        {
+            if (!token.IsCancellationRequested)
+            {
+                isSearchingGeocoding = false;
+                StateHasChanged();
+            }
+        }
+    }
+
+    private sealed record GeocodingSearchResponse(double Latitude, double Longitude, string DisplayName);
 
     private async Task SubmitCreateCustomer()
     {

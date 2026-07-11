@@ -33,7 +33,7 @@ namespace LendingSystem.WebApi.Modules.Geocoding.Api
         {
             if (string.IsNullOrWhiteSpace(address))
             {
-                return Results.BadRequest(new { Message = "Debes proveer una dirección en el parámetro 'address'." });
+                return Results.BadRequest(new { Message = "La dirección de búsqueda no puede estar vacía. Por favor, ingresa una dirección física válida." });
             }
 
             var query = new SearchAddressQuery(address);

@@ -22,7 +22,7 @@ namespace LendingSystem.Core.Modules.Geocoding.Application.UseCases.SearchAddres
             {
                 return Result<GeocodingResult>.Failure(
                     ResultErrorType.ValidationError,
-                    "La dirección a buscar no puede estar vacía.");
+                    "La dirección de búsqueda no puede estar vacía. Por favor, ingresa una dirección física válida.");
             }
 
             var result = await _geocodingService.SearchAddressAsync(request.Address.Trim(), cancellationToken);
@@ -31,7 +31,7 @@ namespace LendingSystem.Core.Modules.Geocoding.Application.UseCases.SearchAddres
             {
                 return Result<GeocodingResult>.Failure(
                     ResultErrorType.ValidationError,
-                    "No se pudo resolver la dirección ingresada a coordenadas.");
+                    "No se encontraron coordenadas para la dirección ingresada. Por favor, verifica que la dirección esté bien escrita e intenta detallar calle, número, distrito o ciudad.");
             }
 
             return Result<GeocodingResult>.Success(result);
