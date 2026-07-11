@@ -9,7 +9,7 @@ using LendingSystem.WebApi.Modules.CollectorAppCredentials.Api;
 using LendingSystem.WebApi.Modules.Collectors.Api;
 using LendingSystem.WebApi.Modules.LauncherSecrets.Api;
 using LendingSystem.WebApi.Modules.ApkBuilds.Api;
-using LendingSystem.WebApi.Modules.Geocoding;
+using LendingSystem.WebApi.Modules.Geocoding.Api;
 
 namespace LendingSystem.WebApi.Modules.Shared.Api
 {

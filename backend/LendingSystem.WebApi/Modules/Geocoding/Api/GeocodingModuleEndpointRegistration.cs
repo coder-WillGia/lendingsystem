@@ -1,7 +1,7 @@
 using LendingSystem.WebApi.Modules.Geocoding.Api;
 using Microsoft.AspNetCore.Routing;
 
-namespace LendingSystem.WebApi.Modules.Geocoding
+namespace LendingSystem.WebApi.Modules.Geocoding.Api
 {
     public static class GeocodingModuleEndpointRegistration
     {
