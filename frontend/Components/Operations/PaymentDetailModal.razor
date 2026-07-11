@@ -1,0 +1,46 @@
+@using LendingSystem.Frontend.Models.Responses
+
+<div class="modal-backdrop" @onclick="() => OnClose.InvokeAsync()">
+    <div class="modal-card payment-detail-modal-card" @onclick:stopPropagation>
+        <div class="modal-header">
+            <div>
+                <span class="modal-kicker">Pago</span>
+                <h3>Pago de la cuota #@Payment.InstallmentNumber</h3>
+            </div>
+            <button type="button" class="icon-close" @onclick="() => OnClose.InvokeAsync()">&times;</button>
+        </div>
+
+        <div class="modal-body payment-detail-body">
+            <div class="payment-detail-grid">
+                <div>
+                    <span>Monto pagado</span>
+                    <strong>@FormatCurrency(Payment.AmountPaid)</strong>
+                </div>
+                <div>
+                    <span>Fecha</span>
+                    <strong>@Payment.PaidAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</strong>
+                </div>
+                <div>
+                    <span>Cobrador</span>
+                    <strong>@DisplayValue(Payment.CollectorName)</strong>
+                </div>
+                <div>
+                    <span>Dirección</span>
+                    <strong>@DisplayValue(Payment.CollectionAddress)</strong>
+                </div>
+                <div class="payment-detail-notes">
+                    <span>Notas</span>
+                    <strong>@DisplayValue(Payment.Notes)</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public PaymentHistoryItemResponse Payment { get; set; } = default!;
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private static string FormatCurrency(decimal value) => $"S/ {value:N2}";
+    private static string DisplayValue(string? value) => string.IsNullOrWhiteSpace(value) ? "-" : value;
+}

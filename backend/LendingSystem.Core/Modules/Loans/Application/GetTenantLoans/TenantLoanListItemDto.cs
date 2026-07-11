@@ -15,6 +15,9 @@ namespace LendingSystem.Core.Modules.Loans.Application.GetTenantLoans
         /// <summary>Nombre completo del cliente.</summary>
         string CustomerName,
 
+        /// <summary>Documento de identidad (DNI/RUC) del cliente.</summary>
+        string CustomerNationalId,
+
         /// <summary>Monto de capital original prestado, sin intereses. En soles.</summary>
         decimal PrincipalAmount,
 

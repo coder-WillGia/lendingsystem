@@ -16,6 +16,7 @@ namespace LendingSystem.Frontend.Models.Responses
         public Guid Id { get; set; }
         public Guid CustomerId { get; set; }
         public string CustomerName { get; set; } = string.Empty;
+        public string? CustomerNationalId { get; set; }
         public decimal PrincipalAmount { get; set; }
         public decimal InterestRate { get; set; }
         public decimal TotalToPay { get; set; }

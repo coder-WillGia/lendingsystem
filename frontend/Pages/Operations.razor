@@ -13,12 +13,25 @@
     <section class="ops-hero">
         <div class="ops-hero-copy">
             <h1>Préstamos y Cobros</h1>
+            <div class="ops-hero-summary">
+                <div class="ops-summary-chip">
+                    <span>Clientes</span>
+                    <strong>@allCustomers.Count</strong>
+                </div>
+                <div class="ops-summary-chip">
+                    <span>Con préstamo</span>
+                    <strong>@allLoans.Select(loan => loan.CustomerId).Distinct().Count()</strong>
+                </div>
+                <div class="ops-summary-chip">
+                    <span>Sin préstamo</span>
+                    <strong>@allCustomers.Count(customer => !allLoans.Any(loan => loan.CustomerId == customer.CustomerId))</strong>
+                </div>
+            </div>
         </div>
 
         <div class="ops-hero-side">
-            <button class="ops-primary-btn" disabled="@(selectedCustomerForCreateLoan is null)" @onclick="OpenHeroCreateLoanModal">
-                + Crear préstamo
-            </button>
+            <button type="button" class="ops-primary-btn ops-primary-link" @onclick="ScrollToCustomerGridAsync">Explorar cartera</button>
+            <p class="ops-hero-note">Crea el préstamo directamente desde la tarjeta del cliente que no tenga uno activo.</p>
         </div>
     </section>
 
@@ -34,31 +47,6 @@
 
     <section class="ops-tabs-card">
         <div class="ops-panel">
-            <div class="ops-filterbar">
-                <div class="ops-filters">
-                    <button class="filter-chip @(loanFilter == "all" ? "active" : "")" @onclick='() => SetLoanFilter("all")'>Todos</button>
-                    <button class="filter-chip @(loanFilter == "none" ? "active" : "")" @onclick='() => SetLoanFilter("none")'>Sin préstamo</button>
-                    <button class="filter-chip @(loanFilter == "active" ? "active" : "")" @onclick='() => SetLoanFilter("active")'>Préstamo activo</button>
-                    <button class="filter-chip @(loanFilter == "completed" ? "active" : "")" @onclick='() => SetLoanFilter("completed")'>Préstamo finalizado</button>
-                </div>
-                <input class="ops-search" @bind="searchTerm" @bind:event="oninput" placeholder="Buscar por nombre o teléfono" />
-            </div>
-
-            <div class="ops-summary-grid">
-                <article class="ops-metric-card">
-                    <span>Clientes</span>
-                    <strong>@allCustomers.Count</strong>
-                </article>
-                <article class="ops-metric-card">
-                    <span>Préstamos</span>
-                    <strong>@allLoans.Count</strong>
-                </article>
-                <article class="ops-metric-card">
-                    <span>Resultado actual</span>
-                    <strong>@FilteredCustomers.Count</strong>
-                </article>
-            </div>
-
             @if (isInitialLoading)
             {
                 <div class="ops-empty-card">
@@ -75,26 +63,15 @@
             }
             else
             {
-                <div class="loan-card-grid">
+                <div class="loan-card-grid" id="operations-customer-grid">
                     @foreach (var customer in VisibleCustomers)
                     {
                         <CustomerLoanCard Customer="customer"
                                           ActiveLoan="GetVisibleLoan(customer.CustomerId)"
                                           LoanHistoryCount="GetCustomerLoans(customer.CustomerId).Count"
                                           OnCreateLoan="OpenCreateLoanModal"
-                                          OnViewLoans="OpenCustomerLoansModal" />
+                                          OnViewLoan="OpenLoanDetailModal" />
                     }
-                </div>
-
-                <div class="ops-pagination-bar">
-                    <span class="ops-pagination-summary">
-                        Página @customerViewPage de @CustomerViewTotalPages
-                        · @FilteredCustomers.Count cliente(s) filtrado(s)
-                    </span>
-                    <div class="ops-pagination-actions">
-                        <button class="pager-btn" disabled="@(customerViewPage <= 1)" @onclick="PreviousCustomerPage">Anterior</button>
-                        <button class="pager-btn" disabled="@(customerViewPage >= CustomerViewTotalPages)" @onclick="NextCustomerPage">Siguiente</button>
-                    </div>
                 </div>
             }
         </div>
@@ -110,9 +87,9 @@
                      IsSimulating="isSimulatingLoan"
                      IsSubmitting="isCreatingLoan"
                      CanCreate="CanCreateLoan"
-                     ErrorMessage="createLoanError"
-                     SuccessMessage="createLoanSuccess"
-                     ValidationMessage="createLoanValidationMessage"
+                     ErrorMessage="@createLoanError"
+                     SuccessMessage="@createLoanSuccess"
+                     ValidationMessage="@createLoanValidationMessage"
                      OnClose="CloseCreateLoanModal"
                      OnSimulate="SimulateLoanAsync"
                      OnCreate="CreateLoanAsync"
@@ -121,31 +98,25 @@
                      OnPreviousSimulationPage="PreviousSimulationPage" />
 }
 
-@if (showCustomerLoansModal && selectedCustomerForLoans is not null)
-{
-    <CustomerLoansModal Customer="selectedCustomerForLoans"
-                        Loans="GetCustomerLoans(selectedCustomerForLoans.CustomerId)"
-                        OnClose="CloseCustomerLoansModal"
-                        OnViewLoanDetail="OpenLoanDetailModal" />
-}
-
 @if (showLoanDetailModal && selectedLoanForDetail is not null)
 {
     <LoanDetailModal Loan="selectedLoanForDetail"
                      Schedule="loanSchedule"
                      Payments="loanPayments"
-                     ActiveTab="loanDetailTab"
                      IsLoadingSchedule="isLoadingLoanSchedule"
-                     IsLoadingPayments="isLoadingLoanPayments"
                      IsSubmittingPayment="isSubmittingPayment"
-                     ErrorMessage="loanDetailError"
+                     ErrorMessage="@loanDetailError"
                      OnClose="CloseLoanDetailModal"
-                     OnChangeTab="ChangeLoanDetailTab"
                      OnOpenPayment="OpenPaymentModal"
+                     OnViewPayment="OpenPaymentDetailModal"
                      OnNextSchedulePage="NextSchedulePage"
-                     OnPreviousSchedulePage="PreviousSchedulePage"
-                     OnNextPaymentsPage="NextPaymentsPage"
-                     OnPreviousPaymentsPage="PreviousPaymentsPage" />
+                     OnPreviousSchedulePage="PreviousSchedulePage" />
+}
+
+@if (showPaymentDetailModal && selectedPaymentDetail is not null)
+{
+    <PaymentDetailModal Payment="selectedPaymentDetail"
+                        OnClose="ClosePaymentDetailModal" />
 }
 
 @if (showPaymentModal && selectedLoanForDetail is not null && selectedInstallmentForPayment is not null)
@@ -158,8 +129,8 @@
                               IsLoadingLocation="isLoadingPaymentLocation"
                               IsSubmitting="isSubmittingPayment"
                               CanSubmit="CanSubmitPayment"
-                              ErrorMessage="paymentError"
-                              SuccessMessage="paymentSuccess"
+                              ErrorMessage="@paymentError"
+                              SuccessMessage="@paymentSuccess"
                               OnClose="ClosePaymentModal"
                               OnConfirm="ConfirmPaymentAsync"
                               OnRetryLocation="ResolvePaymentLocationAsync"
@@ -192,18 +163,12 @@
     private string? createLoanValidationMessage;
     private string? lastSimulationKey;
 
-    private bool showCustomerLoansModal;
-    private TenantCustomerResponse? selectedCustomerForLoans;
-
     private bool showLoanDetailModal;
     private TenantLoanResponse? selectedLoanForDetail;
     private LoanScheduleResponse? loanSchedule;
     private PagedResponse<PaymentHistoryItemResponse>? loanPayments;
-    private string loanDetailTab = "schedule";
     private int loanSchedulePage = 1;
-    private int loanPaymentsPage = 1;
     private bool isLoadingLoanSchedule;
-    private bool isLoadingLoanPayments;
     private string? loanDetailError;
 
     private bool showPaymentModal;
@@ -215,6 +180,8 @@
     private string paymentNotes = string.Empty;
     private string? paymentError;
     private string? paymentSuccess;
+    private bool showPaymentDetailModal;
+    private PaymentHistoryItemResponse? selectedPaymentDetail;
 
     private List<TenantCustomerResponse> FilteredCustomers =>
         allCustomers
@@ -247,6 +214,11 @@
     protected override async Task OnInitializedAsync()
     {
         await LoadInitialDataAsync();
+    }
+
+    private async Task ScrollToCustomerGridAsync()
+    {
+        await JS.InvokeVoidAsync("customerMaps.scrollToElement", "operations-customer-grid");
     }
 
     private async Task LoadInitialDataAsync()
@@ -654,31 +626,16 @@
         }
     }
 
-    private Task OpenCustomerLoansModal(TenantCustomerResponse customer)
-    {
-        selectedCustomerForLoans = customer;
-        showCustomerLoansModal = true;
-        return Task.CompletedTask;
-    }
-
-    private Task CloseCustomerLoansModal()
-    {
-        showCustomerLoansModal = false;
-        selectedCustomerForLoans = null;
-        return Task.CompletedTask;
-    }
-
     private async Task OpenLoanDetailModal(TenantLoanResponse loan)
     {
         selectedLoanForDetail = loan;
         showLoanDetailModal = true;
-        showCustomerLoansModal = false;
-        loanDetailTab = "schedule";
         loanSchedulePage = 1;
-        loanPaymentsPage = 1;
         loanDetailError = null;
         loanPayments = null;
-        await LoadLoanScheduleAsync(loanSchedulePage);
+        await Task.WhenAll(
+            LoadLoanScheduleAsync(loanSchedulePage),
+            LoadLoanPaymentsAsync());
     }
 
     private Task CloseLoanDetailModal()
@@ -689,17 +646,6 @@
         loanPayments = null;
         loanDetailError = null;
         return Task.CompletedTask;
-    }
-
-    private async Task ChangeLoanDetailTab(string tab)
-    {
-        loanDetailTab = tab;
-        loanDetailError = null;
-
-        if (tab == "payments" && loanPayments is null)
-        {
-            await LoadLoanPaymentsAsync(loanPaymentsPage);
-        }
     }
 
     private async Task LoadLoanScheduleAsync(int page)
@@ -736,14 +682,13 @@
         }
     }
 
-    private async Task LoadLoanPaymentsAsync(int page)
+    private async Task LoadLoanPaymentsAsync()
     {
         if (selectedLoanForDetail is null)
         {
             return;
         }
 
-        isLoadingLoanPayments = true;
         loanDetailError = null;
 
         try
@@ -751,15 +696,14 @@
             var request = new SearchPaymentsRequest
             {
                 LoanId = selectedLoanForDetail.Id.ToString(),
-                Page = page,
-                PageSize = 20
+                Page = 1,
+                PageSize = 100
             };
 
             var response = await Api.PostAsJsonAsync("/api/v1/tenant/payments/search", request);
             if (response.IsSuccessStatusCode)
             {
                 loanPayments = await response.Content.ReadFromJsonAsync<PagedResponse<PaymentHistoryItemResponse>>();
-                loanPaymentsPage = page;
             }
             else
             {
@@ -770,10 +714,6 @@
         catch (Exception ex)
         {
             loanDetailError = $"Error al cargar historial de pagos: {ex.Message}";
-        }
-        finally
-        {
-            isLoadingLoanPayments = false;
         }
     }
 
@@ -793,22 +733,6 @@
         }
     }
 
-    private async Task NextPaymentsPage()
-    {
-        if (loanPayments?.HasNextPage == true)
-        {
-            await LoadLoanPaymentsAsync(loanPaymentsPage + 1);
-        }
-    }
-
-    private async Task PreviousPaymentsPage()
-    {
-        if (loanPayments?.HasPreviousPage == true && loanPaymentsPage > 1)
-        {
-            await LoadLoanPaymentsAsync(loanPaymentsPage - 1);
-        }
-    }
-
     private async Task OpenPaymentModal(LoanInstallmentResponse installment)
     {
         selectedInstallmentForPayment = installment;
@@ -819,6 +743,29 @@
         paymentSuccess = null;
         showPaymentModal = true;
         await ResolvePaymentLocationAsync();
+    }
+
+    private Task OpenPaymentDetailModal(LoanInstallmentResponse installment)
+    {
+        if (loanPayments is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        selectedPaymentDetail = loanPayments.Items
+            .Where(payment => payment.InstallmentNumber == installment.InstallmentNumber)
+            .OrderByDescending(payment => payment.PaidAt)
+            .FirstOrDefault();
+
+        showPaymentDetailModal = selectedPaymentDetail is not null;
+        return Task.CompletedTask;
+    }
+
+    private Task ClosePaymentDetailModal()
+    {
+        showPaymentDetailModal = false;
+        selectedPaymentDetail = null;
+        return Task.CompletedTask;
     }
 
     private Task ClosePaymentModal()
@@ -893,7 +840,7 @@
 
                 await LoadAllLoansAsync();
                 await LoadLoanScheduleAsync(loanSchedulePage);
-                await LoadLoanPaymentsAsync(1);
+                await LoadLoanPaymentsAsync();
                 await ClosePaymentModal();
             }
             else

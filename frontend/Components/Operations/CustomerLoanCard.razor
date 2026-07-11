@@ -2,68 +2,55 @@
 
 <article class="loan-customer-card">
     <div class="loan-card-top">
-        <div>
-            <span class="loan-card-kicker">Cliente</span>
-            <h2>@Customer.FullName</h2>
-            <p>@Customer.PhoneNumber</p>
+        <div class="loan-card-identity">
+            <h2 title="@Customer.FullName">@Customer.FullName</h2>
+            <p class="loan-card-document">DNI: @DisplayValue(ActiveLoan?.CustomerNationalId)</p>
+            <p class="loan-card-phone">Tel. @DisplayValue(Customer.PhoneNumber)</p>
         </div>
-        <div class="loan-card-badges">
-            <span class="loan-status-pill @(Customer.IsActive ? "success" : "danger")">
-                @(Customer.IsActive ? "Activo" : "Inactivo")
-            </span>
-            <span class="loan-state-chip @LoanStateClass">@LoanStateLabel</span>
-        </div>
+        <span class="loan-state-chip @LoanStateClass">@LoanStateLabel</span>
     </div>
 
-    <div class="loan-preview-block">
-        <div class="loan-preview-head">
-            <span class="loan-preview-kicker">Préstamo visible</span>
-            <span class="loan-preview-tag">@HistoryLabel</span>
+    @if (!Customer.IsActive)
+    {
+        <div class="loan-card-meta-row">
+            <span class="loan-status-pill danger">Cliente inactivo</span>
         </div>
+    }
 
-        <div class="loan-preview-values">
-            <div>
+    <div class="loan-preview-block compact-loan-preview">
+        <div class="loan-preview-values compact-loan-values">
+            <div class="loan-stat-row">
                 <span>Capital</span>
                 <strong>@FormatCurrency(ActiveLoan?.PrincipalAmount ?? 0m)</strong>
             </div>
-            <div>
+            <div class="loan-stat-row">
                 <span>Tasa</span>
                 <strong>@FormatRate(ActiveLoan?.InterestRate)</strong>
             </div>
-            <div>
+            <div class="loan-stat-row">
                 <span>Total a pagar</span>
                 <strong>@FormatCurrency(ActiveLoan?.TotalToPay ?? 0m)</strong>
             </div>
-            <div>
-                <span>Total pagado</span>
+            <div class="loan-stat-row">
+                <span>Pagado</span>
                 <strong>@FormatCurrency(ActiveLoan?.AmountPaid ?? 0m)</strong>
             </div>
-            <div>
+            <div class="loan-stat-row">
                 <span>Saldo pendiente</span>
                 <strong>@FormatCurrency(ActiveLoan?.OutstandingBalance ?? 0m)</strong>
             </div>
-            <div>
+            <div class="loan-stat-row">
                 <span>Cuotas</span>
                 <strong>@(ActiveLoan?.TotalInstallments.ToString() ?? "0")</strong>
-            </div>
-            <div>
-                <span>Inicio</span>
-                <strong>@FormatDate(ActiveLoan?.StartDate)</strong>
-            </div>
-            <div>
-                <span>Vencimiento</span>
-                <strong>@FormatDate(ActiveLoan?.DueDate)</strong>
-            </div>
-            <div>
-                <span>Estado préstamo</span>
-                <strong>@LoanStateLabel</strong>
             </div>
         </div>
     </div>
 
     <div class="loan-card-footer">
-        <button class="card-action primary" @onclick="() => OnCreateLoan.InvokeAsync(Customer)">Crear préstamo</button>
-        <button class="card-action subtle" @onclick="() => OnViewLoans.InvokeAsync(Customer)">Ver préstamos</button>
+        <button class="card-action primary full-width-action" @onclick="HandlePrimaryActionAsync">
+            <span class="loan-action-icon">@PrimaryActionIcon</span>
+            @PrimaryActionLabel
+        </button>
     </div>
 </article>
 
@@ -72,16 +59,16 @@
     [Parameter] public TenantLoanResponse? ActiveLoan { get; set; }
     [Parameter] public int LoanHistoryCount { get; set; }
     [Parameter] public EventCallback<TenantCustomerResponse> OnCreateLoan { get; set; }
-    [Parameter] public EventCallback<TenantCustomerResponse> OnViewLoans { get; set; }
+    [Parameter] public EventCallback<TenantLoanResponse> OnViewLoan { get; set; }
 
     private string LoanStateLabel =>
         ActiveLoan is null
             ? "Sin préstamo"
             : ActiveLoan.Status switch
             {
-                "Active" => "Préstamo activo",
-                "Completed" => "Préstamo finalizado",
-                "Overdue" => "Préstamo vencido",
+                "Active" => "Activo",
+                "Completed" => "Finalizado",
+                "Overdue" => "Vencido",
                 "Defaulted" => "En mora",
                 _ => ActiveLoan.Status
             };
@@ -98,16 +85,16 @@
                 _ => "neutral"
             };
 
-    private string HistoryLabel =>
-        LoanHistoryCount switch
-        {
-            0 => "Sin historial",
-            1 => "1 préstamo registrado",
-            _ => $"{LoanHistoryCount} préstamos registrados"
-        };
+    private bool HasAnyLoan => ActiveLoan is not null || LoanHistoryCount > 0;
+    private string PrimaryActionLabel => HasAnyLoan ? "Ver préstamo" : "Crear préstamo";
+    private string PrimaryActionIcon => HasAnyLoan ? "↗" : "+";
 
     private static string FormatCurrency(decimal value) => $"S/ {value:N2}";
     private static string FormatRate(decimal? value) => value.HasValue ? $"{value.Value:N2}%" : "0.00%";
-    private static string FormatDate(DateTime? value) => value.HasValue ? value.Value.ToLocalTime().ToString("dd/MM/yyyy") : "-";
-    private static string FormatDate(DateOnly? value) => value.HasValue ? value.Value.ToString("dd/MM/yyyy") : "-";
+    private static string DisplayValue(string? value) => string.IsNullOrWhiteSpace(value) ? "No registrado" : value;
+
+    private Task HandlePrimaryActionAsync() =>
+        HasAnyLoan && ActiveLoan is not null
+            ? OnViewLoan.InvokeAsync(ActiveLoan)
+            : OnCreateLoan.InvokeAsync(Customer);
 }

@@ -34,6 +34,7 @@ namespace LendingSystem.Core.Modules.Loans.Application.GetTenantLoans
                     Id: l.Id,
                     CustomerId: l.CustomerId,
                     CustomerName: l.Customer?.Name ?? "Cliente Desconocido",
+                    CustomerNationalId: l.Customer?.NationalId ?? "N/A",
                     PrincipalAmount: l.PrincipalAmount.Amount,
                     InterestRate: l.InterestRate * 100, // Devolver como porcentaje (ej. 22.40)
                     TotalToPay: l.TotalDue.Amount,

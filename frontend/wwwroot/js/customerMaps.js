@@ -112,10 +112,26 @@ window.customerMaps = (() => {
         setTimeout(() => entry.map.invalidateSize(), 120);
     }
 
+    function scrollToElement(elementId) {
+        const element = document.getElementById(elementId);
+        if (!element) {
+            return;
+        }
+
+        requestAnimationFrame(() => {
+            element.scrollIntoView({
+                behavior: "smooth",
+                block: "start",
+                inline: "nearest"
+            });
+        });
+    }
+
     return {
         initialize: buildMap,
         destroy,
         getBrowserLocation,
-        setMarkerPosition
+        setMarkerPosition,
+        scrollToElement
     };
 })();

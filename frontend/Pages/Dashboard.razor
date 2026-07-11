@@ -1,83 +1,190 @@
 @page "/dashboard"
+@using System.Net.Http.Json
+@using LendingSystem.Frontend.Services
 @inject AuthState AuthState
 @inject NavigationManager Navigation
+@inject ApiClient Api
 
 <PageTitle>Dashboard - LendingSystem</PageTitle>
 
 <div class="mvp-dashboard">
-
-    <section class="stats-grid">
-        @foreach (var item in DashboardStats)
-        {
+    @if (isLoading)
+    {
+        <div class="dashboard-loader" style="padding: 40px; text-align: center;">
+            <span class="text-muted">Cargando datos del dashboard...</span>
+        </div>
+    }
+    else if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="banner error modal-inline-alert" style="margin-bottom: 20px;">
+            @errorMessage
+        </div>
+    }
+    else
+    {
+        <section class="stats-grid">
             <article class="stat-card">
-                <span class="stat-label">@item.Label</span>
-                <strong class="stat-value">@item.Value</strong>
-                <p>@item.Description</p>
+                <span class="stat-label">Total prestado</span>
+                <strong class="stat-value">$ @totalLentThisMonth.ToString("N2")</strong>
+                <p>Capital principal colocado en el mes actual.</p>
             </article>
-        }
-    </section>
+            <article class="stat-card">
+                <span class="stat-label">Préstamos activos</span>
+                <strong class="stat-value">@activeLoansCount</strong>
+                <p>Operaciones con cronograma vigente.</p>
+            </article>
+            <article class="stat-card">
+                <span class="stat-label">Clientes activos</span>
+                <strong class="stat-value">@activeCustomersCount</strong>
+                <p>Clientes habilitados en el sistema.</p>
+            </article>
+            <article class="stat-card">
+                <span class="stat-label">Cobradores activos</span>
+                <strong class="stat-value">@activeCollectorsCount</strong>
+                <p>Personal con operación habilitada.</p>
+            </article>
+        </section>
 
-    <section class="panel-card">
-        <div class="panel-head">
-            <div>
-                <span class="panel-kicker">Actividad del día</span>
-                <h2>Cobradores activos</h2>
+        <section class="panel-card">
+            <div class="panel-head">
+                <div>
+                    <span class="panel-kicker">Actividad de hoy</span>
+                    <h2>Cobros del día</h2>
+                </div>
             </div>
-            <span class="mock-badge">Datos mock MVP</span>
-        </div>
 
-        <div class="table-responsive">
-            <table class="table mvp-table">
-                <thead>
-                    <tr>
-                        <th>Nombre</th>
-                        <th>Teléfono</th>
-                        <th>Estado</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var collector in ActiveCollectors)
-                    {
+            <div class="table-responsive">
+                <table class="table mvp-table">
+                    <thead>
                         <tr>
-                            <td class="name-cell">@collector.Name</td>
-                            <td>@collector.Phone</td>
-                            <td>
-                                <span class="status-pill @(collector.IsOnline ? "success" : "neutral")">
-                                    @(collector.IsOnline ? "Disponible" : "En ruta")
-                                </span>
-                            </td>
+                            <th>Cobrador</th>
+                            <th>Cliente</th>
+                            <th>Monto</th>
+                            <th>Fecha y Hora</th>
                         </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    </section>
+                    </thead>
+                    <tbody>
+                        @if (todayPayments == null || todayPayments.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="4" style="text-align: center; color: var(--text-secondary); padding: 24px;">
+                                    No se han registrado cobros el día de hoy.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var payment in todayPayments)
+                            {
+                                <tr>
+                                    <td class="name-cell">@payment.CollectorName</td>
+                                    <td>@payment.CustomerName</td>
+                                    <td style="font-weight: 600; color: var(--success-color);">
+                                        $ @payment.AmountPaid.ToString("N2")
+                                    </td>
+                                    <td>@FormatToLimaTime(payment.PaidAt)</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
 </div>
 
 @code {
-    private static readonly IReadOnlyList<DashboardStatItem> DashboardStats =
-    [
-        new("Total prestado", "$ 128,500", "Cartera acumulada del mes actual."),
-        new("Préstamos activos", "32", "Operaciones con cronograma vigente."),
-        new("Clientes activos", "18", "Clientes con actividad comercial reciente."),
-        new("Cobradores activos", "5", "Personal con operación habilitada.")
-    ];
+    private bool isLoading = true;
+    private string? errorMessage;
+    private decimal totalLentThisMonth;
+    private int activeLoansCount;
+    private int activeCustomersCount;
+    private int activeCollectorsCount;
+    private List<TodayPaymentActivityDto> todayPayments = new();
 
-    private static readonly IReadOnlyList<DashboardCollectorItem> ActiveCollectors =
-    [
-        new("Juan Pérez", "+57 300 111 2233", true),
-        new("Carla Ruiz", "+57 300 456 7812", false),
-        new("Luis Gómez", "+57 301 222 8844", true)
-    ];
-
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         if (AuthState.IsAuthenticated && AuthState.HasPermission("platform.tenants.manage"))
         {
             Navigation.NavigateTo("/superadmin/dashboard");
+            return;
+        }
+
+        await LoadDashboardData();
+    }
+
+    private async Task LoadDashboardData()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            var response = await Api.GetAsync("api/v1/tenant/dashboard/summary");
+            if (response.IsSuccessStatusCode)
+            {
+                var data = await response.Content.ReadFromJsonAsync<DashboardSummaryDto>();
+                if (data != null)
+                {
+                    totalLentThisMonth = data.TotalLentThisMonth;
+                    activeLoansCount = data.ActiveLoansCount;
+                    activeCustomersCount = data.ActiveCustomersCount;
+                    activeCollectorsCount = data.ActiveCollectorsCount;
+                    todayPayments = data.TodayPayments ?? new();
+                }
+            }
+            else
+            {
+                errorMessage = "No se pudo cargar la información del dashboard.";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error al cargar datos del dashboard: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
         }
     }
 
-    private sealed record DashboardStatItem(string Label, string Value, string Description);
-    private sealed record DashboardCollectorItem(string Name, string Phone, bool IsOnline);
+    private static string FormatToLimaTime(DateTime utcDateTime)
+    {
+        try
+        {
+            TimeZoneInfo limaZone;
+            try
+            {
+                limaZone = TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time");
+            }
+            catch
+            {
+                limaZone = TimeZoneInfo.FindSystemTimeZoneById("America/Lima");
+            }
+            var limaTime = TimeZoneInfo.ConvertTimeFromUtc(utcDateTime, limaZone);
+            return limaTime.ToString("dd/MM/yyyy hh:mm tt");
+        }
+        catch
+        {
+            return utcDateTime.AddHours(-5).ToString("dd/MM/yyyy hh:mm tt");
+        }
+    }
+
+    private sealed class DashboardSummaryDto
+    {
+        public decimal TotalLentThisMonth { get; set; }
+        public int ActiveLoansCount { get; set; }
+        public int ActiveCustomersCount { get; set; }
+        public int ActiveCollectorsCount { get; set; }
+        public List<TodayPaymentActivityDto> TodayPayments { get; set; } = new();
+    }
+
+    private sealed class TodayPaymentActivityDto
+    {
+        public Guid Id { get; set; }
+        public string CollectorName { get; set; } = string.Empty;
+        public string CustomerName { get; set; } = string.Empty;
+        public decimal AmountPaid { get; set; }
+        public DateTime PaidAt { get; set; }
+    }
 }

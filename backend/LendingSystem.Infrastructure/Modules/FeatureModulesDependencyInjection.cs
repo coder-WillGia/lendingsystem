@@ -8,6 +8,7 @@ using LendingSystem.Infrastructure.Modules.Collectors;
 using LendingSystem.Infrastructure.Modules.AppVersions;
 using LendingSystem.Infrastructure.Modules.LauncherSecrets;
 using LendingSystem.Infrastructure.Modules.ApkBuilds;
+using LendingSystem.Infrastructure.Modules.Dashboard;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace LendingSystem.Infrastructure.Modules
@@ -26,6 +27,7 @@ namespace LendingSystem.Infrastructure.Modules
             services.AddAppVersionsModule();
             services.AddLauncherSecretsModule();
             services.AddApkBuildsModule();
+            services.AddDashboardModule();
 
             return services;
         }
