@@ -1,0 +1,48 @@
+.payment-modal-card {
+    width: min(760px, calc(100vw - 2rem));
+    border-radius: 28px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid rgba(131, 146, 184, 0.16);
+}
+
+.payment-review-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.95rem;
+    padding: 1rem;
+    border-radius: 22px;
+    border: 1px solid rgba(131, 146, 184, 0.14);
+    background: rgba(248, 250, 255, 0.84);
+}
+
+.payment-review-grid span {
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+}
+
+.payment-review-grid strong {
+    display: block;
+    margin-top: 0.4rem;
+    color: var(--text-primary);
+}
+
+.payment-notes {
+    min-height: 110px;
+    resize: vertical;
+}
+
+.inline-helper-text {
+    margin: 0;
+    color: var(--text-secondary);
+}
+
+@media (max-width: 640px) {
+    .payment-review-grid {
+        grid-template-columns: 1fr;
+    }
+}

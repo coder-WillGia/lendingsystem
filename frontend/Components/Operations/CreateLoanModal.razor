@@ -1,0 +1,232 @@
+@using LendingSystem.Frontend.Models.Requests
+@using LendingSystem.Frontend.Models.Responses
+
+<div class="modal-backdrop" @onclick="() => OnClose.InvokeAsync()">
+    <div class="modal-card loan-modal-card" @onclick:stopPropagation>
+        <div class="modal-header">
+            <div>
+                <span class="modal-kicker">Originación</span>
+                <h3>Crear préstamo</h3>
+            </div>
+            <button type="button" class="icon-close" @onclick="() => OnClose.InvokeAsync()">&times;</button>
+        </div>
+
+        <div class="modal-body">
+            @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+            {
+                <div class="ops-banner ops-banner-error">@ErrorMessage</div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(SuccessMessage))
+            {
+                <div class="ops-banner ops-banner-success">@SuccessMessage</div>
+            }
+
+            <div class="loan-modal-layout">
+                <section class="loan-form-panel">
+                    <div class="loan-form-grid">
+                        <div class="field-group field-span-2">
+                            <label>Cliente</label>
+                            <input class="ops-input" value="@Customer.FullName" readonly />
+                        </div>
+
+                        <div class="field-group">
+                            <label>Monto del préstamo</label>
+                            <input class="ops-input"
+                                   type="number"
+                                   min="0.01"
+                                   step="0.01"
+                                   value="@Model.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                   @oninput="HandleAmountChanged" />
+                        </div>
+
+                        <div class="field-group">
+                            <label>Configuración</label>
+                            <select class="ops-input" value="@Model.LoanConfigId" @onchange="HandleLoanConfigChanged">
+                                <option value="">Selecciona una opción</option>
+                                @foreach (var config in LoanConfigurations.Where(x => x.IsActive))
+                                {
+                                    <option value="@config.Id">@($"{config.TermInDays} días — {config.InterestRate:N2}%")</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="field-group">
+                            <label>Fecha del primer pago</label>
+                            <input class="ops-input" type="date" value="@Model.FirstPaymentDate.ToString("yyyy-MM-dd")" @onchange="HandleDateChanged" />
+                        </div>
+
+                        <div class="field-group">
+                            <label>Ajuste</label>
+                            <select class="ops-input" value="@Model.AdjustmentPosition" @onchange="HandleAdjustmentChanged">
+                                <option value="first">Primera cuota</option>
+                                <option value="last">Última cuota</option>
+                            </select>
+                        </div>
+
+                        <div class="field-group field-span-2 inline-checkbox-row">
+                            <label class="checkbox-label">
+                                <input type="checkbox" checked="@Model.ExcludeSundays" @onchange="HandleExcludeSundaysChanged" />
+                                <span>Excluir domingos</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="loan-form-actions">
+                        <button type="button" class="card-action subtle" disabled="@IsSimulating" @onclick="() => OnSimulate.InvokeAsync()">
+                            @(IsSimulating ? "Simulando..." : "Ver simulación")
+                        </button>
+                        <button type="button" class="card-action primary" disabled="@(!CanCreate || IsSubmitting)" @onclick="() => OnCreate.InvokeAsync()">
+                            @(IsSubmitting ? "Creando..." : "Crear préstamo")
+                        </button>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(ValidationMessage))
+                    {
+                        <p class="inline-validation-message">@ValidationMessage</p>
+                    }
+                </section>
+
+                <section class="loan-simulation-panel">
+                    @if (Simulation is null)
+                    {
+                        <div class="ops-empty-card slim-empty-card">
+                            <strong>La simulación aparecerá aquí.</strong>
+                            <p>Completa los datos y presiona “Ver simulación” para validar el cronograma antes de crear el préstamo.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="simulation-summary-grid">
+                            <article class="simulation-summary-card">
+                                <span>Capital</span>
+                                <strong>@FormatCurrency(Simulation.PrincipalAmount)</strong>
+                            </article>
+                            <article class="simulation-summary-card">
+                                <span>Interés</span>
+                                <strong>@FormatCurrency(Simulation.InterestAmount)</strong>
+                            </article>
+                            <article class="simulation-summary-card">
+                                <span>Total</span>
+                                <strong>@FormatCurrency(Simulation.TotalDue)</strong>
+                            </article>
+                            <article class="simulation-summary-card">
+                                <span>Cuotas</span>
+                                <strong>@Simulation.TotalInstallments</strong>
+                            </article>
+                            <article class="simulation-summary-card">
+                                <span>Base por cuota</span>
+                                <strong>@FormatCurrency(Simulation.InstallmentBaseAmount)</strong>
+                            </article>
+                            <article class="simulation-summary-card">
+                                <span>Último pago</span>
+                                <strong>@Simulation.LastPaymentDate.ToString("dd/MM/yyyy")</strong>
+                            </article>
+                        </div>
+
+                        <div class="simulation-table-card">
+                            <div class="table-head-inline">
+                                <div>
+                                    <span class="mini-kicker">Cronograma simulado</span>
+                                    <strong>@($"Página {Simulation.Installments.Page} de {Simulation.Installments.TotalPages}")</strong>
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table ops-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Cuota</th>
+                                            <th>Fecha</th>
+                                            <th>Importe</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var installment in Simulation.Installments.Items)
+                                        {
+                                            <tr>
+                                                <td>@installment.InstallmentNumber</td>
+                                                <td>@installment.DueDate.ToString("dd/MM/yyyy")</td>
+                                                <td>@FormatCurrency(installment.Amount)</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                            @if (Simulation.Installments.TotalPages > 1)
+                            {
+                                <div class="pager-inline">
+                                    <button type="button" class="pager-btn" disabled="@(!Simulation.Installments.HasPreviousPage || IsSimulating)" @onclick="() => OnPreviousSimulationPage.InvokeAsync()">Anterior</button>
+                                    <span>@($"{Simulation.Installments.Page}/{Simulation.Installments.TotalPages}")</span>
+                                    <button type="button" class="pager-btn" disabled="@(!Simulation.Installments.HasNextPage || IsSimulating)" @onclick="() => OnNextSimulationPage.InvokeAsync()">Siguiente</button>
+                                </div>
+                            }
+                        </div>
+                    }
+                </section>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public TenantCustomerResponse Customer { get; set; } = default!;
+    [Parameter, EditorRequired] public CreateLoanRequest Model { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyList<LoanConfigurationResponse> LoanConfigurations { get; set; } = Array.Empty<LoanConfigurationResponse>();
+    [Parameter] public SimulateLoanResponse? Simulation { get; set; }
+    [Parameter] public bool IsSimulating { get; set; }
+    [Parameter] public bool IsSubmitting { get; set; }
+    [Parameter] public bool CanCreate { get; set; }
+    [Parameter] public string? ErrorMessage { get; set; }
+    [Parameter] public string? SuccessMessage { get; set; }
+    [Parameter] public string? ValidationMessage { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback OnSimulate { get; set; }
+    [Parameter] public EventCallback OnCreate { get; set; }
+    [Parameter] public EventCallback OnFormChanged { get; set; }
+    [Parameter] public EventCallback OnNextSimulationPage { get; set; }
+    [Parameter] public EventCallback OnPreviousSimulationPage { get; set; }
+
+    private async Task HandleAmountChanged(ChangeEventArgs args)
+    {
+        if (decimal.TryParse(args.Value?.ToString(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var parsed))
+        {
+            Model.Amount = parsed;
+        }
+        else
+        {
+            Model.Amount = 0m;
+        }
+
+        await OnFormChanged.InvokeAsync();
+    }
+
+    private async Task HandleLoanConfigChanged(ChangeEventArgs args)
+    {
+        Model.LoanConfigId = args.Value?.ToString() ?? string.Empty;
+        await OnFormChanged.InvokeAsync();
+    }
+
+    private async Task HandleDateChanged(ChangeEventArgs args)
+    {
+        if (DateOnly.TryParse(args.Value?.ToString(), out var parsed))
+        {
+            Model.FirstPaymentDate = parsed;
+        }
+
+        await OnFormChanged.InvokeAsync();
+    }
+
+    private async Task HandleAdjustmentChanged(ChangeEventArgs args)
+    {
+        Model.AdjustmentPosition = args.Value?.ToString() ?? "last";
+        await OnFormChanged.InvokeAsync();
+    }
+
+    private async Task HandleExcludeSundaysChanged(ChangeEventArgs args)
+    {
+        Model.ExcludeSundays = args.Value is bool value && value;
+        await OnFormChanged.InvokeAsync();
+    }
+
+    private static string FormatCurrency(decimal value) => $"S/ {value:N2}";
+}

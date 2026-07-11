@@ -1,0 +1,88 @@
+.customer-loans-modal-card {
+    width: min(1040px, calc(100vw - 2rem));
+    border-radius: 28px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid rgba(131, 146, 184, 0.16);
+}
+
+.customer-loans-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    align-items: center;
+}
+
+.customer-identification {
+    display: grid;
+    gap: 0.2rem;
+}
+
+.customer-identification strong {
+    color: var(--text-primary);
+    font-size: 1.05rem;
+}
+
+.customer-identification span {
+    color: var(--text-secondary);
+}
+
+.customer-loans-list {
+    display: grid;
+    gap: 0.9rem;
+}
+
+.history-loan-card {
+    border-radius: 22px;
+    border: 1px solid rgba(131, 146, 184, 0.14);
+    background: rgba(248, 250, 255, 0.84);
+    padding: 1rem;
+}
+
+.history-loan-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.9rem;
+}
+
+.history-loan-grid span {
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+}
+
+.history-loan-grid strong {
+    display: block;
+    margin-top: 0.4rem;
+    color: var(--text-primary);
+}
+
+.history-loan-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 1rem;
+}
+
+@media (max-width: 900px) {
+    .history-loan-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .customer-loans-head,
+    .history-loan-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .customer-loans-head {
+        display: grid;
+    }
+
+    .history-loan-actions .card-action {
+        width: 100%;
+    }
+}

@@ -1,0 +1,196 @@
+.loan-modal-card {
+    width: min(1180px, calc(100vw - 2rem));
+    border-radius: 28px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid rgba(131, 146, 184, 0.16);
+    box-shadow: 0 24px 50px rgba(64, 76, 115, 0.12);
+}
+
+.modal-kicker {
+    display: inline-flex;
+    padding: 0.42rem 0.78rem;
+    border-radius: 999px;
+    background: rgba(37, 99, 235, 0.08);
+    color: #1d4ed8;
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.loan-modal-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    gap: 1rem;
+    align-items: start;
+}
+
+.loan-form-panel,
+.loan-simulation-panel,
+.simulation-table-card,
+.simulation-summary-card {
+    border-radius: 22px;
+    border: 1px solid rgba(131, 146, 184, 0.14);
+    background: rgba(248, 250, 255, 0.84);
+}
+
+.loan-form-panel,
+.loan-simulation-panel {
+    padding: 1rem;
+}
+
+.loan-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.95rem;
+}
+
+.field-span-2 {
+    grid-column: 1 / -1;
+}
+
+.ops-input {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    border-radius: 16px;
+    border: 1px solid rgba(131, 146, 184, 0.18);
+    background: rgba(255, 255, 255, 0.96);
+    padding: 0.82rem 0.95rem;
+    color: var(--text-primary);
+}
+
+.field-group {
+    display: grid;
+    gap: 0.45rem;
+}
+
+.field-group label {
+    color: var(--text-muted);
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+}
+
+.checkbox-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.inline-checkbox-row {
+    padding-top: 0.25rem;
+}
+
+.loan-form-actions {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-top: 1rem;
+}
+
+.inline-validation-message {
+    margin: 0.7rem 0 0;
+    color: #b91c1c;
+    font-weight: 600;
+}
+
+.slim-empty-card {
+    padding: 1.2rem;
+}
+
+.simulation-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.8rem;
+}
+
+.simulation-summary-card {
+    padding: 0.9rem;
+}
+
+.simulation-summary-card span {
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+}
+
+.simulation-summary-card strong {
+    display: block;
+    margin-top: 0.55rem;
+    color: var(--text-primary);
+    font-size: 1.1rem;
+}
+
+.simulation-table-card {
+    margin-top: 0.95rem;
+    overflow: hidden;
+}
+
+.table-head-inline {
+    padding: 0.95rem 1rem 0;
+}
+
+.table-head-inline strong {
+    display: block;
+    margin-top: 0.45rem;
+    color: var(--text-primary);
+}
+
+.ops-table {
+    margin: 0;
+}
+
+.ops-table thead th,
+.ops-table tbody td {
+    padding: 0.9rem 1rem;
+}
+
+.pager-inline {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.95rem 1rem 1rem;
+}
+
+.pager-btn {
+    border: 1px solid rgba(131, 146, 184, 0.16);
+    background: rgba(255, 255, 255, 0.96);
+    border-radius: 12px;
+    padding: 0.58rem 0.82rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+}
+
+.ops-banner-success {
+    background: rgba(16, 185, 129, 0.08);
+    color: #047857;
+    border: 1px solid rgba(16, 185, 129, 0.16);
+}
+
+@media (max-width: 900px) {
+    .loan-modal-layout,
+    .loan-form-grid,
+    .simulation-summary-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    .loan-modal-card {
+        width: min(calc(100vw - 1rem), 100%);
+        border-radius: 22px;
+    }
+
+    .loan-form-actions .card-action {
+        width: 100%;
+    }
+}

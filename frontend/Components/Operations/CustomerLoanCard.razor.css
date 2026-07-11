@@ -1,0 +1,41 @@
+.loan-card-badges {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    align-items: flex-end;
+}
+
+.loan-state-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.4rem 0.78rem;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+
+.loan-state-chip.success {
+    background: rgba(16, 185, 129, 0.1);
+    color: #047857;
+}
+
+.loan-state-chip.neutral {
+    background: rgba(148, 163, 184, 0.12);
+    color: #64748b;
+}
+
+.loan-state-chip.warning {
+    background: rgba(245, 158, 11, 0.12);
+    color: #b45309;
+}
+
+.loan-state-chip.danger {
+    background: rgba(239, 68, 68, 0.12);
+    color: #b91c1c;
+}
+
+@media (max-width: 720px) {
+    .loan-card-badges {
+        align-items: flex-start;
+    }
+}

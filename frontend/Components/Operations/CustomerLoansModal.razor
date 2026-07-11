@@ -1,0 +1,102 @@
+@using LendingSystem.Frontend.Models.Responses
+
+<div class="modal-backdrop" @onclick="() => OnClose.InvokeAsync()">
+    <div class="modal-card customer-loans-modal-card" @onclick:stopPropagation>
+        <div class="modal-header">
+            <div>
+                <span class="modal-kicker">Historial</span>
+                <h3>Préstamos de @Customer.FullName</h3>
+            </div>
+            <button type="button" class="icon-close" @onclick="() => OnClose.InvokeAsync()">&times;</button>
+        </div>
+
+        <div class="modal-body">
+            <div class="customer-loans-head">
+                <div class="customer-identification">
+                    <strong>@Customer.FullName</strong>
+                    <span>@Customer.PhoneNumber</span>
+                </div>
+                <span class="loan-preview-tag">@HistoryLabel</span>
+            </div>
+
+            @if (Loans.Count == 0)
+            {
+                <div class="ops-empty-card slim-empty-card">
+                    <strong>Este cliente no tiene préstamos registrados.</strong>
+                    <p>Podrás originar el primero desde la tarjeta principal.</p>
+                </div>
+            }
+            else
+            {
+                <div class="customer-loans-list">
+                    @foreach (var loan in Loans)
+                    {
+                        <article class="history-loan-card">
+                            <div class="history-loan-grid">
+                                <div>
+                                    <span>Estado</span>
+                                    <strong>@LoanLabel(loan.Status)</strong>
+                                </div>
+                                <div>
+                                    <span>Capital</span>
+                                    <strong>@FormatCurrency(loan.PrincipalAmount)</strong>
+                                </div>
+                                <div>
+                                    <span>Total</span>
+                                    <strong>@FormatCurrency(loan.TotalToPay)</strong>
+                                </div>
+                                <div>
+                                    <span>Pagado</span>
+                                    <strong>@FormatCurrency(loan.AmountPaid)</strong>
+                                </div>
+                                <div>
+                                    <span>Saldo</span>
+                                    <strong>@FormatCurrency(loan.OutstandingBalance)</strong>
+                                </div>
+                                <div>
+                                    <span>Cuotas</span>
+                                    <strong>@loan.TotalInstallments</strong>
+                                </div>
+                                <div>
+                                    <span>Inicio</span>
+                                    <strong>@loan.StartDate.ToLocalTime().ToString("dd/MM/yyyy")</strong>
+                                </div>
+                                <div>
+                                    <span>Vence</span>
+                                    <strong>@loan.DueDate.ToString("dd/MM/yyyy")</strong>
+                                </div>
+                            </div>
+                            <div class="history-loan-actions">
+                                <button type="button" class="card-action primary" @onclick="() => OnViewLoanDetail.InvokeAsync(loan)">Ver cronograma</button>
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public TenantCustomerResponse Customer { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyList<TenantLoanResponse> Loans { get; set; } = Array.Empty<TenantLoanResponse>();
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback<TenantLoanResponse> OnViewLoanDetail { get; set; }
+
+    private string HistoryLabel => Loans.Count switch
+    {
+        0 => "Sin historial",
+        1 => "1 préstamo",
+        _ => $"{Loans.Count} préstamos"
+    };
+
+    private static string FormatCurrency(decimal value) => $"S/ {value:N2}";
+    private static string LoanLabel(string status) => status switch
+    {
+        "Active" => "Préstamo activo",
+        "Completed" => "Préstamo finalizado",
+        "Overdue" => "Préstamo vencido",
+        "Defaulted" => "En mora",
+        _ => status
+    };
+}

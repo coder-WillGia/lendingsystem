@@ -2,33 +2,30 @@
 @inject AuthState AuthState
 @inject NavigationManager Navigation
 @inject ApiClient Api
-@using System.Net.Http.Json
+@inject IJSRuntime JS
+@using LendingSystem.Frontend.Components.Operations
+@using LendingSystem.Frontend.Models.Requests
 @using LendingSystem.Frontend.Models.Responses
-@using LendingSystem.Frontend.Services
 
 <PageTitle>Préstamos y Cobros - LendingSystem</PageTitle>
 
 <div class="ops-shell">
     <section class="ops-hero">
         <div class="ops-hero-copy">
-            <span class="ops-kicker">Collections workspace</span>
             <h1>Préstamos y Cobros</h1>
-            <p>
-                Vista operativa inspirada en consolas de cobranza: filtros arriba, estado visible
-                del cliente y tarjetas enfocadas en la revisión rápida.
-            </p>
         </div>
 
         <div class="ops-hero-side">
-            <div class="ops-summary-chip">
-                <span>Clientes cargados</span>
-                <strong>@customers.Count</strong>
-            </div>
-            <button class="ops-primary-btn" disabled title="Se activará al integrar el formulario completo de creación.">
+            <button class="ops-primary-btn" disabled="@(selectedCustomerForCreateLoan is null)" @onclick="OpenHeroCreateLoanModal">
                 + Crear préstamo
             </button>
         </div>
     </section>
+
+    @if (!string.IsNullOrWhiteSpace(successMessage))
+    {
+        <div class="ops-banner ops-banner-success">@successMessage</div>
+    }
 
     @if (!string.IsNullOrWhiteSpace(errorMessage))
     {
@@ -36,157 +33,208 @@
     }
 
     <section class="ops-tabs-card">
-        <div class="ops-tabs">
-            <button class="ops-tab @(activeTab == "loans" ? "active" : "")" @onclick='() => SetTab("loans")'>Préstamos</button>
-            <button class="ops-tab @(activeTab == "payments" ? "active" : "")" @onclick='() => SetTab("payments")'>Cobros de hoy</button>
-            <button class="ops-tab @(activeTab == "schedules" ? "active" : "")" @onclick='() => SetTab("schedules")'>Cronogramas</button>
+        <div class="ops-panel">
+            <div class="ops-filterbar">
+                <div class="ops-filters">
+                    <button class="filter-chip @(loanFilter == "all" ? "active" : "")" @onclick='() => SetLoanFilter("all")'>Todos</button>
+                    <button class="filter-chip @(loanFilter == "none" ? "active" : "")" @onclick='() => SetLoanFilter("none")'>Sin préstamo</button>
+                    <button class="filter-chip @(loanFilter == "active" ? "active" : "")" @onclick='() => SetLoanFilter("active")'>Préstamo activo</button>
+                    <button class="filter-chip @(loanFilter == "completed" ? "active" : "")" @onclick='() => SetLoanFilter("completed")'>Préstamo finalizado</button>
+                </div>
+                <input class="ops-search" @bind="searchTerm" @bind:event="oninput" placeholder="Buscar por nombre o teléfono" />
+            </div>
+
+            <div class="ops-summary-grid">
+                <article class="ops-metric-card">
+                    <span>Clientes</span>
+                    <strong>@allCustomers.Count</strong>
+                </article>
+                <article class="ops-metric-card">
+                    <span>Préstamos</span>
+                    <strong>@allLoans.Count</strong>
+                </article>
+                <article class="ops-metric-card">
+                    <span>Resultado actual</span>
+                    <strong>@FilteredCustomers.Count</strong>
+                </article>
+            </div>
+
+            @if (isInitialLoading)
+            {
+                <div class="ops-empty-card">
+                    <strong>Cargando clientes...</strong>
+                    <p>Estamos preparando la cartera y relacionando sus préstamos.</p>
+                </div>
+            }
+            else if (FilteredCustomers.Count == 0)
+            {
+                <div class="ops-empty-card">
+                    <strong>No hay resultados para este filtro.</strong>
+                    <p>Prueba con otro nombre, teléfono o estado de préstamo.</p>
+                </div>
+            }
+            else
+            {
+                <div class="loan-card-grid">
+                    @foreach (var customer in VisibleCustomers)
+                    {
+                        <CustomerLoanCard Customer="customer"
+                                          ActiveLoan="GetVisibleLoan(customer.CustomerId)"
+                                          LoanHistoryCount="GetCustomerLoans(customer.CustomerId).Count"
+                                          OnCreateLoan="OpenCreateLoanModal"
+                                          OnViewLoans="OpenCustomerLoansModal" />
+                    }
+                </div>
+
+                <div class="ops-pagination-bar">
+                    <span class="ops-pagination-summary">
+                        Página @customerViewPage de @CustomerViewTotalPages
+                        · @FilteredCustomers.Count cliente(s) filtrado(s)
+                    </span>
+                    <div class="ops-pagination-actions">
+                        <button class="pager-btn" disabled="@(customerViewPage <= 1)" @onclick="PreviousCustomerPage">Anterior</button>
+                        <button class="pager-btn" disabled="@(customerViewPage >= CustomerViewTotalPages)" @onclick="NextCustomerPage">Siguiente</button>
+                    </div>
+                </div>
+            }
         </div>
-
-        @if (activeTab == "loans")
-        {
-            <div class="ops-panel">
-                <div class="ops-filterbar">
-                    <div class="ops-filters">
-                        <button class="filter-chip @(statusFilter == "all" ? "active" : "")" @onclick='() => SetStatusFilter("all")'>Todos</button>
-                        <button class="filter-chip @(statusFilter == "active" ? "active" : "")" @onclick='() => SetStatusFilter("active")'>Clientes activos</button>
-                        <button class="filter-chip @(statusFilter == "inactive" ? "active" : "")" @onclick='() => SetStatusFilter("inactive")'>Clientes inactivos</button>
-                    </div>
-                    <input class="ops-search" @bind="searchTerm" @bind:event="oninput" placeholder="Buscar cliente o teléfono" />
-                </div>
-
-                <div class="ops-summary-grid">
-                    <article class="ops-metric-card">
-                        <span>Activos</span>
-                        <strong>@customers.Count(x => x.IsActive)</strong>
-                        <small>Clientes habilitados hoy</small>
-                    </article>
-                    <article class="ops-metric-card">
-                        <span>Inactivos</span>
-                        <strong>@customers.Count(x => !x.IsActive)</strong>
-                        <small>Clientes pausados o bloqueados</small>
-                    </article>
-                    <article class="ops-metric-card">
-                        <span>Tarjetas visibles</span>
-                        <strong>@FilteredCustomers.Count</strong>
-                        <small>Resultado actual de filtros</small>
-                    </article>
-                </div>
-
-                @if (isLoading)
-                {
-                    <div class="ops-empty-card">
-                        <strong>Cargando cartera de clientes...</strong>
-                        <p>Estamos preparando la vista operativa.</p>
-                    </div>
-                }
-                else if (FilteredCustomers.Count == 0)
-                {
-                    <div class="ops-empty-card">
-                        <strong>No hay clientes para este filtro.</strong>
-                        <p>Ajusta el estado o la búsqueda para revisar otra parte de la cartera.</p>
-                    </div>
-                }
-                else
-                {
-                    <div class="loan-card-grid">
-                        @foreach (var customer in FilteredCustomers)
-                        {
-                            <article class="loan-customer-card">
-                                <div class="loan-card-top">
-                                    <div>
-                                        <span class="loan-card-kicker">Cliente</span>
-                                        <h2>@customer.FullName</h2>
-                                        <p>@customer.PhoneNumber</p>
-                                    </div>
-                                    <span class="loan-status-pill @(customer.IsActive ? "success" : "danger")">
-                                        @(customer.IsActive ? "Activo" : "Inactivo")
-                                    </span>
-                                </div>
-
-                                <div class="loan-preview-block">
-                                    <div class="loan-preview-head">
-                                        <span class="loan-preview-kicker">Préstamo visible</span>
-                                        <span class="loan-preview-tag">Pendiente de integrar listado</span>
-                                    </div>
-                                    <div class="loan-preview-values">
-                                        <div>
-                                            <span>Monto</span>
-                                            <strong>Por cargar</strong>
-                                        </div>
-                                        <div>
-                                            <span>Inicio</span>
-                                            <strong>Por cargar</strong>
-                                        </div>
-                                        <div>
-                                            <span>Estado</span>
-                                            <strong>@(customer.IsActive ? "Listo para originar" : "Cliente inactivo")</strong>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="loan-card-footer">
-                                    <button class="card-action primary" disabled>Crear préstamo</button>
-                                    <button class="card-action subtle" disabled>Ver cronograma</button>
-                                </div>
-                            </article>
-                        }
-                    </div>
-                }
-            </div>
-        }
-
-        @if (activeTab == "payments")
-        {
-            <div class="ops-panel">
-                <div class="ops-info-card">
-                    <span class="mini-kicker">Cobros de hoy</span>
-                    <strong>Esta vista quedará ideal para seguimiento diario apenas exista `GET /api/v1/payments/today`.</strong>
-                    <p>
-                        Siguiendo el patrón de plataformas de cobranza, aquí conviene mostrar primero la cola de acción:
-                        cliente, cuota, monto, teléfono y botón de registrar pago.
-                    </p>
-                </div>
-            </div>
-        }
-
-        @if (activeTab == "schedules")
-        {
-            <div class="ops-panel">
-                <div class="ops-info-card">
-                    <span class="mini-kicker">Cronogramas</span>
-                    <strong>La estructura está lista para conectarse a `GET /api/v1/loans/{loanId}/schedule`.</strong>
-                    <p>
-                        Lo correcto aquí será navegar desde la tarjeta del cliente hacia el detalle del préstamo
-                        y abrir su cronograma completo, no mezclarlo todo en una sola tabla enorme.
-                    </p>
-                </div>
-            </div>
-        }
     </section>
 </div>
 
+@if (showCreateLoanModal && selectedCustomerForCreateLoan is not null)
+{
+    <CreateLoanModal Customer="selectedCustomerForCreateLoan"
+                     Model="createLoanModel"
+                     LoanConfigurations="loanConfigurations"
+                     Simulation="simulationResult"
+                     IsSimulating="isSimulatingLoan"
+                     IsSubmitting="isCreatingLoan"
+                     CanCreate="CanCreateLoan"
+                     ErrorMessage="createLoanError"
+                     SuccessMessage="createLoanSuccess"
+                     ValidationMessage="createLoanValidationMessage"
+                     OnClose="CloseCreateLoanModal"
+                     OnSimulate="SimulateLoanAsync"
+                     OnCreate="CreateLoanAsync"
+                     OnFormChanged="HandleCreateLoanFormChanged"
+                     OnNextSimulationPage="NextSimulationPage"
+                     OnPreviousSimulationPage="PreviousSimulationPage" />
+}
+
+@if (showCustomerLoansModal && selectedCustomerForLoans is not null)
+{
+    <CustomerLoansModal Customer="selectedCustomerForLoans"
+                        Loans="GetCustomerLoans(selectedCustomerForLoans.CustomerId)"
+                        OnClose="CloseCustomerLoansModal"
+                        OnViewLoanDetail="OpenLoanDetailModal" />
+}
+
+@if (showLoanDetailModal && selectedLoanForDetail is not null)
+{
+    <LoanDetailModal Loan="selectedLoanForDetail"
+                     Schedule="loanSchedule"
+                     Payments="loanPayments"
+                     ActiveTab="loanDetailTab"
+                     IsLoadingSchedule="isLoadingLoanSchedule"
+                     IsLoadingPayments="isLoadingLoanPayments"
+                     IsSubmittingPayment="isSubmittingPayment"
+                     ErrorMessage="loanDetailError"
+                     OnClose="CloseLoanDetailModal"
+                     OnChangeTab="ChangeLoanDetailTab"
+                     OnOpenPayment="OpenPaymentModal"
+                     OnNextSchedulePage="NextSchedulePage"
+                     OnPreviousSchedulePage="PreviousSchedulePage"
+                     OnNextPaymentsPage="NextPaymentsPage"
+                     OnPreviousPaymentsPage="PreviousPaymentsPage" />
+}
+
+@if (showPaymentModal && selectedLoanForDetail is not null && selectedInstallmentForPayment is not null)
+{
+    <PaymentConfirmationModal CustomerName="selectedLoanForDetail.CustomerName"
+                              Installment="selectedInstallmentForPayment"
+                              Latitude="paymentLatitude"
+                              Longitude="paymentLongitude"
+                              Notes="paymentNotes"
+                              IsLoadingLocation="isLoadingPaymentLocation"
+                              IsSubmitting="isSubmittingPayment"
+                              CanSubmit="CanSubmitPayment"
+                              ErrorMessage="paymentError"
+                              SuccessMessage="paymentSuccess"
+                              OnClose="ClosePaymentModal"
+                              OnConfirm="ConfirmPaymentAsync"
+                              OnRetryLocation="ResolvePaymentLocationAsync"
+                              OnNotesChanged="HandlePaymentNotesChanged" />
+}
+
 @code {
-    private readonly List<TenantCustomerResponse> customers = new();
-    private string activeTab = "loans";
-    private string statusFilter = "all";
+    private readonly List<TenantCustomerResponse> allCustomers = new();
+    private readonly List<TenantLoanResponse> allLoans = new();
+    private readonly List<LoanConfigurationResponse> loanConfigurations = new();
+
+    private bool isInitialLoading = true;
+    private string loanFilter = "all";
     private string searchTerm = string.Empty;
-    private bool isLoading = true;
+    private int customerViewPage = 1;
+    private const int CustomerViewPageSize = 6;
+
     private string? errorMessage;
+    private string? successMessage;
+
+    private bool showCreateLoanModal;
+    private TenantCustomerResponse? selectedCustomerForCreateLoan;
+    private CreateLoanRequest createLoanModel = new();
+    private SimulateLoanResponse? simulationResult;
+    private int simulationPage = 1;
+    private bool isSimulatingLoan;
+    private bool isCreatingLoan;
+    private string? createLoanError;
+    private string? createLoanSuccess;
+    private string? createLoanValidationMessage;
+    private string? lastSimulationKey;
+
+    private bool showCustomerLoansModal;
+    private TenantCustomerResponse? selectedCustomerForLoans;
+
+    private bool showLoanDetailModal;
+    private TenantLoanResponse? selectedLoanForDetail;
+    private LoanScheduleResponse? loanSchedule;
+    private PagedResponse<PaymentHistoryItemResponse>? loanPayments;
+    private string loanDetailTab = "schedule";
+    private int loanSchedulePage = 1;
+    private int loanPaymentsPage = 1;
+    private bool isLoadingLoanSchedule;
+    private bool isLoadingLoanPayments;
+    private string? loanDetailError;
+
+    private bool showPaymentModal;
+    private LoanInstallmentResponse? selectedInstallmentForPayment;
+    private bool isLoadingPaymentLocation;
+    private bool isSubmittingPayment;
+    private double? paymentLatitude;
+    private double? paymentLongitude;
+    private string paymentNotes = string.Empty;
+    private string? paymentError;
+    private string? paymentSuccess;
 
     private List<TenantCustomerResponse> FilteredCustomers =>
-        customers
-            .Where(customer =>
-                statusFilter switch
-                {
-                    "active" => customer.IsActive,
-                    "inactive" => !customer.IsActive,
-                    _ => true
-                })
-            .Where(customer =>
-                string.IsNullOrWhiteSpace(searchTerm) ||
-                customer.FullName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
-                customer.PhoneNumber.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))
+        allCustomers
+            .Where(MatchesSearch)
+            .Where(MatchesLoanFilter)
+            .OrderBy(c => c.FullName)
             .ToList();
+
+    private List<TenantCustomerResponse> VisibleCustomers =>
+        FilteredCustomers
+            .Skip((customerViewPage - 1) * CustomerViewPageSize)
+            .Take(CustomerViewPageSize)
+            .ToList();
+
+    private int CustomerViewTotalPages => Math.Max(1, (int)Math.Ceiling(FilteredCustomers.Count / (double)CustomerViewPageSize));
+
+    private bool CanCreateLoan => simulationResult is not null && lastSimulationKey == CurrentSimulationKey && !isCreatingLoan;
+    private bool CanSubmitPayment => paymentLatitude.HasValue && paymentLongitude.HasValue && !isLoadingPaymentLocation;
+    private string CurrentSimulationKey =>
+        $"{createLoanModel.CustomerId}|{createLoanModel.Amount}|{createLoanModel.LoanConfigId}|{createLoanModel.FirstPaymentDate:yyyy-MM-dd}|{createLoanModel.ExcludeSundays}|{createLoanModel.AdjustmentPosition}";
 
     protected override void OnInitialized()
     {
@@ -198,38 +246,669 @@
 
     protected override async Task OnInitializedAsync()
     {
-        await LoadCustomers();
+        await LoadInitialDataAsync();
     }
 
-    private async Task LoadCustomers()
+    private async Task LoadInitialDataAsync()
     {
-        isLoading = true;
+        isInitialLoading = true;
         errorMessage = null;
 
+        await Task.WhenAll(
+            LoadAllCustomersAsync(),
+            LoadAllLoansAsync(),
+            LoadLoanConfigurationsAsync());
+
+        isInitialLoading = false;
+    }
+
+    private async Task LoadAllCustomersAsync()
+    {
         try
         {
-            var response = await Api.GetAsync("/api/v1/tenant/customers");
-            if (response.IsSuccessStatusCode)
+            var aggregated = new List<TenantCustomerResponse>();
+            var page = 1;
+            PagedResponse<TenantCustomerResponse>? current;
+
+            do
             {
-                var result = await response.Content.ReadFromJsonAsync<List<TenantCustomerResponse>>() ?? new();
-                customers.Clear();
-                customers.AddRange(result);
+                var response = await Api.GetAsync($"/api/v1/tenant/customers?page={page}&pageSize=50");
+                if (!response.IsSuccessStatusCode)
+                {
+                    errorMessage = $"No se pudieron cargar los clientes ({(int)response.StatusCode}).";
+                    return;
+                }
+
+                current = await response.Content.ReadFromJsonAsync<PagedResponse<TenantCustomerResponse>>();
+                if (current is null)
+                {
+                    errorMessage = "La respuesta de clientes llegó vacía.";
+                    return;
+                }
+
+                aggregated.AddRange(current.Items);
+                page++;
             }
-            else
+            while (current.HasNextPage);
+
+            allCustomers.Clear();
+            allCustomers.AddRange(aggregated);
+            ClampCustomerPage();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error al cargar clientes: {ex.Message}";
+        }
+    }
+
+    private async Task LoadAllLoansAsync()
+    {
+        try
+        {
+            var aggregated = new List<TenantLoanResponse>();
+            var page = 1;
+            PagedResponse<TenantLoanResponse>? current;
+
+            do
             {
-                errorMessage = $"No se pudo obtener la cartera de clientes ({(int)response.StatusCode}).";
+                var response = await Api.GetAsync($"/api/v1/tenant/loans?page={page}&pageSize=50");
+                if (!response.IsSuccessStatusCode)
+                {
+                    errorMessage = $"No se pudieron cargar los préstamos ({(int)response.StatusCode}).";
+                    return;
+                }
+
+                current = await response.Content.ReadFromJsonAsync<PagedResponse<TenantLoanResponse>>();
+                if (current is null)
+                {
+                    errorMessage = "La respuesta de préstamos llegó vacía.";
+                    return;
+                }
+
+                aggregated.AddRange(current.Items);
+                page++;
+            }
+            while (current.HasNextPage);
+
+            allLoans.Clear();
+            allLoans.AddRange(aggregated);
+
+            if (selectedLoanForDetail is not null)
+            {
+                selectedLoanForDetail = allLoans.FirstOrDefault(x => x.Id == selectedLoanForDetail.Id) ?? selectedLoanForDetail;
             }
         }
         catch (Exception ex)
         {
-            errorMessage = $"Error al cargar clientes para operaciones: {ex.Message}";
-        }
-        finally
-        {
-            isLoading = false;
+            errorMessage = $"Error al cargar préstamos: {ex.Message}";
         }
     }
 
-    private void SetTab(string tab) => activeTab = tab;
-    private void SetStatusFilter(string filter) => statusFilter = filter;
+    private async Task LoadLoanConfigurationsAsync()
+    {
+        try
+        {
+            var aggregated = new List<LoanConfigurationResponse>();
+            var page = 1;
+            PagedResponse<LoanConfigurationResponse>? current;
+
+            do
+            {
+                var response = await Api.GetAsync($"/api/v1/loan-configurations?page={page}&pageSize=50");
+                if (!response.IsSuccessStatusCode)
+                {
+                    errorMessage = $"No se pudieron cargar las configuraciones de préstamo ({(int)response.StatusCode}).";
+                    return;
+                }
+
+                current = await response.Content.ReadFromJsonAsync<PagedResponse<LoanConfigurationResponse>>();
+                if (current is null)
+                {
+                    errorMessage = "La respuesta de configuraciones llegó vacía.";
+                    return;
+                }
+
+                aggregated.AddRange(current.Items.Where(x => x.IsActive));
+                page++;
+            }
+            while (current.HasNextPage);
+
+            loanConfigurations.Clear();
+            loanConfigurations.AddRange(aggregated);
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error al cargar configuraciones: {ex.Message}";
+        }
+    }
+
+    private bool MatchesSearch(TenantCustomerResponse customer) =>
+        string.IsNullOrWhiteSpace(searchTerm) ||
+        customer.FullName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+        customer.PhoneNumber.Contains(searchTerm, StringComparison.OrdinalIgnoreCase);
+
+    private bool MatchesLoanFilter(TenantCustomerResponse customer)
+    {
+        var status = GetPrimaryLoanStatus(customer.CustomerId);
+
+        return loanFilter switch
+        {
+            "none" => status == "none",
+            "active" => status == "active",
+            "completed" => status == "completed",
+            _ => true
+        };
+    }
+
+    private string GetPrimaryLoanStatus(Guid customerId)
+    {
+        var loans = GetCustomerLoans(customerId);
+        if (loans.Count == 0)
+        {
+            return "none";
+        }
+
+        if (loans.Any(x => x.Status is "Active" or "Overdue" or "Defaulted"))
+        {
+            return "active";
+        }
+
+        return loans.Any(x => x.Status == "Completed") ? "completed" : "active";
+    }
+
+    private List<TenantLoanResponse> GetCustomerLoans(Guid customerId) =>
+        allLoans
+            .Where(x => x.CustomerId == customerId)
+            .OrderByDescending(x => x.StartDate)
+            .ToList();
+
+    private TenantLoanResponse? GetVisibleLoan(Guid customerId)
+    {
+        var loans = GetCustomerLoans(customerId);
+        return loans
+            .OrderByDescending(x => x.Status is "Active" or "Overdue" or "Defaulted")
+            .ThenByDescending(x => x.StartDate)
+            .FirstOrDefault();
+    }
+
+    private void SetLoanFilter(string filter)
+    {
+        loanFilter = filter;
+        customerViewPage = 1;
+    }
+
+    private void NextCustomerPage()
+    {
+        if (customerViewPage < CustomerViewTotalPages)
+        {
+            customerViewPage++;
+        }
+    }
+
+    private void PreviousCustomerPage()
+    {
+        if (customerViewPage > 1)
+        {
+            customerViewPage--;
+        }
+    }
+
+    private void ClampCustomerPage()
+    {
+        if (customerViewPage > CustomerViewTotalPages)
+        {
+            customerViewPage = CustomerViewTotalPages;
+        }
+
+        if (customerViewPage <= 0)
+        {
+            customerViewPage = 1;
+        }
+    }
+
+    private Task OpenHeroCreateLoanModal()
+    {
+        if (selectedCustomerForCreateLoan is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        return OpenCreateLoanModal(selectedCustomerForCreateLoan);
+    }
+
+    private Task OpenCreateLoanModal(TenantCustomerResponse customer)
+    {
+        selectedCustomerForCreateLoan = customer;
+        createLoanModel = new CreateLoanRequest
+        {
+            CustomerId = customer.CustomerId.ToString(),
+            FirstPaymentDate = DateOnly.FromDateTime(DateTime.Today),
+            AdjustmentPosition = "last"
+        };
+        simulationResult = null;
+        simulationPage = 1;
+        lastSimulationKey = null;
+        createLoanError = null;
+        createLoanSuccess = null;
+        createLoanValidationMessage = null;
+        successMessage = null;
+        errorMessage = null;
+        showCreateLoanModal = true;
+        return Task.CompletedTask;
+    }
+
+    private Task CloseCreateLoanModal()
+    {
+        showCreateLoanModal = false;
+        selectedCustomerForCreateLoan = null;
+        simulationResult = null;
+        createLoanError = null;
+        createLoanSuccess = null;
+        createLoanValidationMessage = null;
+        return Task.CompletedTask;
+    }
+
+    private Task HandleCreateLoanFormChanged()
+    {
+        simulationPage = 1;
+        if (lastSimulationKey != CurrentSimulationKey)
+        {
+            simulationResult = null;
+            lastSimulationKey = null;
+            createLoanSuccess = null;
+        }
+
+        createLoanValidationMessage = null;
+        createLoanError = null;
+        return Task.CompletedTask;
+    }
+
+    private string? ValidateCreateLoanForm()
+    {
+        if (selectedCustomerForCreateLoan is null)
+        {
+            return "Debes seleccionar un cliente.";
+        }
+
+        if (createLoanModel.Amount <= 0)
+        {
+            return "Ingresa un monto mayor a 0.";
+        }
+
+        if (string.IsNullOrWhiteSpace(createLoanModel.LoanConfigId))
+        {
+            return "Selecciona una configuración de préstamo.";
+        }
+
+        return null;
+    }
+
+    private async Task SimulateLoanAsync()
+    {
+        createLoanValidationMessage = ValidateCreateLoanForm();
+        createLoanError = null;
+        createLoanSuccess = null;
+
+        if (!string.IsNullOrWhiteSpace(createLoanValidationMessage))
+        {
+            simulationResult = null;
+            lastSimulationKey = null;
+            return;
+        }
+
+        isSimulatingLoan = true;
+
+        try
+        {
+            var request = new SimulateLoanRequest
+            {
+                Amount = createLoanModel.Amount,
+                LoanConfigId = createLoanModel.LoanConfigId,
+                FirstPaymentDate = createLoanModel.FirstPaymentDate,
+                ExcludeSundays = createLoanModel.ExcludeSundays,
+                AdjustmentPosition = createLoanModel.AdjustmentPosition,
+                Page = simulationPage,
+                PageSize = 50
+            };
+
+            var response = await Api.PostAsJsonAsync("/api/v1/loans/simulate", request);
+            if (response.IsSuccessStatusCode)
+            {
+                simulationResult = await response.Content.ReadFromJsonAsync<SimulateLoanResponse>();
+                lastSimulationKey = CurrentSimulationKey;
+                createLoanSuccess = "Simulación generada correctamente.";
+            }
+            else
+            {
+                var error = await response.Content.ReadFromJsonAsync<ErrorResponse>();
+                createLoanError = error?.Message ?? "No se pudo generar la simulación.";
+                simulationResult = null;
+                lastSimulationKey = null;
+            }
+        }
+        catch (Exception ex)
+        {
+            createLoanError = $"Error al simular préstamo: {ex.Message}";
+            simulationResult = null;
+            lastSimulationKey = null;
+        }
+        finally
+        {
+            isSimulatingLoan = false;
+        }
+    }
+
+    private async Task NextSimulationPage()
+    {
+        if (simulationResult?.Installments.HasNextPage == true)
+        {
+            simulationPage++;
+            await SimulateLoanAsync();
+        }
+    }
+
+    private async Task PreviousSimulationPage()
+    {
+        if (simulationResult?.Installments.HasPreviousPage == true && simulationPage > 1)
+        {
+            simulationPage--;
+            await SimulateLoanAsync();
+        }
+    }
+
+    private async Task CreateLoanAsync()
+    {
+        if (!CanCreateLoan || selectedCustomerForCreateLoan is null)
+        {
+            createLoanValidationMessage = "Debes generar una simulación válida antes de crear el préstamo.";
+            return;
+        }
+
+        isCreatingLoan = true;
+        createLoanError = null;
+        createLoanSuccess = null;
+
+        try
+        {
+            var response = await Api.PostAsJsonAsync("/api/v1/loans", createLoanModel);
+            if (response.IsSuccessStatusCode)
+            {
+                createLoanSuccess = "Préstamo creado correctamente.";
+                successMessage = createLoanSuccess;
+                await LoadAllLoansAsync();
+                await CloseCreateLoanModal();
+            }
+            else
+            {
+                var error = await response.Content.ReadFromJsonAsync<ErrorResponse>();
+                createLoanError = error?.Message ?? "No se pudo crear el préstamo.";
+            }
+        }
+        catch (Exception ex)
+        {
+            createLoanError = $"Error al crear préstamo: {ex.Message}";
+        }
+        finally
+        {
+            isCreatingLoan = false;
+        }
+    }
+
+    private Task OpenCustomerLoansModal(TenantCustomerResponse customer)
+    {
+        selectedCustomerForLoans = customer;
+        showCustomerLoansModal = true;
+        return Task.CompletedTask;
+    }
+
+    private Task CloseCustomerLoansModal()
+    {
+        showCustomerLoansModal = false;
+        selectedCustomerForLoans = null;
+        return Task.CompletedTask;
+    }
+
+    private async Task OpenLoanDetailModal(TenantLoanResponse loan)
+    {
+        selectedLoanForDetail = loan;
+        showLoanDetailModal = true;
+        showCustomerLoansModal = false;
+        loanDetailTab = "schedule";
+        loanSchedulePage = 1;
+        loanPaymentsPage = 1;
+        loanDetailError = null;
+        loanPayments = null;
+        await LoadLoanScheduleAsync(loanSchedulePage);
+    }
+
+    private Task CloseLoanDetailModal()
+    {
+        showLoanDetailModal = false;
+        selectedLoanForDetail = null;
+        loanSchedule = null;
+        loanPayments = null;
+        loanDetailError = null;
+        return Task.CompletedTask;
+    }
+
+    private async Task ChangeLoanDetailTab(string tab)
+    {
+        loanDetailTab = tab;
+        loanDetailError = null;
+
+        if (tab == "payments" && loanPayments is null)
+        {
+            await LoadLoanPaymentsAsync(loanPaymentsPage);
+        }
+    }
+
+    private async Task LoadLoanScheduleAsync(int page)
+    {
+        if (selectedLoanForDetail is null)
+        {
+            return;
+        }
+
+        isLoadingLoanSchedule = true;
+        loanDetailError = null;
+
+        try
+        {
+            var response = await Api.GetAsync($"/api/v1/tenant/loans/{selectedLoanForDetail.Id}/schedule?page={page}&pageSize=50");
+            if (response.IsSuccessStatusCode)
+            {
+                loanSchedule = await response.Content.ReadFromJsonAsync<LoanScheduleResponse>();
+                loanSchedulePage = page;
+            }
+            else
+            {
+                var error = await response.Content.ReadFromJsonAsync<ErrorResponse>();
+                loanDetailError = error?.Message ?? "No se pudo cargar el cronograma.";
+            }
+        }
+        catch (Exception ex)
+        {
+            loanDetailError = $"Error al cargar cronograma: {ex.Message}";
+        }
+        finally
+        {
+            isLoadingLoanSchedule = false;
+        }
+    }
+
+    private async Task LoadLoanPaymentsAsync(int page)
+    {
+        if (selectedLoanForDetail is null)
+        {
+            return;
+        }
+
+        isLoadingLoanPayments = true;
+        loanDetailError = null;
+
+        try
+        {
+            var request = new SearchPaymentsRequest
+            {
+                LoanId = selectedLoanForDetail.Id.ToString(),
+                Page = page,
+                PageSize = 20
+            };
+
+            var response = await Api.PostAsJsonAsync("/api/v1/tenant/payments/search", request);
+            if (response.IsSuccessStatusCode)
+            {
+                loanPayments = await response.Content.ReadFromJsonAsync<PagedResponse<PaymentHistoryItemResponse>>();
+                loanPaymentsPage = page;
+            }
+            else
+            {
+                var error = await response.Content.ReadFromJsonAsync<ErrorResponse>();
+                loanDetailError = error?.Message ?? "No se pudo cargar el historial de pagos.";
+            }
+        }
+        catch (Exception ex)
+        {
+            loanDetailError = $"Error al cargar historial de pagos: {ex.Message}";
+        }
+        finally
+        {
+            isLoadingLoanPayments = false;
+        }
+    }
+
+    private async Task NextSchedulePage()
+    {
+        if (loanSchedule?.Installments.HasNextPage == true)
+        {
+            await LoadLoanScheduleAsync(loanSchedulePage + 1);
+        }
+    }
+
+    private async Task PreviousSchedulePage()
+    {
+        if (loanSchedule?.Installments.HasPreviousPage == true && loanSchedulePage > 1)
+        {
+            await LoadLoanScheduleAsync(loanSchedulePage - 1);
+        }
+    }
+
+    private async Task NextPaymentsPage()
+    {
+        if (loanPayments?.HasNextPage == true)
+        {
+            await LoadLoanPaymentsAsync(loanPaymentsPage + 1);
+        }
+    }
+
+    private async Task PreviousPaymentsPage()
+    {
+        if (loanPayments?.HasPreviousPage == true && loanPaymentsPage > 1)
+        {
+            await LoadLoanPaymentsAsync(loanPaymentsPage - 1);
+        }
+    }
+
+    private async Task OpenPaymentModal(LoanInstallmentResponse installment)
+    {
+        selectedInstallmentForPayment = installment;
+        paymentLatitude = null;
+        paymentLongitude = null;
+        paymentNotes = $"Cobro de la cuota {installment.InstallmentNumber} realizado en oficina por el Admin";
+        paymentError = null;
+        paymentSuccess = null;
+        showPaymentModal = true;
+        await ResolvePaymentLocationAsync();
+    }
+
+    private Task ClosePaymentModal()
+    {
+        showPaymentModal = false;
+        selectedInstallmentForPayment = null;
+        paymentLatitude = null;
+        paymentLongitude = null;
+        paymentError = null;
+        paymentSuccess = null;
+        paymentNotes = string.Empty;
+        return Task.CompletedTask;
+    }
+
+    private async Task ResolvePaymentLocationAsync()
+    {
+        isLoadingPaymentLocation = true;
+        paymentError = null;
+
+        try
+        {
+            var result = await JS.InvokeAsync<BrowserGeolocationResult>("customerMaps.getBrowserLocation");
+            paymentLatitude = result.Latitude;
+            paymentLongitude = result.Longitude;
+        }
+        catch (Exception ex)
+        {
+            paymentLatitude = null;
+            paymentLongitude = null;
+            paymentError = $"No se pudo obtener la ubicación del navegador. {ex.Message}";
+        }
+        finally
+        {
+            isLoadingPaymentLocation = false;
+        }
+    }
+
+    private Task HandlePaymentNotesChanged(string notes)
+    {
+        paymentNotes = notes;
+        return Task.CompletedTask;
+    }
+
+    private async Task ConfirmPaymentAsync()
+    {
+        if (selectedLoanForDetail is null || selectedInstallmentForPayment is null || !CanSubmitPayment)
+        {
+            paymentError = "Debes contar con una ubicación válida antes de registrar el pago.";
+            return;
+        }
+
+        isSubmittingPayment = true;
+        paymentError = null;
+        paymentSuccess = null;
+
+        try
+        {
+            var request = new ProcessPaymentRequest
+            {
+                LoanId = selectedLoanForDetail.Id,
+                InstallmentNumber = selectedInstallmentForPayment.InstallmentNumber,
+                Latitude = paymentLatitude!.Value,
+                Longitude = paymentLongitude!.Value,
+                Notes = paymentNotes
+            };
+
+            var response = await Api.PostAsJsonAsync("/api/v1/payments", request);
+            if (response.IsSuccessStatusCode)
+            {
+                paymentSuccess = "Pago registrado correctamente.";
+                successMessage = paymentSuccess;
+
+                await LoadAllLoansAsync();
+                await LoadLoanScheduleAsync(loanSchedulePage);
+                await LoadLoanPaymentsAsync(1);
+                await ClosePaymentModal();
+            }
+            else
+            {
+                var error = await response.Content.ReadFromJsonAsync<ErrorResponse>();
+                paymentError = error?.Message ?? "No se pudo registrar el pago.";
+            }
+        }
+        catch (Exception ex)
+        {
+            paymentError = $"Error al registrar pago: {ex.Message}";
+        }
+        finally
+        {
+            isSubmittingPayment = false;
+        }
+    }
 }

@@ -1,0 +1,58 @@
+.loan-detail-modal-card {
+    width: min(1180px, calc(100vw - 2rem));
+    border-radius: 28px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid rgba(131, 146, 184, 0.16);
+}
+
+.loan-detail-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.8rem;
+}
+
+.mini-tabs {
+    padding: 0;
+    border-bottom: none;
+}
+
+.installment-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.35rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+
+.installment-pill.success {
+    background: rgba(16, 185, 129, 0.1);
+    color: #047857;
+}
+
+.installment-pill.neutral {
+    background: rgba(148, 163, 184, 0.12);
+    color: #64748b;
+}
+
+.installment-pill.danger {
+    background: rgba(239, 68, 68, 0.12);
+    color: #b91c1c;
+}
+
+.compact-action {
+    padding: 0.55rem 0.8rem;
+}
+
+@media (max-width: 900px) {
+    .loan-detail-summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .loan-detail-summary-grid {
+        grid-template-columns: 1fr;
+    }
+}

@@ -1,0 +1,201 @@
+@using LendingSystem.Frontend.Models.Responses
+
+<div class="modal-backdrop" @onclick="() => OnClose.InvokeAsync()">
+    <div class="modal-card loan-detail-modal-card" @onclick:stopPropagation>
+        <div class="modal-header">
+            <div>
+                <span class="modal-kicker">Detalle</span>
+                <h3>Préstamo de @Loan.CustomerName</h3>
+            </div>
+            <button type="button" class="icon-close" @onclick="() => OnClose.InvokeAsync()">&times;</button>
+        </div>
+
+        <div class="modal-body">
+            <div class="loan-detail-summary-grid">
+                <article class="simulation-summary-card">
+                    <span>Capital</span>
+                    <strong>@FormatCurrency(Loan.PrincipalAmount)</strong>
+                </article>
+                <article class="simulation-summary-card">
+                    <span>Total</span>
+                    <strong>@FormatCurrency(Loan.TotalToPay)</strong>
+                </article>
+                <article class="simulation-summary-card">
+                    <span>Pagado</span>
+                    <strong>@FormatCurrency(Loan.AmountPaid)</strong>
+                </article>
+                <article class="simulation-summary-card">
+                    <span>Saldo</span>
+                    <strong>@FormatCurrency(Loan.OutstandingBalance)</strong>
+                </article>
+            </div>
+
+            <div class="ops-tabs mini-tabs">
+                <button class="ops-tab @(ActiveTab == "schedule" ? "active" : "")" @onclick='() => OnChangeTab.InvokeAsync("schedule")'>Cronograma</button>
+                <button class="ops-tab @(ActiveTab == "payments" ? "active" : "")" @onclick='() => OnChangeTab.InvokeAsync("payments")'>Historial de pagos</button>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+            {
+                <div class="ops-banner ops-banner-error">@ErrorMessage</div>
+            }
+
+            @if (ActiveTab == "schedule")
+            {
+                @if (IsLoadingSchedule)
+                {
+                    <div class="ops-empty-card slim-empty-card">
+                        <strong>Cargando cronograma...</strong>
+                    </div>
+                }
+                else if (Schedule is null || Schedule.Installments.Items.Count == 0)
+                {
+                    <div class="ops-empty-card slim-empty-card">
+                        <strong>No se pudo cargar el cronograma.</strong>
+                    </div>
+                }
+                else
+                {
+                    <div class="simulation-table-card">
+                        <div class="table-responsive">
+                            <table class="table ops-table">
+                                <thead>
+                                    <tr>
+                                        <th>Cuota</th>
+                                        <th>Fecha programada</th>
+                                        <th>Importe</th>
+                                        <th>Estado</th>
+                                        <th>Fecha de pago</th>
+                                        <th>Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var installment in Schedule.Installments.Items)
+                                    {
+                                        <tr>
+                                            <td>@installment.InstallmentNumber</td>
+                                            <td>@installment.DueDate.ToString("dd/MM/yyyy")</td>
+                                            <td>@FormatCurrency(installment.Amount)</td>
+                                            <td><span class="installment-pill @InstallmentClass(installment.Status)">@InstallmentLabel(installment.Status)</span></td>
+                                            <td>@(installment.PaidAt.HasValue ? installment.PaidAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm") : "-")</td>
+                                            <td>
+                                                <button type="button"
+                                                        class="card-action subtle compact-action"
+                                                        disabled="@(!CanPay(installment) || IsSubmittingPayment)"
+                                                        @onclick="() => OnOpenPayment.InvokeAsync(installment)">
+                                                    Pagar cuota
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        @if (Schedule.Installments.TotalPages > 1)
+                        {
+                            <div class="pager-inline">
+                                <button type="button" class="pager-btn" disabled="@(!Schedule.Installments.HasPreviousPage || IsLoadingSchedule)" @onclick="() => OnPreviousSchedulePage.InvokeAsync()">Anterior</button>
+                                <span>@($"{Schedule.Installments.Page}/{Schedule.Installments.TotalPages}")</span>
+                                <button type="button" class="pager-btn" disabled="@(!Schedule.Installments.HasNextPage || IsLoadingSchedule)" @onclick="() => OnNextSchedulePage.InvokeAsync()">Siguiente</button>
+                            </div>
+                        }
+                    </div>
+                }
+            }
+
+            @if (ActiveTab == "payments")
+            {
+                @if (IsLoadingPayments)
+                {
+                    <div class="ops-empty-card slim-empty-card">
+                        <strong>Cargando historial de pagos...</strong>
+                    </div>
+                }
+                else if (Payments is null || Payments.Items.Count == 0)
+                {
+                    <div class="ops-empty-card slim-empty-card">
+                        <strong>Este préstamo aún no tiene pagos registrados.</strong>
+                    </div>
+                }
+                else
+                {
+                    <div class="simulation-table-card">
+                        <div class="table-responsive">
+                            <table class="table ops-table">
+                                <thead>
+                                    <tr>
+                                        <th>Cuota</th>
+                                        <th>Importe pagado</th>
+                                        <th>Fecha y hora</th>
+                                        <th>Cobrador</th>
+                                        <th>Dirección</th>
+                                        <th>Notas</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var payment in Payments.Items)
+                                    {
+                                        <tr>
+                                            <td>@(payment.InstallmentNumber?.ToString() ?? "-")</td>
+                                            <td>@FormatCurrency(payment.AmountPaid)</td>
+                                            <td>@payment.PaidAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                            <td>@payment.CollectorName</td>
+                                            <td>@DisplayValue(payment.CollectionAddress)</td>
+                                            <td>@DisplayValue(payment.Notes)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        @if (Payments.TotalPages > 1)
+                        {
+                            <div class="pager-inline">
+                                <button type="button" class="pager-btn" disabled="@(!Payments.HasPreviousPage || IsLoadingPayments)" @onclick="() => OnPreviousPaymentsPage.InvokeAsync()">Anterior</button>
+                                <span>@($"{Payments.Page}/{Payments.TotalPages}")</span>
+                                <button type="button" class="pager-btn" disabled="@(!Payments.HasNextPage || IsLoadingPayments)" @onclick="() => OnNextPaymentsPage.InvokeAsync()">Siguiente</button>
+                            </div>
+                        }
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public TenantLoanResponse Loan { get; set; } = default!;
+    [Parameter] public LoanScheduleResponse? Schedule { get; set; }
+    [Parameter] public PagedResponse<PaymentHistoryItemResponse>? Payments { get; set; }
+    [Parameter] public string ActiveTab { get; set; } = "schedule";
+    [Parameter] public bool IsLoadingSchedule { get; set; }
+    [Parameter] public bool IsLoadingPayments { get; set; }
+    [Parameter] public bool IsSubmittingPayment { get; set; }
+    [Parameter] public string? ErrorMessage { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback<string> OnChangeTab { get; set; }
+    [Parameter] public EventCallback<LoanInstallmentResponse> OnOpenPayment { get; set; }
+    [Parameter] public EventCallback OnNextSchedulePage { get; set; }
+    [Parameter] public EventCallback OnPreviousSchedulePage { get; set; }
+    [Parameter] public EventCallback OnNextPaymentsPage { get; set; }
+    [Parameter] public EventCallback OnPreviousPaymentsPage { get; set; }
+
+    private static string FormatCurrency(decimal value) => $"S/ {value:N2}";
+    private static bool CanPay(LoanInstallmentResponse installment) => installment.Status is "Pending" or "Overdue";
+    private static string InstallmentClass(string status) => status switch
+    {
+        "Pending" => "neutral",
+        "Paid" => "success",
+        "Overdue" => "danger",
+        _ => "neutral"
+    };
+    private static string InstallmentLabel(string status) => status switch
+    {
+        "Pending" => "Pendiente",
+        "Paid" => "Pagada",
+        "Overdue" => "Vencida",
+        _ => status
+    };
+    private static string DisplayValue(string? value) => string.IsNullOrWhiteSpace(value) ? "-" : value;
+}

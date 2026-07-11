@@ -38,6 +38,7 @@
     min-width: 220px;
     display: grid;
     gap: 0.9rem;
+    align-self: center;
 }
 
 .ops-kicker,

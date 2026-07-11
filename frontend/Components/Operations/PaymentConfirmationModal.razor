@@ -1,0 +1,94 @@
+@using LendingSystem.Frontend.Models.Responses
+
+<div class="modal-backdrop" @onclick="() => OnClose.InvokeAsync()">
+    <div class="modal-card payment-modal-card" @onclick:stopPropagation>
+        <div class="modal-header">
+            <div>
+                <span class="modal-kicker">Cobro</span>
+                <h3>Pagar cuota</h3>
+            </div>
+            <button type="button" class="icon-close" @onclick="() => OnClose.InvokeAsync()">&times;</button>
+        </div>
+
+        <div class="modal-body">
+            @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+            {
+                <div class="ops-banner ops-banner-error">@ErrorMessage</div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(SuccessMessage))
+            {
+                <div class="ops-banner ops-banner-success">@SuccessMessage</div>
+            }
+
+            <div class="payment-review-grid">
+                <div>
+                    <span>Cliente</span>
+                    <strong>@CustomerName</strong>
+                </div>
+                <div>
+                    <span>Cuota</span>
+                    <strong>@Installment.InstallmentNumber</strong>
+                </div>
+                <div>
+                    <span>Importe</span>
+                    <strong>@FormatCurrency(Installment.Amount)</strong>
+                </div>
+                <div>
+                    <span>Fecha programada</span>
+                    <strong>@Installment.DueDate.ToString("dd/MM/yyyy")</strong>
+                </div>
+                <div>
+                    <span>Latitud</span>
+                    <strong>@(Latitude.HasValue ? Latitude.Value.ToString("N6") : "Pendiente")</strong>
+                </div>
+                <div>
+                    <span>Longitud</span>
+                    <strong>@(Longitude.HasValue ? Longitude.Value.ToString("N6") : "Pendiente")</strong>
+                </div>
+            </div>
+
+            <div class="field-group">
+                <label>Notas</label>
+                <textarea class="ops-input payment-notes" value="@Notes" @oninput="HandleNotesChanged" placeholder="Ej: Cobro de la cuota realizado en oficina por el Admin"></textarea>
+            </div>
+
+            @if (IsLoadingLocation)
+            {
+                <p class="inline-helper-text">Obteniendo ubicación del navegador...</p>
+            }
+        </div>
+
+        <div class="modal-footer">
+            <button type="button" class="secondary-btn" @onclick="() => OnClose.InvokeAsync()">Cancelar</button>
+            <button type="button" class="card-action subtle" disabled="@IsLoadingLocation" @onclick="() => OnRetryLocation.InvokeAsync()">Reintentar ubicación</button>
+            <button type="button" class="card-action primary" disabled="@(!CanSubmit || IsSubmitting)" @onclick="() => OnConfirm.InvokeAsync()">
+                @(IsSubmitting ? "Registrando..." : "Confirmar pago")
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string CustomerName { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public LoanInstallmentResponse Installment { get; set; } = default!;
+    [Parameter] public double? Latitude { get; set; }
+    [Parameter] public double? Longitude { get; set; }
+    [Parameter] public string Notes { get; set; } = string.Empty;
+    [Parameter] public bool IsLoadingLocation { get; set; }
+    [Parameter] public bool IsSubmitting { get; set; }
+    [Parameter] public bool CanSubmit { get; set; }
+    [Parameter] public string? ErrorMessage { get; set; }
+    [Parameter] public string? SuccessMessage { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback OnConfirm { get; set; }
+    [Parameter] public EventCallback OnRetryLocation { get; set; }
+    [Parameter] public EventCallback<string> OnNotesChanged { get; set; }
+
+    private async Task HandleNotesChanged(ChangeEventArgs args)
+    {
+        await OnNotesChanged.InvokeAsync(args.Value?.ToString() ?? string.Empty);
+    }
+
+    private static string FormatCurrency(decimal value) => $"S/ {value:N2}";
+}
