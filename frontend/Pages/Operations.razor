@@ -121,16 +121,17 @@
 
 @if (showPaymentModal && selectedLoanForDetail is not null && selectedInstallmentForPayment is not null)
 {
-    <PaymentConfirmationModal CustomerName="selectedLoanForDetail.CustomerName"
+    <PaymentConfirmationModal CustomerName="@(loanSchedule?.CustomerName ?? selectedLoanForDetail.CustomerName)"
                               Installment="selectedInstallmentForPayment"
                               Latitude="paymentLatitude"
                               Longitude="paymentLongitude"
-                              Notes="paymentNotes"
+                              Notes=""
                               IsLoadingLocation="isLoadingPaymentLocation"
                               IsSubmitting="isSubmittingPayment"
                               CanSubmit="CanSubmitPayment"
                               ErrorMessage="@paymentError"
                               SuccessMessage="@paymentSuccess"
+                              IsAdmin="isAdmin"
                               OnClose="ClosePaymentModal"
                               OnConfirm="ConfirmPaymentAsync"
                               OnRetryLocation="ResolvePaymentLocationAsync"
@@ -198,8 +199,9 @@
 
     private int CustomerViewTotalPages => Math.Max(1, (int)Math.Ceiling(FilteredCustomers.Count / (double)CustomerViewPageSize));
 
+    private bool isAdmin;
     private bool CanCreateLoan => simulationResult is not null && lastSimulationKey == CurrentSimulationKey && !isCreatingLoan;
-    private bool CanSubmitPayment => paymentLatitude.HasValue && paymentLongitude.HasValue && !isLoadingPaymentLocation;
+    private bool CanSubmitPayment => isAdmin || (paymentLatitude.HasValue && paymentLongitude.HasValue && !isLoadingPaymentLocation);
     private string CurrentSimulationKey =>
         $"{createLoanModel.CustomerId}|{createLoanModel.Amount}|{createLoanModel.LoanConfigId}|{createLoanModel.FirstPaymentDate:yyyy-MM-dd}|{createLoanModel.ExcludeSundays}|{createLoanModel.AdjustmentPosition}";
 
@@ -208,7 +210,9 @@
         if (AuthState.IsAuthenticated && AuthState.HasPermission("platform.tenants.manage"))
         {
             Navigation.NavigateTo("/superadmin/dashboard");
+            return;
         }
+        isAdmin = AuthState.IsAuthenticated && AuthState.HasPermission("tenant.dashboard.view");
     }
 
     protected override async Task OnInitializedAsync()
@@ -738,11 +742,14 @@
         selectedInstallmentForPayment = installment;
         paymentLatitude = null;
         paymentLongitude = null;
-        paymentNotes = $"Cobro de la cuota {installment.InstallmentNumber} realizado en oficina por el Admin";
+        paymentNotes = string.Empty;
         paymentError = null;
         paymentSuccess = null;
         showPaymentModal = true;
-        await ResolvePaymentLocationAsync();
+        if (!isAdmin)
+        {
+            await ResolvePaymentLocationAsync();
+        }
     }
 
     private Task OpenPaymentDetailModal(LoanInstallmentResponse installment)
@@ -827,8 +834,8 @@
             {
                 LoanId = selectedLoanForDetail.Id,
                 InstallmentNumber = selectedInstallmentForPayment.InstallmentNumber,
-                Latitude = paymentLatitude!.Value,
-                Longitude = paymentLongitude!.Value,
+                Latitude = paymentLatitude ?? 0.0,
+                Longitude = paymentLongitude ?? 0.0,
                 Notes = paymentNotes
             };
 

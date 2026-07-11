@@ -96,6 +96,8 @@ namespace LendingSystem.Core.Modules.Payments.Application.ProcessPayment
 
             // Resolver el CollectorId a utilizar
             Guid resolvedCollectorId;
+            bool isOfficeBox = false;
+
             if (request.CollectorId.HasValue && request.CollectorId.Value != Guid.Empty)
             {
                 // Caso Cobrador (APK)
@@ -112,6 +114,7 @@ namespace LendingSystem.Core.Modules.Payments.Application.ProcessPayment
                 }
 
                 resolvedCollectorId = request.CollectorId.Value;
+                isOfficeBox = collector.IsOfficeBox;
             }
             else
             {
@@ -123,15 +126,28 @@ namespace LendingSystem.Core.Modules.Payments.Application.ProcessPayment
                 }
 
                 resolvedCollectorId = officeCollector.Id;
+                isOfficeBox = true;
             }
 
             // Registrar pago en el préstamo (amortización)
             loan.RegisterPayment(amountToPay, DateTime.UtcNow);
 
-            // Obtener dirección resolviendo coordenadas de geocoding inverso
-            var collectionAddress = await _geocodingService.GetAddressFromCoordinatesAsync(request.Latitude, request.Longitude, cancellationToken);
+            // Obtener dirección y ubicación
+            string? collectionAddress;
+            Location location;
 
-            var location = new Location(request.Latitude, request.Longitude);
+            if (isOfficeBox)
+            {
+                collectionAddress = "Oficina Central";
+                location = new Location(0.0, 0.0);
+            }
+            else
+            {
+                // Obtener dirección resolviendo coordenadas de geocoding inverso
+                collectionAddress = await _geocodingService.GetAddressFromCoordinatesAsync(request.Latitude, request.Longitude, cancellationToken);
+                location = new Location(request.Latitude, request.Longitude);
+            }
+
             var payment = new Payment(
                 tenantId.Value,
                 request.LoanId,

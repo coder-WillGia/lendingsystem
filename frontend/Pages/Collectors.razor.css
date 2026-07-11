@@ -442,9 +442,7 @@
 }
 
 .collector-overview-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1.8fr) 220px;
-    gap: 1rem;
+    display: block;
 }
 
 .collector-overview-main {
@@ -512,8 +510,10 @@
 
 .collector-action-column {
     display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.7rem;
     align-content: start;
+    margin-top: 1rem;
 }
 
 .icon-action-btn {
@@ -593,6 +593,10 @@
         grid-template-columns: 1fr;
     }
 
+    .collector-action-column {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .actions-col {
         width: auto;
     }
@@ -637,6 +641,10 @@
     .collector-inline-actions {
         flex-wrap: wrap;
         justify-content: flex-start;
+    }
+
+    .collector-action-column {
+        grid-template-columns: 1fr;
     }
 
     .modal-backdrop {

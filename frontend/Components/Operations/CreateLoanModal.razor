@@ -27,7 +27,7 @@
                     <div class="loan-form-grid">
                         <div class="field-group field-span-2">
                             <label>Cliente</label>
-                            <input class="ops-input" value="@Customer.FullName" readonly />
+                            <input class="ops-input blocked-field" value="@Customer.FullName" readonly tabindex="-1" />
                         </div>
 
                         <div class="field-group">
@@ -65,9 +65,10 @@
                         </div>
 
                         <div class="field-group field-span-2 inline-checkbox-row">
-                            <label class="checkbox-label">
+                            <label class="custom-checkbox-container">
                                 <input type="checkbox" checked="@Model.ExcludeSundays" @onchange="HandleExcludeSundaysChanged" />
-                                <span>Excluir domingos</span>
+                                <span class="custom-checkmark"></span>
+                                <span class="checkbox-text">Excluir domingos</span>
                             </label>
                         </div>
                     </div>
