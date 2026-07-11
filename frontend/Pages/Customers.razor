@@ -466,6 +466,13 @@
         successMessage = null;
         errorMessage = null;
         createCustomerModalError = null;
+
+        // Limpiar estado de la busqueda de direccion al abrir
+        createCustomerGeocodingAddress = string.Empty;
+        createCustomerGeocodingStatusMessage = null;
+        createCustomerGeocodingStatusClass = string.Empty;
+        isSearchingGeocoding = false;
+
         await RefreshCreateCustomerAddressPreview();
     }
 
