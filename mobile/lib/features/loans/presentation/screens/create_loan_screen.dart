@@ -1,0 +1,661 @@
+// features/loans/presentation/screens/create_loan_screen.dart
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
+import 'package:intl/intl.dart';
+import '../../../../core/config/app_config.dart';
+import '../../../../core/storage/secure_storage_service.dart';
+
+class CreateLoanScreen extends ConsumerStatefulWidget {
+  const CreateLoanScreen({super.key});
+
+  @override
+  ConsumerState<CreateLoanScreen> createState() => _CreateLoanScreenState();
+}
+
+class _CreateLoanScreenState extends ConsumerState<CreateLoanScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _amountController = TextEditingController();
+
+  List<dynamic> _customers = [];
+  List<dynamic> _loanConfigs = [];
+  
+  String? _selectedCustomerId;
+  String? _selectedLoanConfigId;
+  DateTime _firstPaymentDate = DateTime.now();
+  String _adjustmentPosition = 'last';
+  bool _excludeSundays = false;
+
+  bool _isLoadingDropdowns = true;
+  bool _isSimulating = false;
+  bool _isSubmitting = false;
+  
+  dynamic _simulationResult;
+  String? _lastSimulationKey;
+  String? _simulationError;
+
+  static const Color _bgColor = Color(0xFF0F172A);
+  static const Color _cardColor = Color(0xFF1E293B);
+  static const Color _borderColor = Color(0xFF334155);
+  static const Color _accentColor = Color(0xFF10B981);
+  static const Color _textPrimary = Colors.white;
+  static const Color _textSecondary = Color(0xFF94A3B8);
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchMetadata();
+  }
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    super.dispose();
+  }
+
+  String get _currentSimulationKey =>
+      '$_selectedCustomerId|${_amountController.text}|$_selectedLoanConfigId|${DateFormat('yyyy-MM-dd').format(_firstPaymentDate)}|$_excludeSundays|$_adjustmentPosition';
+
+  bool get _canCreate =>
+      _simulationResult != null && _lastSimulationKey == _currentSimulationKey && !_isSubmitting;
+
+  Future<void> _fetchMetadata() async {
+    setState(() => _isLoadingDropdowns = true);
+
+    try {
+      final secureStorage = ref.read(secureStorageProvider);
+      final token = await secureStorage.getAccessToken();
+
+      // 1. Fetch Customers
+      final customersRes = await http.get(
+        Uri.parse('${AppConfig.apiUrl}/api/v1/tenant/customers?page=1&pageSize=100'),
+        headers: {
+          'Authorization': 'Bearer $token',
+        },
+      );
+
+      // 2. Fetch Configurations
+      final configsRes = await http.get(
+        Uri.parse('${AppConfig.apiUrl}/api/v1/loan-configurations?page=1&pageSize=100'),
+        headers: {
+          'Authorization': 'Bearer $token',
+        },
+      );
+
+      if (customersRes.statusCode == 200 && configsRes.statusCode == 200) {
+        final customersData = jsonDecode(customersRes.body);
+        final configsData = jsonDecode(configsRes.body);
+
+        setState(() {
+          _customers = customersData['items'] ?? [];
+          _loanConfigs = (configsData['items'] ?? [])
+              .where((c) => c['isActive'] == true)
+              .toList();
+          _isLoadingDropdowns = false;
+        });
+      } else {
+        _showErrorSnackBar('Error cargando catálogos de base de datos.');
+        setState(() => _isLoadingDropdowns = false);
+      }
+    } catch (e) {
+      _showErrorSnackBar('Error de red: ${e.toString()}');
+      setState(() => _isLoadingDropdowns = false);
+    }
+  }
+
+  Future<void> _simulateLoan() async {
+    if (!_formKey.currentState!.validate()) return;
+    if (_selectedCustomerId == null) {
+      _showErrorSnackBar('Por favor, selecciona un cliente.');
+      return;
+    }
+    if (_selectedLoanConfigId == null) {
+      _showErrorSnackBar('Por favor, selecciona una configuración de préstamo.');
+      return;
+    }
+
+    setState(() {
+      _isSimulating = true;
+      _simulationError = null;
+      _simulationResult = null;
+    });
+
+    try {
+      final secureStorage = ref.read(secureStorageProvider);
+      final token = await secureStorage.getAccessToken();
+
+      final response = await http.post(
+        Uri.parse('${AppConfig.apiUrl}/api/v1/loans/simulate'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({
+          'amount': double.parse(_amountController.text),
+          'loanConfigId': _selectedLoanConfigId,
+          'firstPaymentDate': DateFormat('yyyy-MM-dd').format(_firstPaymentDate),
+          'excludeSundays': _excludeSundays,
+          'adjustmentPosition': _adjustmentPosition,
+          'page': 1,
+          'pageSize': 100,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        setState(() {
+          _simulationResult = data;
+          _lastSimulationKey = _currentSimulationKey;
+          _isSimulating = false;
+        });
+      } else {
+        final error = jsonDecode(response.body);
+        setState(() {
+          _simulationError = error['message'] ?? 'Error al simular el préstamo.';
+          _isSimulating = false;
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _simulationError = 'Error de red: ${e.toString()}';
+        _isSimulating = false;
+      });
+    }
+  }
+
+  Future<void> _createLoan() async {
+    if (!_canCreate) return;
+
+    setState(() => _isSubmitting = true);
+
+    try {
+      final secureStorage = ref.read(secureStorageProvider);
+      final token = await secureStorage.getAccessToken();
+
+      final response = await http.post(
+        Uri.parse('${AppConfig.apiUrl}/api/v1/loans'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({
+          'customerId': _selectedCustomerId,
+          'amount': double.parse(_amountController.text),
+          'loanConfigId': _selectedLoanConfigId,
+          'firstPaymentDate': DateFormat('yyyy-MM-dd').format(_firstPaymentDate),
+          'excludeSundays': _excludeSundays,
+          'adjustmentPosition': _adjustmentPosition,
+        }),
+      );
+
+      if (response.statusCode == 201) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Préstamo creado con éxito'),
+              backgroundColor: _accentColor,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+          Navigator.of(context).pop();
+        }
+      } else {
+        final error = jsonDecode(response.body);
+        _showErrorSnackBar(error['message'] ?? 'No se pudo crear el préstamo.');
+      }
+    } catch (e) {
+      _showErrorSnackBar('Error de red: ${e.toString()}');
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
+  }
+
+  void _showErrorSnackBar(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.redAccent,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _selectFirstPaymentDate(BuildContext context) async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: _firstPaymentDate,
+      firstDate: DateTime.now().subtract(const Duration(days: 30)),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.dark(
+              primary: _accentColor,
+              onPrimary: Colors.white,
+              surface: _cardColor,
+              onSurface: _textPrimary,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null && picked != _firstPaymentDate) {
+      setState(() {
+        _firstPaymentDate = picked;
+        _simulationResult = null; // Invalidate simulation on date change
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: _bgColor,
+      appBar: AppBar(
+        backgroundColor: _bgColor,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: _textPrimary),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: const Text(
+          'Crear Préstamo',
+          style: TextStyle(color: _textPrimary, fontWeight: FontWeight.bold, fontSize: 20),
+        ),
+        centerTitle: true,
+      ),
+      body: SafeArea(
+        child: _isLoadingDropdowns
+            ? const Center(
+                child: CircularProgressIndicator(color: _accentColor),
+              )
+            : SingleChildScrollView(
+                padding: const EdgeInsets.all(24.0),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // --- FORMULARIO DE ORIGINACIÓN ---
+                      Container(
+                        padding: const EdgeInsets.all(24.0),
+                        decoration: BoxDecoration(
+                          color: _cardColor,
+                          borderRadius: BorderRadius.circular(24.0),
+                          border: Border.all(color: _borderColor),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Parámetros de Préstamo',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: _accentColor,
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+
+                            // Selección de Cliente
+                            _buildLabel('Cliente'),
+                            _buildDropdownContainer(
+                              child: DropdownButtonHideUnderline(
+                                child: DropdownButton<String>(
+                                  value: _selectedCustomerId,
+                                  hint: const Text('Seleccionar cliente', style: TextStyle(color: _textSecondary)),
+                                  dropdownColor: _cardColor,
+                                  isExpanded: true,
+                                  style: const TextStyle(color: _textPrimary, fontSize: 15),
+                                  items: _customers.map((c) {
+                                    return DropdownMenuItem<String>(
+                                      value: c['customerId'].toString(),
+                                      child: Text(c['fullName'] ?? ''),
+                                    );
+                                  }).toList(),
+                                  onChanged: (val) {
+                                    setState(() {
+                                      _selectedCustomerId = val;
+                                      _simulationResult = null;
+                                    });
+                                  },
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+
+                            // Monto
+                            _buildLabel('Monto del préstamo'),
+                            TextFormField(
+                              controller: _amountController,
+                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                              style: const TextStyle(color: _textPrimary, fontSize: 15),
+                              validator: (value) {
+                                if (value == null || value.trim().isEmpty) return 'Ingresa un monto';
+                                if (double.tryParse(value) == null || double.parse(value) <= 0) {
+                                  return 'Ingresa un monto válido mayor a 0';
+                                }
+                                return null;
+                              },
+                              onChanged: (_) => setState(() => _simulationResult = null),
+                              decoration: InputDecoration(
+                                hintText: 'Monto a prestar (ej. 1000)',
+                                hintStyle: const TextStyle(color: _textSecondary, fontSize: 14),
+                                prefixIcon: const Icon(Icons.monetization_on_outlined, color: _accentColor, size: 20),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                  borderSide: const BorderSide(color: _borderColor),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                  borderSide: const BorderSide(color: _accentColor),
+                                ),
+                                filled: true,
+                                fillColor: _bgColor.withAlpha(120),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+
+                            // Configuración
+                            _buildLabel('Configuración'),
+                            _buildDropdownContainer(
+                              child: DropdownButtonHideUnderline(
+                                child: DropdownButton<String>(
+                                  value: _selectedLoanConfigId,
+                                  hint: const Text('Seleccionar configuración', style: TextStyle(color: _textSecondary)),
+                                  dropdownColor: _cardColor,
+                                  isExpanded: true,
+                                  style: const TextStyle(color: _textPrimary, fontSize: 15),
+                                  items: _loanConfigs.map((c) {
+                                    return DropdownMenuItem<String>(
+                                      value: c['id'].toString(),
+                                      child: Text('${c['termInDays']} días — ${c['interestRate']}%'),
+                                    );
+                                  }).toList(),
+                                  onChanged: (val) {
+                                    setState(() {
+                                      _selectedLoanConfigId = val;
+                                      _simulationResult = null;
+                                    });
+                                  },
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+
+                            // Fecha del Primer Pago
+                            _buildLabel('Fecha del primer pago'),
+                            InkWell(
+                              onTap: () => _selectFirstPaymentDate(context),
+                              child: Container(
+                                height: 56,
+                                padding: const EdgeInsets.symmetric(horizontal: 16),
+                                decoration: BoxDecoration(
+                                  color: _bgColor.withAlpha(120),
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(color: _borderColor),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      DateFormat('yyyy-MM-dd').format(_firstPaymentDate),
+                                      style: const TextStyle(color: _textPrimary, fontSize: 15),
+                                    ),
+                                    const Icon(Icons.calendar_today_rounded, color: _accentColor, size: 20),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+
+                            // Ajuste
+                            _buildLabel('Ajuste'),
+                            _buildDropdownContainer(
+                              child: DropdownButtonHideUnderline(
+                                child: DropdownButton<String>(
+                                  value: _adjustmentPosition,
+                                  dropdownColor: _cardColor,
+                                  isExpanded: true,
+                                  style: const TextStyle(color: _textPrimary, fontSize: 15),
+                                  items: const [
+                                    DropdownMenuItem(value: 'first', child: Text('Primera cuota')),
+                                    DropdownMenuItem(value: 'last', child: Text('Última cuota')),
+                                  ],
+                                  onChanged: (val) {
+                                    setState(() {
+                                      _adjustmentPosition = val ?? 'last';
+                                      _simulationResult = null;
+                                    });
+                                  },
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+
+                            // Excluir Domingos
+                            Row(
+                              children: [
+                                Checkbox(
+                                  value: _excludeSundays,
+                                  activeColor: _accentColor,
+                                  onChanged: (val) {
+                                    setState(() {
+                                      _excludeSundays = val ?? false;
+                                      _simulationResult = null;
+                                    });
+                                  },
+                                ),
+                                const Text(
+                                  'Excluir domingos',
+                                  style: TextStyle(color: _textPrimary, fontSize: 15),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+
+                      // --- FORMULARIO ACCIONES ---
+                      Row(
+                        children: [
+                          Expanded(
+                            child: SizedBox(
+                              height: 50,
+                              child: OutlinedButton(
+                                onPressed: _isSimulating ? null : _simulateLoan,
+                                style: OutlinedButton.styleFrom(
+                                  side: const BorderSide(color: _accentColor, width: 2),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                  foregroundColor: _accentColor,
+                                ),
+                                child: _isSimulating
+                                    ? const SizedBox(
+                                        width: 20,
+                                        height: 20,
+                                        child: CircularProgressIndicator(strokeWidth: 2, color: _accentColor),
+                                      )
+                                    : const Text('Ver simulación', style: TextStyle(fontWeight: FontWeight.bold)),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: SizedBox(
+                              height: 50,
+                              child: ElevatedButton(
+                                onPressed: _canCreate ? _createLoan : null,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: _accentColor,
+                                  disabledBackgroundColor: _accentColor.withAlpha(80),
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                ),
+                                child: _isSubmitting
+                                    ? const SizedBox(
+                                        width: 20,
+                                        height: 20,
+                                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                      )
+                                    : const Text('Crear préstamo', style: TextStyle(fontWeight: FontWeight.bold)),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+
+                      // --- PANEL DE SIMULACIÓN ---
+                      if (_simulationError != null)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: Colors.redAccent.withAlpha(20),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: Colors.redAccent.withAlpha(60)),
+                          ),
+                          child: Text(
+                            _simulationError!,
+                            style: const TextStyle(color: Colors.redAccent, fontSize: 14),
+                          ),
+                        )
+                      else if (_simulationResult == null)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(24),
+                          decoration: BoxDecoration(
+                            color: _cardColor,
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(color: _borderColor),
+                          ),
+                          child: const Column(
+                            children: [
+                              Text(
+                                'La simulación aparecerá aquí.',
+                                style: TextStyle(color: _textPrimary, fontWeight: FontWeight.bold, fontSize: 15),
+                              ),
+                              SizedBox(height: 8),
+                              Text(
+                                'Completa los parámetros y presiona "Ver simulación".',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: _textSecondary, fontSize: 13),
+                              ),
+                            ],
+                          ),
+                        )
+                      else ...[
+                        const Text(
+                          'Detalles de Simulación',
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: _accentColor),
+                        ),
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            color: _cardColor,
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(color: _borderColor),
+                          ),
+                          child: Column(
+                            children: [
+                              _buildMetricRow('Monto Principal:', '\$${_simulationResult['amount']?.toStringAsFixed(2)}'),
+                              const Divider(color: _borderColor, height: 24),
+                              _buildMetricRow('Interés Total:', '\$${_simulationResult['totalInterest']?.toStringAsFixed(2)}'),
+                              const Divider(color: _borderColor, height: 24),
+                              _buildMetricRow('Monto Total a Pagar:', '\$${_simulationResult['totalToPay']?.toStringAsFixed(2)}'),
+                              const Divider(color: _borderColor, height: 24),
+                              _buildMetricRow('Monto de Cuota:', '\$${_simulationResult['installmentAmount']?.toStringAsFixed(2)}'),
+                              const Divider(color: _borderColor, height: 24),
+                              _buildMetricRow('Cantidad de Cuotas:', _simulationResult['installmentsCount']?.toString() ?? '0'),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Cronograma de Cuotas',
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: _textPrimary),
+                        ),
+                        const SizedBox(height: 10),
+                        ListView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: (_simulationResult['installments']?['items'] as List?)?.length ?? 0,
+                          itemBuilder: (context, index) {
+                            final inst = _simulationResult['installments']['items'][index];
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 10),
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                              decoration: BoxDecoration(
+                                color: _cardColor,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(color: _borderColor),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'Cuota ${inst['installmentNumber']}',
+                                    style: const TextStyle(color: _textPrimary, fontWeight: FontWeight.bold, fontSize: 14),
+                                  ),
+                                  Text(
+                                    inst['dueDate'] ?? '',
+                                    style: const TextStyle(color: _textSecondary, fontSize: 13),
+                                  ),
+                                  Text(
+                                    '\$${inst['amount']?.toStringAsFixed(2)}',
+                                    style: const TextStyle(color: _accentColor, fontWeight: FontWeight.bold, fontSize: 14),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
+
+  Widget _buildLabel(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8.0, left: 4),
+      child: Text(
+        text,
+        style: const TextStyle(color: _textSecondary, fontSize: 13, fontWeight: FontWeight.bold),
+      ),
+    );
+  }
+
+  Widget _buildDropdownContainer({required Widget child}) {
+    return Container(
+      height: 56,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: _bgColor.withAlpha(120),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _borderColor),
+      ),
+      child: child,
+    );
+  }
+
+  Widget _buildMetricRow(String label, String value) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label, style: const TextStyle(color: _textSecondary, fontSize: 14)),
+        Text(value, style: const TextStyle(color: _textPrimary, fontWeight: FontWeight.bold, fontSize: 15)),
+      ],
+    );
+  }
+}

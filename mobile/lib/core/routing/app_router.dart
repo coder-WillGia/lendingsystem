@@ -9,6 +9,8 @@ import '../../features/dialer/presentation/screens/dialer_screen.dart';
 import '../../features/launcher/presentation/screens/launcher_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/auth/presentation/screens/block_screen.dart';
+import '../../features/customers/presentation/screens/create_customer_screen.dart';
+import '../../features/loans/presentation/screens/create_loan_screen.dart';
 
 /// Provider del router principal.
 /// Expuesto como Provider para que pueda ser sobreescrito en tests.
@@ -36,6 +38,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: RouteNames.blocked,
         name: 'blocked',
         builder: (context, state) => const BlockScreen(),
+      ),
+      GoRoute(
+        path: RouteNames.createCustomer,
+        name: 'createCustomer',
+        builder: (context, state) => const CreateCustomerScreen(),
+      ),
+      GoRoute(
+        path: RouteNames.createLoan,
+        name: 'createLoan',
+        builder: (context, state) => const CreateLoanScreen(),
       ),
     ],
   );

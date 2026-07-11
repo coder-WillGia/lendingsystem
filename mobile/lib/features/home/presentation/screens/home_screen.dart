@@ -1,8 +1,10 @@
 // features/home/presentation/screens/home_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lendingsystem_mobile/features/auth/application/auth_controller.dart';
 import 'package:lendingsystem_mobile/features/auth/application/auth_state.dart';
+import '../../../../core/routing/route_names.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -157,7 +159,7 @@ class HomeScreen extends ConsumerWidget {
                       bgColor: Colors.orange.withAlpha(20),
                       borderColor: Colors.orange.withAlpha(60),
                       onTap: () {
-                        _showFeatureSnackbar(context, 'Nuevo cliente');
+                        context.push(RouteNames.createCustomer);
                       },
                     ),
                     _MenuCard(
@@ -166,7 +168,7 @@ class HomeScreen extends ConsumerWidget {
                       bgColor: Colors.green.withAlpha(20),
                       borderColor: Colors.green.withAlpha(60),
                       onTap: () {
-                        _showFeatureSnackbar(context, 'Crear préstamo');
+                        context.push(RouteNames.createLoan);
                       },
                     ),
                   ],
