@@ -110,11 +110,11 @@
                                     <label>Documento</label>
                                     <input class="field-input"
                                            @bind:get="createCustomerModel.NationalId"
-                                           @bind:set="value => createCustomerModel.NationalId = NormalizeDigits(value, 12)"
+                                           @bind:set="value => createCustomerModel.NationalId = NormalizeDigits(value, 8)"
                                            @bind:event="oninput"
                                            inputmode="numeric"
-                                           maxlength="12"
-                                           placeholder="Ej: 10777888999" />
+                                           maxlength="8"
+                                           placeholder="Ej: 77788899" />
                                     <ValidationMessage For="@(() => createCustomerModel.NationalId)" />
                                 </div>
                                 <div class="field-group">
@@ -304,10 +304,10 @@
                                     <label>Documento</label>
                                     <input class="field-input"
                                            @bind:get="editCustomerModel.NationalId"
-                                           @bind:set="value => editCustomerModel.NationalId = NormalizeDigits(value, 12)"
+                                           @bind:set="value => editCustomerModel.NationalId = NormalizeDigits(value, 8)"
                                            @bind:event="oninput"
                                            inputmode="numeric"
-                                           maxlength="12" />
+                                           maxlength="8" />
                                     <ValidationMessage For="@(() => editCustomerModel.NationalId)" />
                                 </div>
                                 <div class="field-group">
@@ -995,12 +995,13 @@
         public string Name { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "El número de teléfono es obligatorio.")]
-        [RegularExpression(@"^9\d{8}$", ErrorMessage = "El teléfono debe tener 9 dígitos, contener solo números y comenzar con 9.")]
+        [RegularExpression("^9\\d{8}$", ErrorMessage = "El teléfono debe tener 9 dígitos, contener solo números y comenzar con 9.")]
         public string PhoneNumber { get; set; } = string.Empty;
 
         public string? BusinessName { get; set; }
 
         [Required(ErrorMessage = "El documento es obligatorio.")]
+        [RegularExpression("^\\d{8}$", ErrorMessage = "El documento debe tener exactamente 8 dígitos numéricos.")]
         public string NationalId { get; set; } = string.Empty;
         public double Latitude { get; set; } = -12.046374;
         public double Longitude { get; set; } = -77.042793;
@@ -1012,12 +1013,13 @@
         public string Name { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "El número de teléfono es obligatorio.")]
-        [RegularExpression(@"^9\d{8}$", ErrorMessage = "El teléfono debe tener 9 dígitos, contener solo números y comenzar con 9.")]
+        [RegularExpression("^9\\d{8}$", ErrorMessage = "El teléfono debe tener 9 dígitos, contener solo números y comenzar con 9.")]
         public string PhoneNumber { get; set; } = string.Empty;
 
         public string? BusinessName { get; set; }
 
         [Required(ErrorMessage = "El documento es obligatorio.")]
+        [RegularExpression("^\\d{8}$", ErrorMessage = "El documento debe tener exactamente 8 dígitos numéricos.")]
         public string NationalId { get; set; } = string.Empty;
         public double Latitude { get; set; }
         public double Longitude { get; set; }

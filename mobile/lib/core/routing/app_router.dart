@@ -11,6 +11,7 @@ import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/auth/presentation/screens/block_screen.dart';
 import '../../features/customers/presentation/screens/create_customer_screen.dart';
 import '../../features/loans/presentation/screens/create_loan_screen.dart';
+import '../../features/customers/presentation/screens/location_picker_screen.dart';
 
 /// Provider del router principal.
 /// Expuesto como Provider para que pueda ser sobreescrito en tests.
@@ -48,6 +49,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: RouteNames.createLoan,
         name: 'createLoan',
         builder: (context, state) => const CreateLoanScreen(),
+      ),
+      GoRoute(
+        path: RouteNames.locationPicker,
+        name: 'locationPicker',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>?;
+          return LocationPickerScreen(
+            initialLatitude: extra?['latitude'] as double?,
+            initialLongitude: extra?['longitude'] as double?,
+            initialAddress: extra?['address'] as String?,
+          );
+        },
       ),
     ],
   );

@@ -1,11 +1,12 @@
 // features/customers/presentation/screens/create_customer_screen.dart
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import '../../../../core/config/app_config.dart';
 import '../../../../core/storage/secure_storage_service.dart';
+import 'location_picker_screen.dart';
 
 class CreateCustomerScreen extends ConsumerStatefulWidget {
   const CreateCustomerScreen({super.key});
@@ -21,11 +22,11 @@ class _CreateCustomerScreenState extends ConsumerState<CreateCustomerScreen> {
   final _businessNameController = TextEditingController();
   final _nationalIdController = TextEditingController();
 
-  double? _latitude;
-  double? _longitude;
-  bool _isLoadingGps = false;
+  double? _confirmedLatitude;
+  double? _confirmedLongitude;
+  String? _confirmedAddress;
+  bool _hasConfirmedLocation = false;
   bool _isSubmitting = false;
-  String? _gpsError;
 
   static const Color _bgColor = Color(0xFF0F172A);
   static const Color _cardColor = Color(0xFF1E293B);
@@ -33,12 +34,6 @@ class _CreateCustomerScreenState extends ConsumerState<CreateCustomerScreen> {
   static const Color _accentColor = Color(0xFF10B981);
   static const Color _textPrimary = Colors.white;
   static const Color _textSecondary = Color(0xFF94A3B8);
-
-  @override
-  void initState() {
-    super.initState();
-    _fetchGpsLocation();
-  }
 
   @override
   void dispose() {
@@ -49,64 +44,30 @@ class _CreateCustomerScreenState extends ConsumerState<CreateCustomerScreen> {
     super.dispose();
   }
 
-  Future<void> _fetchGpsLocation() async {
-    setState(() {
-      _isLoadingGps = true;
-      _gpsError = null;
-    });
-
-    try {
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) {
-        setState(() {
-          _gpsError = 'Servicio de GPS desactivado.';
-          _isLoadingGps = false;
-        });
-        return;
-      }
-
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) {
-          setState(() {
-            _gpsError = 'Permiso de ubicación denegado.';
-            _isLoadingGps = false;
-          });
-          return;
-        }
-      }
-
-      if (permission == LocationPermission.deniedForever) {
-        setState(() {
-          _gpsError = 'Permiso denegado permanentemente.';
-          _isLoadingGps = false;
-        });
-        return;
-      }
-
-      Position position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
+  Future<void> _openLocationPicker() async {
+    final result = await Navigator.of(context).push<LocationPickerResult>(
+      MaterialPageRoute(
+        builder: (context) => LocationPickerScreen(
+          initialLatitude: _confirmedLatitude,
+          initialLongitude: _confirmedLongitude,
+          initialAddress: _confirmedAddress,
         ),
-      );
+      ),
+    );
 
+    if (result != null) {
       setState(() {
-        _latitude = position.latitude;
-        _longitude = position.longitude;
-        _isLoadingGps = false;
-      });
-    } catch (e) {
-      setState(() {
-        _gpsError = 'Error al obtener GPS: ${e.toString()}';
-        _isLoadingGps = false;
+        _confirmedLatitude = result.latitude;
+        _confirmedLongitude = result.longitude;
+        _confirmedAddress = result.address;
+        _hasConfirmedLocation = true;
       });
     }
   }
 
   Future<void> _submitForm() async {
     if (!_formKey.currentState!.validate()) return;
-    if (_latitude == null || _longitude == null) {
+    if (!_hasConfirmedLocation || _confirmedLatitude == null || _confirmedLongitude == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Es obligatorio contar con ubicación GPS para registrar un cliente.'),
@@ -135,8 +96,8 @@ class _CreateCustomerScreenState extends ConsumerState<CreateCustomerScreen> {
               ? _businessNameController.text.trim() 
               : null,
           'nationalId': _nationalIdController.text.trim(),
-          'latitude': _latitude,
-          'longitude': _longitude,
+          'latitude': _confirmedLatitude,
+          'longitude': _confirmedLongitude,
         }),
       ).timeout(const Duration(seconds: 15));
 
@@ -233,26 +194,47 @@ class _CreateCustomerScreenState extends ConsumerState<CreateCustomerScreen> {
                       ),
                       const SizedBox(height: 16),
 
-                      // Campo Documento / Cédula
+                      // Campo Documento / Cédula (Solo 8 dígitos)
                       _buildTextField(
                         controller: _nationalIdController,
                         label: 'Documento Nacional / Cédula',
                         icon: Icons.badge_outlined,
-                        validator: (value) => value == null || value.trim().isEmpty 
-                            ? 'El documento es obligatorio' 
-                            : null,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(8),
+                        ],
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'El documento es obligatorio';
+                          }
+                          if (value.length != 8) {
+                            return 'El documento debe tener exactamente 8 dígitos';
+                          }
+                          return null;
+                        },
                       ),
                       const SizedBox(height: 16),
 
-                      // Campo Teléfono
+                      // Campo Teléfono (Comienza con 9, solo 9 dígitos)
                       _buildTextField(
                         controller: _phoneController,
                         label: 'Número de Teléfono',
                         icon: Icons.phone_outlined,
                         keyboardType: TextInputType.phone,
-                        validator: (value) => value == null || value.trim().isEmpty 
-                            ? 'El teléfono es obligatorio' 
-                            : null,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(9),
+                        ],
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'El teléfono es obligatorio';
+                          }
+                          if (!value.startsWith('9') || value.length != 9) {
+                            return 'El teléfono debe comenzar con 9 y tener 9 dígitos';
+                          }
+                          return null;
+                        },
                       ),
                       const SizedBox(height: 16),
 
@@ -267,8 +249,9 @@ class _CreateCustomerScreenState extends ConsumerState<CreateCustomerScreen> {
                 ),
                 const SizedBox(height: 24),
 
-                // Card de Ubicación GPS
+                // Card de Ubicación GPS (Compacta/Dinámica)
                 Container(
+                  width: double.infinity,
                   padding: const EdgeInsets.all(24.0),
                   decoration: BoxDecoration(
                     color: _cardColor,
@@ -278,55 +261,79 @@ class _CreateCustomerScreenState extends ConsumerState<CreateCustomerScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'Geolocalización (Obligatorio)',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: _accentColor,
-                            ),
-                          ),
-                          if (_isLoadingGps)
-                            const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: _accentColor,
-                              ),
-                            )
-                          else
-                            IconButton(
-                              constraints: const BoxConstraints(),
-                              padding: EdgeInsets.zero,
-                              icon: const Icon(Icons.refresh_rounded, color: _accentColor, size: 20),
-                              onPressed: _fetchGpsLocation,
-                            ),
-                        ],
+                      const Text(
+                        'Geolocalización (Obligatorio)',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: _accentColor,
+                        ),
                       ),
                       const SizedBox(height: 16),
 
-                      if (_gpsError != null)
-                        Text(
-                          _gpsError!,
-                          style: const TextStyle(color: Colors.redAccent, fontSize: 14),
-                        )
-                      else if (_latitude != null && _longitude != null)
-                        Column(
-                          children: [
-                            _buildLocationRow(Icons.location_on_outlined, 'Latitud', _latitude!.toStringAsFixed(6)),
-                            const SizedBox(height: 10),
-                            _buildLocationRow(Icons.location_on_outlined, 'Longitud', _longitude!.toStringAsFixed(6)),
-                          ],
-                        )
-                      else
+                      if (!_hasConfirmedLocation) ...[
                         const Text(
-                          'Obteniendo ubicación del GPS...',
-                          style: TextStyle(color: _textSecondary, fontSize: 14),
+                          'Ubicación no seleccionada',
+                          style: TextStyle(color: _textSecondary, fontSize: 14, fontStyle: FontStyle.italic),
                         ),
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 48,
+                          child: OutlinedButton.icon(
+                            onPressed: _openLocationPicker,
+                            icon: const Icon(Icons.map_outlined, color: _accentColor, size: 18),
+                            label: const Text('Seleccionar ubicación'),
+                            style: OutlinedButton.styleFrom(
+                              side: const BorderSide(color: _borderColor),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              foregroundColor: _textPrimary,
+                            ),
+                          ),
+                        ),
+                      ] else ...[
+                        const Text(
+                          'Dirección confirmada',
+                          style: TextStyle(color: _textSecondary, fontSize: 12, fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          _confirmedAddress ?? '',
+                          style: const TextStyle(color: _textPrimary, fontSize: 14, fontWeight: FontWeight.w600, height: 1.4),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Latitud: ${_confirmedLatitude?.toStringAsFixed(6)}',
+                                style: const TextStyle(color: _textSecondary, fontSize: 13),
+                              ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                'Longitud: ${_confirmedLongitude?.toStringAsFixed(6)}',
+                                style: const TextStyle(color: _textSecondary, fontSize: 13),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 48,
+                          child: OutlinedButton.icon(
+                            onPressed: _openLocationPicker,
+                            icon: const Icon(Icons.edit_location_alt_outlined, color: _accentColor, size: 18),
+                            label: const Text('Cambiar ubicación'),
+                            style: OutlinedButton.styleFrom(
+                              side: const BorderSide(color: _borderColor),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              foregroundColor: _textPrimary,
+                            ),
+                          ),
+                        ),
+                      ]
                     ],
                   ),
                 ),
@@ -337,7 +344,7 @@ class _CreateCustomerScreenState extends ConsumerState<CreateCustomerScreen> {
                   width: double.infinity,
                   height: 56,
                   child: ElevatedButton(
-                    onPressed: _isSubmitting || _isLoadingGps ? null : _submitForm,
+                    onPressed: _isSubmitting || !_hasConfirmedLocation ? null : _submitForm,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _accentColor,
                       disabledBackgroundColor: _accentColor.withAlpha(80),
@@ -369,9 +376,11 @@ class _CreateCustomerScreenState extends ConsumerState<CreateCustomerScreen> {
     required String label,
     required IconData icon,
     TextInputType keyboardType = TextInputType.text,
+    List<TextInputFormatter>? inputFormatters,
     String? Function(String?)? validator,
   }) {
     return TextFormField(
+      inputFormatters: inputFormatters,
       controller: controller,
       keyboardType: keyboardType,
       validator: validator,
@@ -402,20 +411,4 @@ class _CreateCustomerScreenState extends ConsumerState<CreateCustomerScreen> {
     );
   }
 
-  Widget _buildLocationRow(IconData icon, String label, String value) {
-    return Row(
-      children: [
-        Icon(icon, color: _textSecondary, size: 18),
-        const SizedBox(width: 12),
-        Text(
-          '$label: ',
-          style: const TextStyle(color: _textSecondary, fontWeight: FontWeight.bold, fontSize: 14),
-        ),
-        Text(
-          value,
-          style: const TextStyle(color: _textPrimary, fontWeight: FontWeight.w500, fontSize: 14),
-        ),
-      ],
-    );
-  }
 }
