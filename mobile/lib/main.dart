@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/routing/app_router.dart';
+import 'core/theme/app_colors.dart';
 
 void main() {
   runApp(
@@ -28,11 +29,11 @@ class LendingSystemApp extends ConsumerWidget {
       title: 'Lending System',
       debugShowCheckedModeBanner: false,
       routerConfig: router,
-      theme: ThemeData.dark().copyWith(
-        scaffoldBackgroundColor: const Color(0xFF0D1117),
-        colorScheme: const ColorScheme.dark(
-          primary: Color(0xFF22C55E),
-          surface: Color(0xFF0D1117),
+      theme: ThemeData.light().copyWith(
+        scaffoldBackgroundColor: AppColors.bgColor,
+        colorScheme: const ColorScheme.light(
+          primary: AppColors.accentColor,
+          surface: AppColors.cardColor,
         ),
       ),
     );

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/routing/route_names.dart';
 import 'package:lendingsystem_mobile/features/auth/application/auth_controller.dart';
 import 'package:lendingsystem_mobile/features/auth/application/auth_state.dart';
+import '../../../../core/theme/app_colors.dart';
 
 class LauncherScreen extends ConsumerStatefulWidget {
   const LauncherScreen({super.key});
@@ -56,9 +57,9 @@ class _LauncherScreenState extends ConsumerState<LauncherScreen>
 
     return FadeTransition(
       opacity: _fadeAnimation,
-      child: const Scaffold(
-        backgroundColor: Color(0xFF0D1117),
-        body: Center(
+      child: Scaffold(
+        backgroundColor: AppColors.bgColor,
+        body: const Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -66,7 +67,7 @@ class _LauncherScreenState extends ConsumerState<LauncherScreen>
                 width: 36,
                 height: 36,
                 child: CircularProgressIndicator(
-                  color: Color(0xFF22C55E),
+                  color: AppColors.accentColor,
                   strokeWidth: 2.5,
                 ),
               ),
@@ -74,7 +75,7 @@ class _LauncherScreenState extends ConsumerState<LauncherScreen>
               Text(
                 'Iniciando sesión automática...',
                 style: TextStyle(
-                  color: Colors.white70,
+                  color: AppColors.textSecondary,
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                 ),

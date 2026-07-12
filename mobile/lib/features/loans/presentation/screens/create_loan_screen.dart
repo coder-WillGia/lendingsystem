@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/storage/secure_storage_service.dart';
+import '../../../../core/theme/app_colors.dart';
 
 class CreateLoanScreen extends ConsumerStatefulWidget {
   const CreateLoanScreen({super.key});
@@ -35,12 +36,12 @@ class _CreateLoanScreenState extends ConsumerState<CreateLoanScreen> {
   String? _lastSimulationKey;
   String? _simulationError;
 
-  static const Color _bgColor = Color(0xFF0F172A);
-  static const Color _cardColor = Color(0xFF1E293B);
-  static const Color _borderColor = Color(0xFF334155);
-  static const Color _accentColor = Color(0xFF10B981);
-  static const Color _textPrimary = Colors.white;
-  static const Color _textSecondary = Color(0xFF94A3B8);
+  static const Color _bgColor = AppColors.bgColor;
+  static const Color _cardColor = AppColors.cardColor;
+  static const Color _borderColor = AppColors.borderColor;
+  static const Color _accentColor = AppColors.accentColor;
+  static const Color _textPrimary = AppColors.textPrimary;
+  static const Color _textSecondary = AppColors.textSecondary;
 
   @override
   void initState() {

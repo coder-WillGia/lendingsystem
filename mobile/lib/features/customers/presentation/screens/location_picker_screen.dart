@@ -7,6 +7,7 @@ import 'package:maplibre_gl/maplibre_gl.dart';
 import '../../../../core/storage/secure_storage_service.dart';
 import '../../data/reverse_geocoding_api_client.dart';
 import '../../services/location_permission_service.dart';
+import '../../../../core/theme/app_colors.dart';
 
 class LocationPickerResult {
   final double latitude;
@@ -49,15 +50,19 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
   bool _isLoadingGps = false;
   String? _gpsStatusMessage;
 
+  Widget? _mapWidget; // Cache para evitar reconstrucciones del mapa
+  final _searchController = TextEditingController();
+  bool _isSearchingAddress = false;
+
   Timer? _debounceTimer;
   int _requestCounter = 0;
 
-  static const Color _bgColor = Color(0xFF0F172A);
-  static const Color _cardColor = Color(0xFF1E293B);
-  static const Color _borderColor = Color(0xFF334155);
-  static const Color _accentColor = Color(0xFF10B981);
-  static const Color _textPrimary = Colors.white;
-  static const Color _textSecondary = Color(0xFF94A3B8);
+  static const Color _bgColor = AppColors.bgColor;
+  static const Color _cardColor = AppColors.cardColor;
+  static const Color _borderColor = AppColors.borderColor;
+  static const Color _accentColor = AppColors.accentColor;
+  static const Color _textPrimary = AppColors.textPrimary;
+  static const Color _textSecondary = AppColors.textSecondary;
 
   @override
   void initState() {
@@ -78,6 +83,7 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
   @override
   void dispose() {
     _debounceTimer?.cancel();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -148,13 +154,12 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
   }
 
   void _onCameraMove(CameraPosition position) {
-    setState(() {
-      _tempLat = position.target.latitude;
-      _tempLng = position.target.longitude;
-    });
+    _tempLat = position.target.latitude;
+    _tempLng = position.target.longitude;
   }
 
   void _onCameraIdle() {
+    setState(() {}); // Actualizar latitud/longitud mostradas en el panel inferior
     _fetchAddressDebounced();
   }
 
@@ -288,12 +293,13 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
   }
 
   Widget _buildMap() {
-    return MapLibreMap(
+    _mapWidget ??= MapLibreMap(
       initialCameraPosition: CameraPosition(
         target: LatLng(_tempLat, _tempLng),
         zoom: 15.0,
       ),
       styleString: 'https://tiles.basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
+      trackCameraPosition: true,
       onMapCreated: (controller) {
         _mapController = controller;
       },
@@ -305,6 +311,7 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
         );
       },
     );
+    return _mapWidget!;
   }
 
   Widget _buildMapOverlays() {
@@ -391,6 +398,7 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          _buildSearchField(),
           const Text(
             'Dirección detectada',
             style: TextStyle(color: _textSecondary, fontSize: 13, fontWeight: FontWeight.bold),
@@ -427,6 +435,7 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          _buildSearchField(),
           const Text(
             'Dirección detectada',
             style: TextStyle(color: _textSecondary, fontSize: 13, fontWeight: FontWeight.bold),
@@ -519,6 +528,81 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
       return confirmButton;
     } else {
       return confirmButton;
+    }
+  }
+
+  Widget _buildSearchField() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16.0),
+      decoration: BoxDecoration(
+        color: _cardColor,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _borderColor),
+      ),
+      child: TextField(
+        controller: _searchController,
+        style: const TextStyle(color: _textPrimary, fontSize: 14),
+        decoration: InputDecoration(
+          hintText: 'Buscar dirección (ej: Jirón Tacna 463, Surco)',
+          hintStyle: const TextStyle(color: _textSecondary, fontSize: 13),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          border: InputBorder.none,
+          suffixIcon: _isSearchingAddress
+              ? const Padding(
+                  padding: EdgeInsets.all(12.0),
+                  child: SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: _accentColor),
+                  ),
+                )
+              : IconButton(
+                  icon: const Icon(Icons.search_rounded, color: _accentColor, size: 20),
+                  onPressed: _performAddressSearch,
+                ),
+        ),
+        onSubmitted: (_) => _performAddressSearch(),
+      ),
+    );
+  }
+
+  Future<void> _performAddressSearch() async {
+    final query = _searchController.text.trim();
+    if (query.isEmpty) return;
+
+    setState(() {
+      _isSearchingAddress = true;
+      _gpsStatusMessage = null;
+    });
+
+    try {
+      final secureStorage = ref.read(secureStorageProvider);
+      final token = await secureStorage.getAccessToken();
+
+      final client = ReverseGeocodingApiClient();
+      final result = await client.searchAddress(
+        address: query,
+        accessToken: token ?? '',
+      );
+
+      setState(() {
+        _tempLat = result.latitude;
+        _tempLng = result.longitude;
+        _tempAddress = result.displayName;
+        _isSearchingAddress = false;
+        _locationResolutionError = null;
+      });
+
+      _mapController?.animateCamera(
+        CameraUpdate.newCameraPosition(
+          CameraPosition(target: LatLng(_tempLat, _tempLng), zoom: 15.0),
+        ),
+      );
+    } catch (e) {
+      setState(() {
+        _isSearchingAddress = false;
+        _locationResolutionError = e.toString().replaceAll('Exception: ', '');
+      });
     }
   }
 }

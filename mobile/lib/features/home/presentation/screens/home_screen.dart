@@ -5,15 +5,17 @@ import 'package:go_router/go_router.dart';
 import 'package:lendingsystem_mobile/features/auth/application/auth_controller.dart';
 import 'package:lendingsystem_mobile/features/auth/application/auth_state.dart';
 import '../../../../core/routing/route_names.dart';
+import '../../../../core/theme/app_colors.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
-  static const Color _bgColor = Color(0xFF0F172A); // Fondo Slate oscuro premium
-  static const Color _cardColor = Color(0xFF1E293B); // Tarjeta Slate
-  static const Color _borderColor = Color(0xFF334155); // Borde Slate
-  static const Color _textPrimary = Colors.white;
-  static const Color _textSecondary = Color(0xFF94A3B8);
+  static const Color _bgColor = AppColors.bgColor; 
+  static const Color _cardColor = AppColors.cardColor; 
+  static const Color _borderColor = AppColors.borderColor; 
+  static const Color _accentColor = AppColors.accentColor;
+  static const Color _textPrimary = AppColors.textPrimary;
+  static const Color _textSecondary = AppColors.textSecondary;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -78,10 +80,10 @@ class HomeScreen extends ConsumerWidget {
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF10B981).withAlpha(30),
+                      color: _accentColor.withAlpha(30),
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: const Color(0xFF10B981).withAlpha(120),
+                        color: _accentColor.withAlpha(120),
                         width: 2,
                       ),
                     ),
@@ -109,7 +111,7 @@ class HomeScreen extends ConsumerWidget {
                   children: [
                     const Icon(
                       Icons.business_rounded,
-                      color: Color(0xFF10B981),
+                      color: _accentColor,
                       size: 16,
                     ),
                     const SizedBox(width: 8),
@@ -117,7 +119,7 @@ class HomeScreen extends ConsumerWidget {
                       tenantName,
                       style: const TextStyle(
                         fontSize: 13,
-                        color: Colors.white70,
+                        color: _textSecondary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -187,9 +189,9 @@ class HomeScreen extends ConsumerWidget {
       SnackBar(
         content: Text(
           '$featureName estará disponible próximamente.',
-          style: const TextStyle(fontWeight: FontWeight.w500, color: Colors.white),
+          style: const TextStyle(fontWeight: FontWeight.w500, color: _textPrimary),
         ),
-        backgroundColor: const Color(0xFF1E293B),
+        backgroundColor: _cardColor,
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
       ),
