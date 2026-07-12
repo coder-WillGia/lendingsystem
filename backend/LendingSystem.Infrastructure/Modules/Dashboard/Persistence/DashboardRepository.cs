@@ -22,17 +22,32 @@ namespace LendingSystem.Infrastructure.Modules.Dashboard.Persistence
 
         public async Task<DashboardSummary> GetSummaryAsync(Guid tenantId, CancellationToken cancellationToken)
         {
-            var now = DateTime.UtcNow;
-            var startOfMonth = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
-            var endOfMonth = startOfMonth.AddMonths(1);
-            var startOfToday = DateTime.UtcNow.Date; // UTC Midnight
+            // Obtener la zona horaria de Lima (UTC-5)
+            TimeZoneInfo peruZone;
+            try
+            {
+                peruZone = TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time");
+            }
+            catch (TimeZoneNotFoundException)
+            {
+                peruZone = TimeZoneInfo.FindSystemTimeZoneById("America/Lima");
+            }
+
+            var localNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, peruZone);
+            var localStartOfToday = new DateTime(localNow.Year, localNow.Month, localNow.Day, 0, 0, 0, DateTimeKind.Unspecified);
+            var startOfTodayUtc = TimeZoneInfo.ConvertTimeToUtc(localStartOfToday, peruZone);
+            var endOfTodayUtc = startOfTodayUtc.AddDays(1);
+
+            var startOfMonth = new DateTime(localNow.Year, localNow.Month, 1, 0, 0, 0, DateTimeKind.Unspecified);
+            var startOfMonthUtc = TimeZoneInfo.ConvertTimeToUtc(startOfMonth, peruZone);
+            var endOfMonthUtc = startOfMonthUtc.AddMonths(1);
 
             // 1. Total Prestado (Suma del capital de préstamos no eliminados en el mes actual)
             var totalLentThisMonth = await _context.Loans
                 .Where(l => l.TenantId == tenantId && 
                             !l.IsDeleted && 
-                            l.CreatedAt >= startOfMonth && 
-                            l.CreatedAt < endOfMonth)
+                            l.CreatedAt >= startOfMonthUtc && 
+                            l.CreatedAt < endOfMonthUtc)
                 .SumAsync(l => (decimal?)l.PrincipalAmount.Amount, cancellationToken) ?? 0m;
 
             // 2. Préstamos Activos (Estado: Active)
@@ -62,7 +77,8 @@ namespace LendingSystem.Infrastructure.Modules.Dashboard.Persistence
                 join cust in _context.Customers on l.CustomerId equals cust.Id
                 where p.TenantId == tenantId && 
                       !p.IsDeleted && 
-                      p.PaidAt >= startOfToday
+                      p.PaidAt >= startOfTodayUtc &&
+                      p.PaidAt < endOfTodayUtc
                 orderby p.PaidAt descending
                 select new TodayPaymentActivity(
                     p.Id,
