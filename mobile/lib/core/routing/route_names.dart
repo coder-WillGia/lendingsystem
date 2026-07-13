@@ -10,6 +10,7 @@ class RouteNames {
   static const String home = '/home';
   static const String blocked = '/blocked';
   static const String createCustomer = '/create-customer';
+  static const String customerList = '/customer-list';
   static const String createLoan = '/create-loan';
   static const String locationPicker = '/location-picker';
 }

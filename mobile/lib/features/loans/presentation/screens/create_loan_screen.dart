@@ -262,130 +262,7 @@ class _CreateLoanScreenState extends ConsumerState<CreateLoanScreen> {
     );
   }
 
-  void _showCustomerSearchSheet() {
-    String localSearchQuery = "";
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: _cardColor,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24.0)),
-      ),
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            final filtered = _customers.where((c) {
-              final name = (c['fullName'] ?? '').toString().toLowerCase();
-              return name.contains(localSearchQuery.toLowerCase());
-            }).toList();
 
-            return Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.of(context).viewInsets.bottom,
-                left: 24,
-                right: 24,
-                top: 24,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Seleccionar Cliente',
-                        style: TextStyle(
-                          color: _accentColor,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 18,
-                        ),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.close, color: _textSecondary),
-                        onPressed: () => Navigator.pop(context),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    style: const TextStyle(color: _textPrimary, fontSize: 15),
-                    autofocus: true,
-                    decoration: InputDecoration(
-                      hintText: 'Buscar cliente por nombre...',
-                      hintStyle: const TextStyle(color: _textSecondary, fontSize: 14),
-                      prefixIcon: const Icon(Icons.search, color: _accentColor, size: 20),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: const BorderSide(color: _borderColor),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: const BorderSide(color: _accentColor),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    ),
-                    onChanged: (val) {
-                      setModalState(() {
-                        localSearchQuery = val;
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 20),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxHeight: MediaQuery.of(context).size.height * 0.4,
-                    ),
-                    child: filtered.isEmpty
-                        ? const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 24.0),
-                            child: Center(
-                              child: Text(
-                                'No se encontraron clientes',
-                                style: TextStyle(color: _textSecondary, fontSize: 14),
-                              ),
-                            ),
-                          )
-                        : ListView.separated(
-                            shrinkWrap: true,
-                            itemCount: filtered.length,
-                            separatorBuilder: (context, index) => const Divider(color: _borderColor, height: 1),
-                            itemBuilder: (context, index) {
-                              final client = filtered[index];
-                              final isSelected = client['customerId'].toString() == _selectedCustomerId;
-                              return ListTile(
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                title: Text(
-                                  client['fullName'] ?? '',
-                                  style: TextStyle(
-                                    color: isSelected ? _accentColor : _textPrimary,
-                                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                                    fontSize: 15,
-                                  ),
-                                ),
-                                trailing: isSelected
-                                    ? const Icon(Icons.check_circle_rounded, color: _accentColor)
-                                    : null,
-                                onTap: () {
-                                  setState(() {
-                                    _selectedCustomerId = client['customerId'].toString();
-                                    _simulationResult = null;
-                                  });
-                                  Navigator.pop(context);
-                                },
-                              );
-                            },
-                          ),
-                  ),
-                  const SizedBox(height: 24),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
 
   Future<void> _selectFirstPaymentDate(BuildContext context) async {
     final DateTime? picked = await showDatePicker(
@@ -467,32 +344,123 @@ class _CreateLoanScreenState extends ConsumerState<CreateLoanScreen> {
 
                             // Selección de Cliente
                             _buildLabel('Cliente'),
-                            _buildDropdownContainer(
-                              child: InkWell(
-                                onTap: _showCustomerSearchSheet,
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(vertical: 4.0),
-                                  child: Row(
-                                    children: [
-                                      const Icon(Icons.person_outline_rounded, color: _accentColor, size: 20),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Text(
-                                          _customers.firstWhere(
-                                            (c) => c['customerId'].toString() == _selectedCustomerId,
-                                            orElse: () => <String, dynamic>{},
-                                          )['fullName'] ?? 'Seleccionar cliente',
-                                          style: TextStyle(
-                                            color: _selectedCustomerId != null ? _textPrimary : _textSecondary,
-                                            fontSize: 15,
+                            Autocomplete<Map<String, dynamic>>(
+                              optionsBuilder: (TextEditingValue textEditingValue) {
+                                if (_customers.isEmpty) return const Iterable<Map<String, dynamic>>.empty();
+                                return _customers.where((c) {
+                                  final name = (c['fullName'] ?? '').toString().toLowerCase();
+                                  return name.contains(textEditingValue.text.toLowerCase());
+                                }).cast<Map<String, dynamic>>();
+                              },
+                              displayStringForOption: (Map<String, dynamic> option) {
+                                return option['fullName'] ?? '';
+                              },
+                              onSelected: (Map<String, dynamic> selection) {
+                                setState(() {
+                                  _selectedCustomerId = selection['customerId'].toString();
+                                  _simulationResult = null;
+                                });
+                              },
+                              fieldViewBuilder: (BuildContext context, TextEditingController textEditingController, FocusNode focusNode, VoidCallback onFieldSubmitted) {
+                                // Pre-fill name if we already have _selectedCustomerId set
+                                if (_selectedCustomerId != null && textEditingController.text.isEmpty) {
+                                  Map<String, dynamic>? selectedCustomer;
+                                  for (final c in _customers) {
+                                    if (c is Map && c['customerId'].toString() == _selectedCustomerId) {
+                                      selectedCustomer = c.cast<String, dynamic>();
+                                      break;
+                                    }
+                                  }
+                                  if (selectedCustomer != null) {
+                                    textEditingController.text = selectedCustomer['fullName'] ?? '';
+                                  }
+                                }
+
+                                return TextFormField(
+                                  controller: textEditingController,
+                                  focusNode: focusNode,
+                                  onFieldSubmitted: (value) => onFieldSubmitted(),
+                                  style: const TextStyle(color: _textPrimary, fontSize: 15),
+                                  onChanged: (val) {
+                                    if (val.isEmpty) {
+                                      setState(() {
+                                        _selectedCustomerId = null;
+                                        _simulationResult = null;
+                                      });
+                                    }
+                                  },
+                                  decoration: InputDecoration(
+                                    hintText: 'Buscar cliente...',
+                                    hintStyle: const TextStyle(color: _textSecondary, fontSize: 14),
+                                    prefixIcon: const Icon(Icons.person_outline_rounded, color: _accentColor, size: 20),
+                                    suffixIcon: textEditingController.text.isNotEmpty
+                                        ? IconButton(
+                                            icon: const Icon(Icons.clear, color: _textSecondary, size: 18),
+                                            onPressed: () {
+                                              textEditingController.clear();
+                                              setState(() {
+                                                _selectedCustomerId = null;
+                                                _simulationResult = null;
+                                              });
+                                            },
+                                          )
+                                        : const Icon(Icons.arrow_drop_down_rounded, color: _textSecondary, size: 24),
+                                    enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                      borderSide: const BorderSide(color: _borderColor),
+                                    ),
+                                    focusedBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                      borderSide: const BorderSide(color: _accentColor),
+                                    ),
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                  ),
+                                );
+                              },
+                              optionsViewBuilder: (BuildContext context, AutocompleteOnSelected<Map<String, dynamic>> onSelected, Iterable<Map<String, dynamic>> options) {
+                                return Align(
+                                  alignment: Alignment.topLeft,
+                                  child: Material(
+                                    color: Colors.transparent,
+                                    child: Container(
+                                      width: MediaQuery.of(context).size.width - 96,
+                                      margin: const EdgeInsets.only(top: 4.0),
+                                      decoration: BoxDecoration(
+                                        color: _cardColor,
+                                        borderRadius: BorderRadius.circular(16),
+                                        border: Border.all(color: _borderColor),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black.withAlpha(76),
+                                            blurRadius: 10,
+                                            offset: const Offset(0, 5),
                                           ),
+                                        ],
+                                      ),
+                                      constraints: const BoxConstraints(maxHeight: 200),
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(16),
+                                        child: ListView.separated(
+                                          padding: EdgeInsets.zero,
+                                          shrinkWrap: true,
+                                          itemCount: options.length,
+                                          separatorBuilder: (context, index) => const Divider(color: _borderColor, height: 1),
+                                          itemBuilder: (BuildContext context, int index) {
+                                            final option = options.elementAt(index);
+                                            return ListTile(
+                                              title: Text(
+                                                option['fullName'] ?? '',
+                                                style: const TextStyle(color: _textPrimary, fontSize: 14),
+                                              ),
+                                              onTap: () => onSelected(option),
+                                            );
+                                          },
                                         ),
                                       ),
-                                      const Icon(Icons.arrow_drop_down_rounded, color: _textSecondary, size: 24),
-                                    ],
+                                    ),
                                   ),
-                                ),
-                              ),
+                                );
+                              },
                             ),
                             const SizedBox(height: 16),
 
@@ -529,29 +497,125 @@ class _CreateLoanScreenState extends ConsumerState<CreateLoanScreen> {
                             const SizedBox(height: 16),
 
                             // Configuración
+                            // Selección de Configuración
                             _buildLabel('Configuración'),
-                            _buildDropdownContainer(
-                              child: DropdownButtonHideUnderline(
-                                child: DropdownButton<String>(
-                                  value: _selectedLoanConfigId,
-                                  hint: const Text('Seleccionar configuración', style: TextStyle(color: _textSecondary)),
-                                  dropdownColor: _cardColor,
-                                  isExpanded: true,
+                            Autocomplete<Map<String, dynamic>>(
+                              optionsBuilder: (TextEditingValue textEditingValue) {
+                                if (_loanConfigs.isEmpty) return const Iterable<Map<String, dynamic>>.empty();
+                                return _loanConfigs.where((c) {
+                                  final text = '${c['termInDays']} días — ${c['interestRate']}%'.toLowerCase();
+                                  return text.contains(textEditingValue.text.toLowerCase());
+                                }).cast<Map<String, dynamic>>();
+                              },
+                              displayStringForOption: (Map<String, dynamic> option) {
+                                return '${option['termInDays']} días — ${option['interestRate']}%';
+                              },
+                              onSelected: (Map<String, dynamic> selection) {
+                                setState(() {
+                                  _selectedLoanConfigId = selection['id'].toString();
+                                  _simulationResult = null;
+                                });
+                              },
+                              fieldViewBuilder: (BuildContext context, TextEditingController textEditingController, FocusNode focusNode, VoidCallback onFieldSubmitted) {
+                                // Pre-fill name if we already have _selectedLoanConfigId set
+                                if (_selectedLoanConfigId != null && textEditingController.text.isEmpty) {
+                                  Map<String, dynamic>? selectedConfig;
+                                  for (final c in _loanConfigs) {
+                                    if (c is Map && c['id'].toString() == _selectedLoanConfigId) {
+                                      selectedConfig = c.cast<String, dynamic>();
+                                      break;
+                                    }
+                                  }
+                                  if (selectedConfig != null) {
+                                    textEditingController.text = '${selectedConfig['termInDays']} días — ${selectedConfig['interestRate']}%';
+                                  }
+                                }
+
+                                return TextFormField(
+                                  controller: textEditingController,
+                                  focusNode: focusNode,
+                                  onFieldSubmitted: (value) => onFieldSubmitted(),
                                   style: const TextStyle(color: _textPrimary, fontSize: 15),
-                                  items: _loanConfigs.map((c) {
-                                    return DropdownMenuItem<String>(
-                                      value: c['id'].toString(),
-                                      child: Text('${c['termInDays']} días — ${c['interestRate']}%'),
-                                    );
-                                  }).toList(),
                                   onChanged: (val) {
-                                    setState(() {
-                                      _selectedLoanConfigId = val;
-                                      _simulationResult = null;
-                                    });
+                                    if (val.isEmpty) {
+                                      setState(() {
+                                        _selectedLoanConfigId = null;
+                                        _simulationResult = null;
+                                      });
+                                    }
                                   },
-                                ),
-                              ),
+                                  decoration: InputDecoration(
+                                    hintText: 'Buscar configuración...',
+                                    hintStyle: const TextStyle(color: _textSecondary, fontSize: 14),
+                                    prefixIcon: const Icon(Icons.settings_outlined, color: _accentColor, size: 20),
+                                    suffixIcon: textEditingController.text.isNotEmpty
+                                        ? IconButton(
+                                            icon: const Icon(Icons.clear, color: _textSecondary, size: 18),
+                                            onPressed: () {
+                                              textEditingController.clear();
+                                              setState(() {
+                                                _selectedLoanConfigId = null;
+                                                _simulationResult = null;
+                                              });
+                                            },
+                                          )
+                                        : const Icon(Icons.arrow_drop_down_rounded, color: _textSecondary, size: 24),
+                                    enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                      borderSide: const BorderSide(color: _borderColor),
+                                    ),
+                                    focusedBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                      borderSide: const BorderSide(color: _accentColor),
+                                    ),
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                  ),
+                                );
+                              },
+                              optionsViewBuilder: (BuildContext context, AutocompleteOnSelected<Map<String, dynamic>> onSelected, Iterable<Map<String, dynamic>> options) {
+                                return Align(
+                                  alignment: Alignment.topLeft,
+                                  child: Material(
+                                    color: Colors.transparent,
+                                    child: Container(
+                                      width: MediaQuery.of(context).size.width - 96,
+                                      margin: const EdgeInsets.only(top: 4.0),
+                                      decoration: BoxDecoration(
+                                        color: _cardColor,
+                                        borderRadius: BorderRadius.circular(16),
+                                        border: Border.all(color: _borderColor),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black.withAlpha(76),
+                                            blurRadius: 10,
+                                            offset: const Offset(0, 5),
+                                          ),
+                                        ],
+                                      ),
+                                      constraints: const BoxConstraints(maxHeight: 200),
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(16),
+                                        child: ListView.separated(
+                                          padding: EdgeInsets.zero,
+                                          shrinkWrap: true,
+                                          itemCount: options.length,
+                                          separatorBuilder: (context, index) => const Divider(color: _borderColor, height: 1),
+                                          itemBuilder: (BuildContext context, int index) {
+                                            final option = options.elementAt(index);
+                                            return ListTile(
+                                              title: Text(
+                                                '${option['termInDays']} días — ${option['interestRate']}%',
+                                                style: const TextStyle(color: _textPrimary, fontSize: 14),
+                                              ),
+                                              onTap: () => onSelected(option),
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
                             ),
                             const SizedBox(height: 16),
 
@@ -711,15 +775,15 @@ class _CreateLoanScreenState extends ConsumerState<CreateLoanScreen> {
                           ),
                           child: Column(
                             children: [
-                              _buildMetricRow('Monto Principal:', '\$${_simulationResult['amount']?.toStringAsFixed(2)}'),
+                              _buildMetricRow('Monto Principal:', 'S/ ${_simulationResult['principalAmount']?.toStringAsFixed(2)}'),
                               const Divider(color: _borderColor, height: 24),
-                              _buildMetricRow('Interés Total:', '\$${_simulationResult['totalInterest']?.toStringAsFixed(2)}'),
+                              _buildMetricRow('Interés Total:', 'S/ ${_simulationResult['interestAmount']?.toStringAsFixed(2)}'),
                               const Divider(color: _borderColor, height: 24),
-                              _buildMetricRow('Monto Total a Pagar:', '\$${_simulationResult['totalToPay']?.toStringAsFixed(2)}'),
+                              _buildMetricRow('Monto Total a Pagar:', 'S/ ${_simulationResult['totalDue']?.toStringAsFixed(2)}'),
                               const Divider(color: _borderColor, height: 24),
-                              _buildMetricRow('Monto de Cuota:', '\$${_simulationResult['installmentAmount']?.toStringAsFixed(2)}'),
+                              _buildMetricRow('Monto de Cuota:', 'S/ ${_simulationResult['installmentBaseAmount']?.toStringAsFixed(2)}'),
                               const Divider(color: _borderColor, height: 24),
-                              _buildMetricRow('Cantidad de Cuotas:', _simulationResult['installmentsCount']?.toString() ?? '0'),
+                              _buildMetricRow('Cantidad de Cuotas:', _simulationResult['totalInstallments']?.toString() ?? '0'),
                             ],
                           ),
                         ),
@@ -755,7 +819,7 @@ class _CreateLoanScreenState extends ConsumerState<CreateLoanScreen> {
                                     style: const TextStyle(color: _textSecondary, fontSize: 13),
                                   ),
                                   Text(
-                                    '\$${inst['amount']?.toStringAsFixed(2)}',
+                                    'S/ ${inst['amount']?.toStringAsFixed(2)}',
                                     style: const TextStyle(color: _accentColor, fontWeight: FontWeight.bold, fontSize: 14),
                                   ),
                                 ],

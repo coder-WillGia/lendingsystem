@@ -152,7 +152,7 @@ class HomeScreen extends ConsumerWidget {
                       bgColor: Colors.teal.withAlpha(20),
                       borderColor: Colors.teal.withAlpha(60),
                       onTap: () {
-                        _showFeatureSnackbar(context, 'Lista de clientes');
+                        context.push(RouteNames.customerList);
                       },
                     ),
                     _MenuCard(
