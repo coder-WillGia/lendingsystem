@@ -26,7 +26,7 @@ class _CreateLoanScreenState extends ConsumerState<CreateLoanScreen> {
   String? _selectedLoanConfigId;
   DateTime _firstPaymentDate = DateTime.now();
   String _adjustmentPosition = 'last';
-  bool _excludeSundays = false;
+  final bool _excludeSundays = true;
 
   bool _isLoadingDropdowns = true;
   bool _isSimulating = false;
@@ -165,7 +165,29 @@ class _CreateLoanScreenState extends ConsumerState<CreateLoanScreen> {
     }
   }
 
-  Future<void> _createLoan() async {
+  Future<bool> _showDuplicateConfirmDialog(String message) async {
+    return await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        backgroundColor: _cardColor,
+        title: const Text('Advertencia', style: TextStyle(color: Colors.orangeAccent, fontWeight: FontWeight.bold)),
+        content: Text(message, style: const TextStyle(color: _textPrimary)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar', style: TextStyle(color: _textSecondary)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Aceptar', style: TextStyle(color: _accentColor)),
+          ),
+        ],
+      ),
+    ) ?? false;
+  }
+
+  Future<void> _createLoan({bool force = false}) async {
     if (!_canCreate) return;
 
     setState(() => _isSubmitting = true);
@@ -185,8 +207,9 @@ class _CreateLoanScreenState extends ConsumerState<CreateLoanScreen> {
           'amount': double.parse(_amountController.text),
           'loanConfigId': _selectedLoanConfigId,
           'firstPaymentDate': DateFormat('yyyy-MM-dd').format(_firstPaymentDate),
-          'excludeSundays': _excludeSundays,
+          'excludeSundays': true,
           'adjustmentPosition': _adjustmentPosition,
+          'forceDuplicate': force,
         }),
       );
 
@@ -200,6 +223,20 @@ class _CreateLoanScreenState extends ConsumerState<CreateLoanScreen> {
             ),
           );
           Navigator.of(context).pop();
+        }
+      } else if (response.statusCode == 409) {
+        final data = jsonDecode(response.body);
+        if (data['isWarning'] == true) {
+          setState(() => _isSubmitting = false);
+          final confirmed = await _showDuplicateConfirmDialog(data['message']);
+          if (confirmed) {
+            await _createLoan(force: true);
+            return;
+          } else {
+            _showErrorSnackBar('Operación cancelada por el cobrador.');
+          }
+        } else {
+          _showErrorSnackBar(data['message'] ?? 'Conflicto al crear el préstamo.');
         }
       } else {
         final error = jsonDecode(response.body);
@@ -436,27 +473,6 @@ class _CreateLoanScreenState extends ConsumerState<CreateLoanScreen> {
                                   },
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 16),
-
-                            // Excluir Domingos
-                            Row(
-                              children: [
-                                Checkbox(
-                                  value: _excludeSundays,
-                                  activeColor: _accentColor,
-                                  onChanged: (val) {
-                                    setState(() {
-                                      _excludeSundays = val ?? false;
-                                      _simulationResult = null;
-                                    });
-                                  },
-                                ),
-                                const Text(
-                                  'Excluir domingos',
-                                  style: TextStyle(color: _textPrimary, fontSize: 15),
-                                ),
-                              ],
                             ),
                           ],
                         ),
