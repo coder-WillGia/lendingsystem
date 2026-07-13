@@ -51,10 +51,18 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
   String? _gpsStatusMessage;
 
   final _searchController = TextEditingController();
+  final _searchFocusNode = FocusNode();
   bool _isSearchingAddress = false;
 
   Timer? _debounceTimer;
   int _requestCounter = 0;
+  Widget? _mapWidget;
+  bool _skipNextCameraIdleFetch = false;
+  double? _lastResolvedLat;
+  double? _lastResolvedLng;
+
+  static const Duration _addressDebounce = Duration(milliseconds: 350);
+  static const double _minimumCoordinateDelta = 0.00005;
 
   static const Color _bgColor = AppColors.bgColor;
   static const Color _cardColor = AppColors.cardColor;
@@ -83,6 +91,7 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
   void dispose() {
     _debounceTimer?.cancel();
     _searchController.dispose();
+    _searchFocusNode.dispose();
     super.dispose();
   }
 
@@ -135,6 +144,7 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
       });
 
       // Mover cámara
+      _skipNextCameraIdleFetch = autoFetchAddress;
       _mapController?.animateCamera(
         CameraUpdate.newCameraPosition(
           CameraPosition(target: LatLng(_tempLat, _tempLng), zoom: 15.0),
@@ -158,19 +168,27 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
   }
 
   void _onCameraIdle() {
+    if (_skipNextCameraIdleFetch) {
+      _skipNextCameraIdleFetch = false;
+      return;
+    }
+
     final position = _mapController?.cameraPosition;
     if (position != null) {
       setState(() {
         _tempLat = position.target.latitude;
         _tempLng = position.target.longitude;
       });
-      _fetchAddressDebounced();
+
+      if (_shouldResolveCurrentPosition()) {
+        _fetchAddressDebounced();
+      }
     }
   }
 
   void _fetchAddressDebounced() {
     _debounceTimer?.cancel();
-    _debounceTimer = Timer(const Duration(milliseconds: 600), () {
+    _debounceTimer = Timer(_addressDebounce, () {
       _fetchAddress();
     });
   }
@@ -204,6 +222,8 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
           _tempAddress = address;
           _isResolvingAddress = false;
         });
+        _lastResolvedLat = _tempLat;
+        _lastResolvedLng = _tempLng;
       }
     } catch (e) {
       if (currentRequestId == _requestCounter) {
@@ -214,6 +234,20 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
         });
       }
     }
+  }
+
+  bool _shouldResolveCurrentPosition() {
+    if (_isSearchingAddress) {
+      return false;
+    }
+
+    if (_lastResolvedLat == null || _lastResolvedLng == null) {
+      return true;
+    }
+
+    final latDelta = (_tempLat - _lastResolvedLat!).abs();
+    final lngDelta = (_tempLng - _lastResolvedLng!).abs();
+    return latDelta > _minimumCoordinateDelta || lngDelta > _minimumCoordinateDelta;
   }
 
   void _confirmSelection() {
@@ -250,10 +284,12 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final isLandscape = constraints.maxWidth > constraints.maxHeight;
+            final orientation = MediaQuery.of(context).orientation;
+            final useWideLayout = constraints.maxWidth >= 720 && orientation == Orientation.landscape;
             
-            // Si el ancho disponible es mayor a 600, consideramos diseño tipo tablet/horizontal
-            if (isLandscape || constraints.maxWidth > 600) {
+            // Solo usamos panel lateral en pantallas realmente anchas.
+            // En móvil mantenemos layout vertical para que el teclado no rompa el foco.
+            if (useWideLayout) {
               return Row(
                 children: [
                   Expanded(
@@ -298,7 +334,8 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
   }
 
   Widget _buildMap() {
-    return MapLibreMap(
+    _mapWidget ??= MapLibreMap(
+      key: const ValueKey('location_picker_map_libre'),
       initialCameraPosition: CameraPosition(
         target: LatLng(_tempLat, _tempLng),
         zoom: 15.0,
@@ -316,6 +353,7 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
         );
       },
     );
+    return _mapWidget!;
   }
 
   Widget _buildMapOverlays() {
@@ -545,6 +583,7 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
       ),
       child: TextField(
         controller: _searchController,
+        focusNode: _searchFocusNode,
         style: const TextStyle(color: _textPrimary, fontSize: 14),
         decoration: InputDecoration(
           hintText: 'Buscar dirección (ej: Jirón Tacna 463, Surco)',
@@ -565,6 +604,8 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
                   onPressed: _performAddressSearch,
                 ),
         ),
+        textInputAction: TextInputAction.search,
+        onTapOutside: (_) => _searchFocusNode.unfocus(),
         onSubmitted: (_) => _performAddressSearch(),
       ),
     );
@@ -573,6 +614,8 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
   Future<void> _performAddressSearch() async {
     final query = _searchController.text.trim();
     if (query.isEmpty) return;
+
+    _searchFocusNode.unfocus();
 
     setState(() {
       _isSearchingAddress = true;
@@ -592,7 +635,14 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
       setState(() {
         _isSearchingAddress = false;
         _locationResolutionError = null;
+        _tempLat = result.latitude;
+        _tempLng = result.longitude;
+        _tempAddress = result.displayName;
       });
+
+      _lastResolvedLat = result.latitude;
+      _lastResolvedLng = result.longitude;
+      _skipNextCameraIdleFetch = true;
 
       await _mapController?.animateCamera(
         CameraUpdate.newCameraPosition(
