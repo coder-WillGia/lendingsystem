@@ -77,7 +77,8 @@ namespace LendingSystem.WebApi.Modules.Loans.Api
                 FirstPaymentDate: request.FirstPaymentDate,
                 ExcludeSundays: request.ExcludeSundays,
                 IsAdmin: isAdmin,
-                AdjustmentPosition: request.AdjustmentPosition ?? "last"
+                AdjustmentPosition: request.AdjustmentPosition ?? "last",
+                ForceDuplicate: request.ForceDuplicate
             );
 
             // 3. Validar formatos usando FluentValidation
@@ -94,6 +95,11 @@ namespace LendingSystem.WebApi.Modules.Loans.Api
             }
             catch (InvalidOperationException ex)
             {
+                if (ex.Message.StartsWith("WARNING_DUPLICATE:"))
+                {
+                    var msg = ex.Message.Substring("WARNING_DUPLICATE:".Length);
+                    return Results.Json(new { IsWarning = true, Message = msg }, statusCode: StatusCodes.Status409Conflict);
+                }
                 return Results.BadRequest(new { Message = ex.Message });
             }
         }
@@ -151,7 +157,13 @@ namespace LendingSystem.WebApi.Modules.Loans.Api
             /// Si no se envía, aplica "last" automáticamente.
             /// </summary>
             [Description("[Opcional] Posición de la cuota ajustada. Valores: 'first' | 'last'. Por defecto: 'last'.")]
-            string? AdjustmentPosition
+            string? AdjustmentPosition,
+ 
+            /// <summary>
+            /// [Opcional] Indica si debe omitirse la advertencia de préstamo duplicado para el mismo día.
+            /// </summary>
+            [Description("[Opcional] Forzar la creación si se detecta un préstamo hoy con el mismo monto.")]
+            bool ForceDuplicate = false
         );
     }
 }

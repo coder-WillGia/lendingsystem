@@ -46,7 +46,7 @@ namespace LendingSystem.Core.Modules.Loans.Application.SimulateLoan
 
             while (currentDate <= lastPaymentDate)
             {
-                if (!request.ExcludeSundays || currentDate.DayOfWeek != DayOfWeek.Sunday)
+                if (currentDate.DayOfWeek != DayOfWeek.Sunday)
                 {
                     totalInstallments++;
                 }
@@ -66,7 +66,7 @@ namespace LendingSystem.Core.Modules.Loans.Application.SimulateLoan
             int installmentNumber = 1;
             while (currentDate <= lastPaymentDate)
             {
-                if (!request.ExcludeSundays || currentDate.DayOfWeek != DayOfWeek.Sunday)
+                if (currentDate.DayOfWeek != DayOfWeek.Sunday)
                 {
                     decimal amount;
                     if (adjustFirst)
@@ -101,7 +101,7 @@ namespace LendingSystem.Core.Modules.Loans.Application.SimulateLoan
                 TotalInstallments: totalInstallments,
                 FirstPaymentDate: request.FirstPaymentDate,
                 LastPaymentDate: lastPaymentDate,
-                ExcludeSundays: request.ExcludeSundays,
+                ExcludeSundays: true,
                 Installments: pagedResult
             );
         }

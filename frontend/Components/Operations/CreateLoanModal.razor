@@ -63,14 +63,6 @@
                                 <option value="last">Última cuota</option>
                             </select>
                         </div>
-
-                        <div class="field-group field-span-2 inline-checkbox-row">
-                            <label class="custom-checkbox-container">
-                                <input type="checkbox" checked="@Model.ExcludeSundays" @onchange="HandleExcludeSundaysChanged" />
-                                <span class="custom-checkmark"></span>
-                                <span class="checkbox-text">Excluir domingos</span>
-                            </label>
-                        </div>
                     </div>
 
                     <div class="loan-form-actions">
@@ -220,12 +212,6 @@
     private async Task HandleAdjustmentChanged(ChangeEventArgs args)
     {
         Model.AdjustmentPosition = args.Value?.ToString() ?? "last";
-        await OnFormChanged.InvokeAsync();
-    }
-
-    private async Task HandleExcludeSundaysChanged(ChangeEventArgs args)
-    {
-        Model.ExcludeSundays = args.Value is bool value && value;
         await OnFormChanged.InvokeAsync();
     }
 

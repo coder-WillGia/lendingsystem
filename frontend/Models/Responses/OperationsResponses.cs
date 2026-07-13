@@ -96,4 +96,10 @@ namespace LendingSystem.Frontend.Models.Responses
         public double Latitude { get; set; }
         public double Longitude { get; set; }
     }
+
+    public sealed class WarningResponse
+    {
+        public bool IsWarning { get; set; }
+        public string Message { get; set; } = string.Empty;
+    }
 }

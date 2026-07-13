@@ -89,6 +89,32 @@ namespace LendingSystem.Infrastructure.Modules.Loans.Persistence
                 .Where(i => loanIds.Contains(i.LoanId) && i.Status == InstallmentStatus.Paid)
                 .ToListAsync(cancellationToken);
         }
+
+        public async Task<bool> HasDuplicateLoanOnSameDayAsync(Guid tenantId, Guid customerId, decimal principalAmount, CancellationToken cancellationToken = default)
+        {
+            TimeZoneInfo peruZone;
+            try
+            {
+                peruZone = TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time");
+            }
+            catch (TimeZoneNotFoundException)
+            {
+                peruZone = TimeZoneInfo.FindSystemTimeZoneById("America/Lima");
+            }
+
+            var localNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, peruZone);
+            var localStart = new DateTime(localNow.Year, localNow.Month, localNow.Day, 0, 0, 0, DateTimeKind.Unspecified);
+            var startOfTodayUtc = TimeZoneInfo.ConvertTimeToUtc(localStart, peruZone);
+            var endOfTodayUtc = startOfTodayUtc.AddDays(1);
+
+            return await _context.Loans
+                .AnyAsync(l => l.TenantId == tenantId &&
+                               l.CustomerId == customerId &&
+                               !l.IsDeleted &&
+                               l.PrincipalAmount.Amount == principalAmount &&
+                               l.CreatedAt >= startOfTodayUtc &&
+                               l.CreatedAt < endOfTodayUtc, cancellationToken);
+        }
     }
 }
 

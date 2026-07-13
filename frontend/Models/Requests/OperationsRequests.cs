@@ -12,7 +12,7 @@ namespace LendingSystem.Frontend.Models.Requests
         public string LoanConfigId { get; set; } = string.Empty;
 
         public DateOnly FirstPaymentDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
-        public bool ExcludeSundays { get; set; }
+        public bool ExcludeSundays { get; set; } = true;
         public int Page { get; set; } = 1;
         public int PageSize { get; set; } = 50;
 
@@ -32,10 +32,12 @@ namespace LendingSystem.Frontend.Models.Requests
         public string LoanConfigId { get; set; } = string.Empty;
 
         public DateOnly FirstPaymentDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
-        public bool ExcludeSundays { get; set; }
+        public bool ExcludeSundays { get; set; } = true;
 
         [Required]
         public string AdjustmentPosition { get; set; } = "last";
+
+        public bool ForceDuplicate { get; set; }
     }
 
     public sealed class SearchPaymentsRequest

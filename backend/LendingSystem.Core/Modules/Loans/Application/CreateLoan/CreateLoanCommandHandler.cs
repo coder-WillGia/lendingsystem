@@ -85,11 +85,14 @@ namespace LendingSystem.Core.Modules.Loans.Application.CreateLoan
                 startDate = DateTime.SpecifyKind(localStart, DateTimeKind.Utc);
             }
 
-            // 4. Validar préstamo activo/vencido único
-            var activeLoan = await _loanRepository.GetActiveByCustomerIdAsync(request.CustomerId, cancellationToken);
-            if (activeLoan != null)
+            // 4. Validar préstamo duplicado en el mismo día (si no se forzó la creación)
+            if (!request.ForceDuplicate)
             {
-                throw new InvalidOperationException("El cliente ya posee un préstamo activo o vencido.");
+                var hasDuplicate = await _loanRepository.HasDuplicateLoanOnSameDayAsync(tenantId.Value, request.CustomerId, request.Amount, cancellationToken);
+                if (hasDuplicate)
+                {
+                    throw new InvalidOperationException($"WARNING_DUPLICATE: El cliente ya posee un préstamo por S/ {request.Amount:N2} registrado el día de hoy. ¿Deseas crearlo de todas formas?");
+                }
             }
 
             // 5. Resolver cobrador creador/originador (si es Admin, es Oficina Central)
@@ -120,12 +123,12 @@ namespace LendingSystem.Core.Modules.Loans.Application.CreateLoan
                 loanConfig.TermInDays,
                 request.FirstPaymentDate,
                 lastPaymentDate,
-                request.ExcludeSundays,
+                excludeSundays: true,
                 startDate
             );
 
             // 7. Generar el cronograma
-            loan.GenerateSchedule(request.FirstPaymentDate, lastPaymentDate, request.ExcludeSundays, request.AdjustmentPosition);
+            loan.GenerateSchedule(request.FirstPaymentDate, lastPaymentDate, true, request.AdjustmentPosition);
 
             await _loanRepository.AddAsync(loan, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);

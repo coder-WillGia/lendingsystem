@@ -50,7 +50,6 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
   bool _isLoadingGps = false;
   String? _gpsStatusMessage;
 
-  Widget? _mapWidget; // Cache para evitar reconstrucciones del mapa
   final _searchController = TextEditingController();
   bool _isSearchingAddress = false;
 
@@ -159,8 +158,14 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
   }
 
   void _onCameraIdle() {
-    setState(() {}); // Actualizar latitud/longitud mostradas en el panel inferior
-    _fetchAddressDebounced();
+    final position = _mapController?.cameraPosition;
+    if (position != null) {
+      setState(() {
+        _tempLat = position.target.latitude;
+        _tempLng = position.target.longitude;
+      });
+      _fetchAddressDebounced();
+    }
   }
 
   void _fetchAddressDebounced() {
@@ -293,7 +298,7 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
   }
 
   Widget _buildMap() {
-    _mapWidget ??= MapLibreMap(
+    return MapLibreMap(
       initialCameraPosition: CameraPosition(
         target: LatLng(_tempLat, _tempLng),
         zoom: 15.0,
@@ -311,7 +316,6 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
         );
       },
     );
-    return _mapWidget!;
   }
 
   Widget _buildMapOverlays() {
@@ -586,16 +590,16 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
       );
 
       setState(() {
-        _tempLat = result.latitude;
-        _tempLng = result.longitude;
-        _tempAddress = result.displayName;
         _isSearchingAddress = false;
         _locationResolutionError = null;
       });
 
-      _mapController?.animateCamera(
+      await _mapController?.animateCamera(
         CameraUpdate.newCameraPosition(
-          CameraPosition(target: LatLng(_tempLat, _tempLng), zoom: 15.0),
+          CameraPosition(
+            target: LatLng(result.latitude, result.longitude),
+            zoom: 15.0,
+          ),
         ),
       );
     } catch (e) {

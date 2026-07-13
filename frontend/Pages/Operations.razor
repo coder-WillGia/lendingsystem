@@ -481,6 +481,10 @@
         createLoanError = null;
         createLoanSuccess = null;
         createLoanValidationMessage = null;
+        if (createLoanModel is not null)
+        {
+            createLoanModel.ForceDuplicate = false;
+        }
         return Task.CompletedTask;
     }
 
@@ -613,6 +617,28 @@
                 successMessage = createLoanSuccess;
                 await LoadAllLoansAsync();
                 await CloseCreateLoanModal();
+            }
+            else if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
+            {
+                var warning = await response.Content.ReadFromJsonAsync<WarningResponse>();
+                if (warning is not null && warning.IsWarning)
+                {
+                    bool confirmed = await JS.InvokeAsync<bool>("confirm", warning.Message);
+                    if (confirmed)
+                    {
+                        createLoanModel.ForceDuplicate = true;
+                        await CreateLoanAsync();
+                        return;
+                    }
+                    else
+                    {
+                        createLoanError = "Operación cancelada por el usuario.";
+                    }
+                }
+                else
+                {
+                    createLoanError = warning?.Message ?? "Conflicto al crear el préstamo.";
+                }
             }
             else
             {

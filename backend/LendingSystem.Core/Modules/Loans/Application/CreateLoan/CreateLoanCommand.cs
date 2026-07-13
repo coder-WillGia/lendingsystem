@@ -12,6 +12,7 @@ namespace LendingSystem.Core.Modules.Loans.Application.CreateLoan
         DateOnly FirstPaymentDate,
         bool ExcludeSundays,
         bool IsAdmin,
-        string AdjustmentPosition = "last"
+        string? AdjustmentPosition,
+        bool ForceDuplicate = false
     ) : IRequest<Guid>;
 }
