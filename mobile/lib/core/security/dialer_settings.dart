@@ -39,14 +39,13 @@ class DialerSettings {
     this.source = DialerCodeSource.hardcoded,
   });
 
-  /// Configuración por defecto para Fase 1.
-  /// El único código autorizado es '134#'.
+  /// Configuración por defecto.
   factory DialerSettings.phase1() {
     return const DialerSettings(
-      authorizedCodes: ['134#'],
+      authorizedCodes: [],
       isEnabled: true,
       maxCodeLength: 10,
-      source: DialerCodeSource.hardcoded,
+      source: DialerCodeSource.remote,
     );
   }
 

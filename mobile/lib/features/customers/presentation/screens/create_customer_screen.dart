@@ -13,7 +13,8 @@ class CreateCustomerScreen extends ConsumerStatefulWidget {
   const CreateCustomerScreen({super.key});
 
   @override
-  ConsumerState<CreateCustomerScreen> createState() => _CreateCustomerScreenState();
+  ConsumerState<CreateCustomerScreen> createState() =>
+      _CreateCustomerScreenState();
 }
 
 class _CreateCustomerScreenState extends ConsumerState<CreateCustomerScreen> {
@@ -48,11 +49,12 @@ class _CreateCustomerScreenState extends ConsumerState<CreateCustomerScreen> {
   Future<void> _openLocationPicker() async {
     final result = await Navigator.of(context).push<LocationPickerResult>(
       MaterialPageRoute(
-        builder: (context) => LocationPickerScreen(
-          initialLatitude: _confirmedLatitude,
-          initialLongitude: _confirmedLongitude,
-          initialAddress: _confirmedAddress,
-        ),
+        builder:
+            (context) => LocationPickerScreen(
+              initialLatitude: _confirmedLatitude,
+              initialLongitude: _confirmedLongitude,
+              initialAddress: _confirmedAddress,
+            ),
       ),
     );
 
@@ -68,10 +70,14 @@ class _CreateCustomerScreenState extends ConsumerState<CreateCustomerScreen> {
 
   Future<void> _submitForm() async {
     if (!_formKey.currentState!.validate()) return;
-    if (!_hasConfirmedLocation || _confirmedLatitude == null || _confirmedLongitude == null) {
+    if (!_hasConfirmedLocation ||
+        _confirmedLatitude == null ||
+        _confirmedLongitude == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Es obligatorio contar con ubicación GPS para registrar un cliente.'),
+          content: Text(
+            'Es obligatorio contar con ubicación GPS para registrar un cliente.',
+          ),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -84,23 +90,26 @@ class _CreateCustomerScreenState extends ConsumerState<CreateCustomerScreen> {
       final secureStorage = ref.read(secureStorageProvider);
       final token = await secureStorage.getAccessToken();
 
-      final response = await http.post(
-        Uri.parse('${AppConfig.apiUrl}/api/v1/tenant/customers'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-        body: jsonEncode({
-          'name': _nameController.text.trim(),
-          'phoneNumber': _phoneController.text.trim(),
-          'businessName': _businessNameController.text.trim().isNotEmpty 
-              ? _businessNameController.text.trim() 
-              : null,
-          'nationalId': _nationalIdController.text.trim(),
-          'latitude': _confirmedLatitude,
-          'longitude': _confirmedLongitude,
-        }),
-      ).timeout(const Duration(seconds: 15));
+      final response = await http
+          .post(
+            Uri.parse('${AppConfig.apiUrl}/api/v1/tenant/customers'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode({
+              'name': _nameController.text.trim(),
+              'phoneNumber': _phoneController.text.trim(),
+              'businessName':
+                  _businessNameController.text.trim().isNotEmpty
+                      ? _businessNameController.text.trim()
+                      : null,
+              'nationalId': _nationalIdController.text.trim(),
+              'latitude': _confirmedLatitude,
+              'longitude': _confirmedLongitude,
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 201) {
         if (mounted) {
@@ -146,12 +155,19 @@ class _CreateCustomerScreenState extends ConsumerState<CreateCustomerScreen> {
         backgroundColor: _bgColor,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: _textPrimary),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: _textPrimary,
+          ),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: const Text(
           'Nuevo Cliente',
-          style: TextStyle(color: _textPrimary, fontWeight: FontWeight.bold, fontSize: 20),
+          style: TextStyle(
+            color: _textPrimary,
+            fontWeight: FontWeight.bold,
+            fontSize: 20,
+          ),
         ),
         centerTitle: true,
       ),
@@ -189,9 +205,11 @@ class _CreateCustomerScreenState extends ConsumerState<CreateCustomerScreen> {
                         controller: _nameController,
                         label: 'Nombre Completo',
                         icon: Icons.person_outline_rounded,
-                        validator: (value) => value == null || value.trim().isEmpty 
-                            ? 'El nombre es obligatorio' 
-                            : null,
+                        validator:
+                            (value) =>
+                                value == null || value.trim().isEmpty
+                                    ? 'El nombre es obligatorio'
+                                    : null,
                       ),
                       const SizedBox(height: 16),
 
@@ -275,7 +293,11 @@ class _CreateCustomerScreenState extends ConsumerState<CreateCustomerScreen> {
                       if (!_hasConfirmedLocation) ...[
                         const Text(
                           'Ubicación no seleccionada',
-                          style: TextStyle(color: _textSecondary, fontSize: 14, fontStyle: FontStyle.italic),
+                          style: TextStyle(
+                            color: _textSecondary,
+                            fontSize: 14,
+                            fontStyle: FontStyle.italic,
+                          ),
                         ),
                         const SizedBox(height: 16),
                         SizedBox(
@@ -283,11 +305,17 @@ class _CreateCustomerScreenState extends ConsumerState<CreateCustomerScreen> {
                           height: 48,
                           child: OutlinedButton.icon(
                             onPressed: _openLocationPicker,
-                            icon: const Icon(Icons.map_outlined, color: _accentColor, size: 18),
+                            icon: const Icon(
+                              Icons.map_outlined,
+                              color: _accentColor,
+                              size: 18,
+                            ),
                             label: const Text('Seleccionar ubicación'),
                             style: OutlinedButton.styleFrom(
                               side: const BorderSide(color: _borderColor),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
                               foregroundColor: _textPrimary,
                             ),
                           ),
@@ -295,46 +323,61 @@ class _CreateCustomerScreenState extends ConsumerState<CreateCustomerScreen> {
                       ] else ...[
                         const Text(
                           'Dirección confirmada',
-                          style: TextStyle(color: _textSecondary, fontSize: 12, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                            color: _textSecondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                         const SizedBox(height: 6),
                         Text(
                           _confirmedAddress ?? '',
-                          style: const TextStyle(color: _textPrimary, fontSize: 14, fontWeight: FontWeight.w600, height: 1.4),
+                          style: const TextStyle(
+                            color: _textPrimary,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            height: 1.4,
+                          ),
                         ),
                         const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'Latitud: ${_confirmedLatitude?.toStringAsFixed(6)}',
-                                style: const TextStyle(color: _textSecondary, fontSize: 13),
-                              ),
-                            ),
-                            Expanded(
-                              child: Text(
-                                'Longitud: ${_confirmedLongitude?.toStringAsFixed(6)}',
-                                style: const TextStyle(color: _textSecondary, fontSize: 13),
-                              ),
-                            ),
-                          ],
-                        ),
+                        // Row(
+                        //   children: [
+                        //     Expanded(
+                        //       child: Text(
+                        //         'Latitud: ${_confirmedLatitude?.toStringAsFixed(6)}',
+                        //         style: const TextStyle(color: _textSecondary, fontSize: 13),
+                        //       ),
+                        //     ),
+                        //     Expanded(
+                        //       child: Text(
+                        //         'Longitud: ${_confirmedLongitude?.toStringAsFixed(6)}',
+                        //         style: const TextStyle(color: _textSecondary, fontSize: 13),
+                        //       ),
+                        //     ),
+                        //   ],
+                        // ),
                         const SizedBox(height: 20),
                         SizedBox(
                           width: double.infinity,
                           height: 48,
                           child: OutlinedButton.icon(
                             onPressed: _openLocationPicker,
-                            icon: const Icon(Icons.edit_location_alt_outlined, color: _accentColor, size: 18),
+                            icon: const Icon(
+                              Icons.edit_location_alt_outlined,
+                              color: _accentColor,
+                              size: 18,
+                            ),
                             label: const Text('Cambiar ubicación'),
                             style: OutlinedButton.styleFrom(
                               side: const BorderSide(color: _borderColor),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
                               foregroundColor: _textPrimary,
                             ),
                           ),
                         ),
-                      ]
+                      ],
                     ],
                   ),
                 ),
@@ -345,7 +388,10 @@ class _CreateCustomerScreenState extends ConsumerState<CreateCustomerScreen> {
                   width: double.infinity,
                   height: 56,
                   child: ElevatedButton(
-                    onPressed: _isSubmitting || !_hasConfirmedLocation ? null : _submitForm,
+                    onPressed:
+                        _isSubmitting || !_hasConfirmedLocation
+                            ? null
+                            : _submitForm,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _accentColor,
                       disabledBackgroundColor: _accentColor.withAlpha(80),
@@ -356,12 +402,18 @@ class _CreateCustomerScreenState extends ConsumerState<CreateCustomerScreen> {
                       elevation: 4,
                       shadowColor: _accentColor.withAlpha(80),
                     ),
-                    child: _isSubmitting
-                        ? const CircularProgressIndicator(color: Colors.white)
-                        : const Text(
-                            'Registrar Cliente',
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                          ),
+                    child:
+                        _isSubmitting
+                            ? const CircularProgressIndicator(
+                              color: Colors.white,
+                            )
+                            : const Text(
+                              'Registrar Cliente',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                   ),
                 ),
               ],
@@ -411,5 +463,4 @@ class _CreateCustomerScreenState extends ConsumerState<CreateCustomerScreen> {
       ),
     );
   }
-
 }
