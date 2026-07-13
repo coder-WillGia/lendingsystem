@@ -22,8 +22,8 @@ RUN dotnet publish LendingSystem.WebApi/LendingSystem.WebApi.csproj -c Release -
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine AS runner
 WORKDIR /app
 
-# Instalar soporte de internacionalización para Alpine (necesario para fechas y moneda en Postgres)
-RUN apk add --no-cache icu-libs
+# Instalar soporte de internacionalización para Alpine (necesario para fechas y moneda en Postgres) y zonas horarias
+RUN apk add --no-cache icu-libs tzdata
 ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
 
 # Copiar compilado final

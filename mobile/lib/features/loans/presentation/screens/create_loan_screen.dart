@@ -262,6 +262,131 @@ class _CreateLoanScreenState extends ConsumerState<CreateLoanScreen> {
     );
   }
 
+  void _showCustomerSearchSheet() {
+    String localSearchQuery = "";
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: _cardColor,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24.0)),
+      ),
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            final filtered = _customers.where((c) {
+              final name = (c['fullName'] ?? '').toString().toLowerCase();
+              return name.contains(localSearchQuery.toLowerCase());
+            }).toList();
+
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).viewInsets.bottom,
+                left: 24,
+                right: 24,
+                top: 24,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Seleccionar Cliente',
+                        style: TextStyle(
+                          color: _accentColor,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 18,
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close, color: _textSecondary),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    style: const TextStyle(color: _textPrimary, fontSize: 15),
+                    autofocus: true,
+                    decoration: InputDecoration(
+                      hintText: 'Buscar cliente por nombre...',
+                      hintStyle: const TextStyle(color: _textSecondary, fontSize: 14),
+                      prefixIcon: const Icon(Icons.search, color: _accentColor, size: 20),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: const BorderSide(color: _borderColor),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: const BorderSide(color: _accentColor),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    ),
+                    onChanged: (val) {
+                      setModalState(() {
+                        localSearchQuery = val;
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 20),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: MediaQuery.of(context).size.height * 0.4,
+                    ),
+                    child: filtered.isEmpty
+                        ? const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 24.0),
+                            child: Center(
+                              child: Text(
+                                'No se encontraron clientes',
+                                style: TextStyle(color: _textSecondary, fontSize: 14),
+                              ),
+                            ),
+                          )
+                        : ListView.separated(
+                            shrinkWrap: true,
+                            itemCount: filtered.length,
+                            separatorBuilder: (context, index) => const Divider(color: _borderColor, height: 1),
+                            itemBuilder: (context, index) {
+                              final client = filtered[index];
+                              final isSelected = client['customerId'].toString() == _selectedCustomerId;
+                              return ListTile(
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                title: Text(
+                                  client['fullName'] ?? '',
+                                  style: TextStyle(
+                                    color: isSelected ? _accentColor : _textPrimary,
+                                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                                trailing: isSelected
+                                    ? const Icon(Icons.check_circle_rounded, color: _accentColor)
+                                    : null,
+                                onTap: () {
+                                  setState(() {
+                                    _selectedCustomerId = client['customerId'].toString();
+                                    _simulationResult = null;
+                                  });
+                                  Navigator.pop(context);
+                                },
+                              );
+                            },
+                          ),
+                  ),
+                  const SizedBox(height: 24),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   Future<void> _selectFirstPaymentDate(BuildContext context) async {
     final DateTime? picked = await showDatePicker(
       context: context,
@@ -343,25 +468,29 @@ class _CreateLoanScreenState extends ConsumerState<CreateLoanScreen> {
                             // Selección de Cliente
                             _buildLabel('Cliente'),
                             _buildDropdownContainer(
-                              child: DropdownButtonHideUnderline(
-                                child: DropdownButton<String>(
-                                  value: _selectedCustomerId,
-                                  hint: const Text('Seleccionar cliente', style: TextStyle(color: _textSecondary)),
-                                  dropdownColor: _cardColor,
-                                  isExpanded: true,
-                                  style: const TextStyle(color: _textPrimary, fontSize: 15),
-                                  items: _customers.map((c) {
-                                    return DropdownMenuItem<String>(
-                                      value: c['customerId'].toString(),
-                                      child: Text(c['fullName'] ?? ''),
-                                    );
-                                  }).toList(),
-                                  onChanged: (val) {
-                                    setState(() {
-                                      _selectedCustomerId = val;
-                                      _simulationResult = null;
-                                    });
-                                  },
+                              child: InkWell(
+                                onTap: _showCustomerSearchSheet,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 4.0),
+                                  child: Row(
+                                    children: [
+                                      const Icon(Icons.person_outline_rounded, color: _accentColor, size: 20),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Text(
+                                          _customers.firstWhere(
+                                            (c) => c['customerId'].toString() == _selectedCustomerId,
+                                            orElse: () => <String, dynamic>{},
+                                          )['fullName'] ?? 'Seleccionar cliente',
+                                          style: TextStyle(
+                                            color: _selectedCustomerId != null ? _textPrimary : _textSecondary,
+                                            fontSize: 15,
+                                          ),
+                                        ),
+                                      ),
+                                      const Icon(Icons.arrow_drop_down_rounded, color: _textSecondary, size: 24),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),

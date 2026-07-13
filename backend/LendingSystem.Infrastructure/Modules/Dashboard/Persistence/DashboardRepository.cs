@@ -22,7 +22,7 @@ namespace LendingSystem.Infrastructure.Modules.Dashboard.Persistence
 
         public async Task<DashboardSummary> GetSummaryAsync(Guid tenantId, CancellationToken cancellationToken)
         {
-            // Obtener la zona horaria de Lima (UTC-5)
+            // Obtener la zona horaria de Lima (UTC-5) con fallback seguro si el sistema no tiene tzdata
             TimeZoneInfo peruZone;
             try
             {
@@ -30,7 +30,15 @@ namespace LendingSystem.Infrastructure.Modules.Dashboard.Persistence
             }
             catch (TimeZoneNotFoundException)
             {
-                peruZone = TimeZoneInfo.FindSystemTimeZoneById("America/Lima");
+                try
+                {
+                    peruZone = TimeZoneInfo.FindSystemTimeZoneById("America/Lima");
+                }
+                catch (TimeZoneNotFoundException)
+                {
+                    // Fallback a un Offset de UTC-5 (Hora de Perú) si no hay base de datos de zonas horarias instalada
+                    peruZone = TimeZoneInfo.CreateCustomTimeZone("PET", TimeSpan.FromHours(-5), "Peru Time", "Peru Time");
+                }
             }
 
             var localNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, peruZone);
