@@ -28,17 +28,13 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
         private static readonly Guid PermCustomersCreate      = Guid.Parse("e1737220-2218-4cad-a84d-e900130a8d57");
         private static readonly Guid PermCustomersUpdate      = Guid.Parse("ef230a45-87b8-4e16-8fe2-d8505c8f96a0");
         private static readonly Guid PermLoansRead            = Guid.Parse("c28ad005-3360-4f59-b3d6-89e83d35a360");
-        private static readonly Guid PermLoansReadOwn         = Guid.Parse("fd916aec-5c07-4027-a8dd-987b43136bf7");
         private static readonly Guid PermLoansCreate          = Guid.Parse("bd975ccb-87f0-4124-a091-e1e014f0bb0d");
         private static readonly Guid PermPaymentsRead         = Guid.Parse("b1efc574-418b-4947-b2fa-62f0bb2d7e33");
-        private static readonly Guid PermPaymentsReadOwn      = Guid.Parse("7377c587-b0c1-4a29-8760-aeb74aa95136");
         private static readonly Guid PermPaymentsCreate       = Guid.Parse("504d9303-d830-49f3-938a-fb1803ab7172");
         private static readonly Guid PermExpensesRead         = Guid.Parse("015ddaa9-99f4-4198-bd5d-239265925077");
-        private static readonly Guid PermExpensesReadOwn      = Guid.Parse("4e1428de-40ba-4566-8154-42f9d3a73c0a");
         private static readonly Guid PermExpensesCreate       = Guid.Parse("da038e79-7d90-47b3-af01-d161779e501b");
         private static readonly Guid PermExpensesApprove      = Guid.Parse("18169a58-838c-4bb5-aff1-6113173a2d8c");
         private static readonly Guid PermCashMovementsRead    = Guid.Parse("0cda5131-8f3f-4de1-810f-ffdba0f0db03");
-        private static readonly Guid PermCashMovementsReadOwn = Guid.Parse("cade92b9-3915-4088-813f-4bae1fe3ad5d");
         private static readonly Guid PermCashMovementsCreate  = Guid.Parse("3aea11bf-c5f7-4eb2-9c16-5ab390fa5dc8");
         private static readonly Guid PermReportsRead          = Guid.Parse("3f0059bb-b43e-4b7d-93fe-5e35a7998b20");
         private static readonly Guid PermTenantDashboardView  = Guid.Parse("9a5d7c8e-2f3b-4c1d-8e9a-7b6c5d4e3f2a");
@@ -60,17 +56,13 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
             (PermCustomersCreate,      "customers.create",        "Create new customers"),
             (PermCustomersUpdate,      "customers.update",        "Update customer profiles"),
             (PermLoansRead,            "loans.read",              "View all loans"),
-            (PermLoansReadOwn,         "loans.read.own",          "View own assigned loans"),
             (PermLoansCreate,          "loans.create",            "Request a loan for a customer"),
             (PermPaymentsRead,         "payments.read",           "View all payment history"),
-            (PermPaymentsReadOwn,      "payments.read.own",       "View own recorded payments"),
             (PermPaymentsCreate,       "payments.create",         "Record payment for loan installments"),
             (PermExpensesRead,         "expenses.read",           "View all route expenses"),
-            (PermExpensesReadOwn,      "expenses.read.own",       "View own route expenses"),
             (PermExpensesCreate,       "expenses.create",         "Register fuel/route expenses"),
             (PermExpensesApprove,      "expenses.approve",        "Approve or reject collector expenses"),
             (PermCashMovementsRead,    "cash_movements.read",     "View cash register audits"),
-            (PermCashMovementsReadOwn, "cash_movements.read.own", "View own cash balances"),
             (PermCashMovementsCreate,  "cash_movements.create",   "Log manual box movements"),
             (PermReportsRead,          "reports.read",            "Access financial analytics reports"),
             (PermTenantDashboardView,  "tenant.dashboard.view",   "Allow viewing general tenant dashboard"),
@@ -93,17 +85,13 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
             (AdminRoleId, PermCustomersCreate),
             (AdminRoleId, PermCustomersUpdate),
             (AdminRoleId, PermLoansRead),
-            (AdminRoleId, PermLoansReadOwn),
             (AdminRoleId, PermLoansCreate),
             (AdminRoleId, PermPaymentsRead),
-            (AdminRoleId, PermPaymentsReadOwn),
             (AdminRoleId, PermPaymentsCreate),
             (AdminRoleId, PermExpensesRead),
-            (AdminRoleId, PermExpensesReadOwn),
             (AdminRoleId, PermExpensesCreate),
             (AdminRoleId, PermExpensesApprove),
             (AdminRoleId, PermCashMovementsRead),
-            (AdminRoleId, PermCashMovementsReadOwn),
             (AdminRoleId, PermCashMovementsCreate),
             (AdminRoleId, PermReportsRead),
             (AdminRoleId, PermTenantDashboardView),
@@ -113,13 +101,13 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
             (AdminRoleId, PermLauncherSecretManage),
             (CollectorRoleId, PermCustomersRead),
             (CollectorRoleId, PermCustomersCreate),
-            (CollectorRoleId, PermLoansReadOwn),
+            (CollectorRoleId, PermLoansRead),
             (CollectorRoleId, PermLoansCreate),
-            (CollectorRoleId, PermPaymentsReadOwn),
+            (CollectorRoleId, PermPaymentsRead),
             (CollectorRoleId, PermPaymentsCreate),
-            (CollectorRoleId, PermExpensesReadOwn),
+            (CollectorRoleId, PermExpensesRead),
             (CollectorRoleId, PermExpensesCreate),
-            (CollectorRoleId, PermCashMovementsReadOwn),
+            (CollectorRoleId, PermCashMovementsRead),
             (CollectorRoleId, PermCashMovementsCreate),
             (CollectorRoleId, PermTenantDashboardView),
             // CustomerRoleId: sin permisos de plataforma. El rol existe solo como
@@ -187,6 +175,15 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
 
         private static void SeedPermissions(ApplicationDbContext context)
         {
+            var allowedIds = AllPermissions.Select(p => p.Id).ToHashSet();
+            var obsoletePermissions = context.Permissions
+                .Where(p => !allowedIds.Contains(p.Id))
+                .ToList();
+            if (obsoletePermissions.Any())
+            {
+                context.Permissions.RemoveRange(obsoletePermissions);
+            }
+
             var existingIds = context.Permissions.Select(p => p.Id).ToHashSet();
             var missing = AllPermissions
                 .Where(p => !existingIds.Contains(p.Id))
@@ -215,6 +212,18 @@ namespace LendingSystem.Infrastructure.Persistence.Seed
 
         private static void SeedRolePermissions(ApplicationDbContext context)
         {
+            var allowedPairs = AllRolePermissions
+                .Select(rp => new ValueTuple<Guid, Guid>(rp.RoleId, rp.PermissionId))
+                .ToHashSet();
+            var allDbPairs = context.RolePermissions.ToList();
+            var obsoletePairs = allDbPairs
+                .Where(rp => !allowedPairs.Contains(new ValueTuple<Guid, Guid>(rp.RoleId, rp.PermissionId)))
+                .ToList();
+            if (obsoletePairs.Any())
+            {
+                context.RolePermissions.RemoveRange(obsoletePairs);
+            }
+
             var existingPairs = context.RolePermissions
                 .Select(rp => new ValueTuple<Guid, Guid>(rp.RoleId, rp.PermissionId))
                 .ToHashSet();

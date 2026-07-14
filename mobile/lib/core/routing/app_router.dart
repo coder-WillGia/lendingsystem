@@ -13,6 +13,7 @@ import '../../features/customers/presentation/screens/create_customer_screen.dar
 import '../../features/loans/presentation/screens/create_loan_screen.dart';
 import '../../features/customers/presentation/screens/location_picker_screen.dart';
 import '../../features/customers/presentation/screens/customer_list_screen.dart';
+import '../../features/loans/presentation/screens/loan_detail_screen.dart';
 
 /// Provider del router principal.
 /// Expuesto como Provider para que pueda ser sobreescrito en tests.
@@ -50,6 +51,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: RouteNames.customerList,
         name: 'customerList',
         builder: (context, state) => const CustomerListScreen(),
+      ),
+      GoRoute(
+        path: RouteNames.loanDetail,
+        name: 'loanDetail',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>;
+          return LoanDetailScreen(
+            customerId: extra['customerId'] as String,
+            fullName: extra['fullName'] as String,
+          );
+        },
       ),
       GoRoute(
         path: RouteNames.createLoan,

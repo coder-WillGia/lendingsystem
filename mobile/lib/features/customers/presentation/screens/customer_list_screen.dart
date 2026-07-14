@@ -2,6 +2,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -216,18 +217,18 @@ class _CustomerListScreenState extends ConsumerState<CustomerListScreen> {
                                     return Container(
                                       decoration: BoxDecoration(
                                         color: _cardColor,
-                                        borderRadius: BorderRadius.circular(20),
+                                        borderRadius: BorderRadius.circular(16),
                                         border: Border.all(color: _borderColor),
                                       ),
                                       child: ListTile(
-                                        contentPadding: const EdgeInsets.all(16),
+                                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                                         leading: CircleAvatar(
-                                          radius: 24,
+                                          radius: 20,
                                           backgroundColor: _accentColor.withAlpha(30),
                                           foregroundColor: _accentColor,
                                           child: Text(
                                             initials,
-                                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                                           ),
                                         ),
                                         title: Row(
@@ -238,7 +239,7 @@ class _CustomerListScreenState extends ConsumerState<CustomerListScreen> {
                                                 style: const TextStyle(
                                                   color: _textPrimary,
                                                   fontWeight: FontWeight.bold,
-                                                  fontSize: 16,
+                                                  fontSize: 15,
                                                 ),
                                               ),
                                             ),
@@ -257,25 +258,32 @@ class _CustomerListScreenState extends ConsumerState<CustomerListScreen> {
                                         subtitle: Column(
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
-                                            const SizedBox(height: 8),
-                                            Row(
-                                              children: [
-                                                const Icon(Icons.badge_outlined, color: _textSecondary, size: 14),
-                                                const SizedBox(width: 6),
-                                                Text(
-                                                  'DNI: $nationalId',
-                                                  style: const TextStyle(color: _textSecondary, fontSize: 13),
-                                                ),
-                                              ],
-                                            ),
                                             const SizedBox(height: 4),
-                                            Row(
+                                            Wrap(
+                                              spacing: 16,
+                                              runSpacing: 4,
                                               children: [
-                                                const Icon(Icons.phone_android_rounded, color: _textSecondary, size: 14),
-                                                const SizedBox(width: 6),
-                                                Text(
-                                                  phoneNumber,
-                                                  style: const TextStyle(color: _textSecondary, fontSize: 13),
+                                                Row(
+                                                  mainAxisSize: MainAxisSize.min,
+                                                  children: [
+                                                    const Icon(Icons.badge_outlined, color: _textSecondary, size: 13),
+                                                    const SizedBox(width: 4),
+                                                    Text(
+                                                      'DNI: $nationalId',
+                                                      style: const TextStyle(color: _textSecondary, fontSize: 12),
+                                                    ),
+                                                  ],
+                                                ),
+                                                Row(
+                                                  mainAxisSize: MainAxisSize.min,
+                                                  children: [
+                                                    const Icon(Icons.phone_android_rounded, color: _textSecondary, size: 13),
+                                                    const SizedBox(width: 4),
+                                                    Text(
+                                                      phoneNumber,
+                                                      style: const TextStyle(color: _textSecondary, fontSize: 12),
+                                                    ),
+                                                  ],
                                                 ),
                                               ],
                                             ),
@@ -284,10 +292,16 @@ class _CustomerListScreenState extends ConsumerState<CustomerListScreen> {
                                         trailing: const Icon(
                                           Icons.arrow_forward_ios_rounded,
                                           color: _textSecondary,
-                                          size: 16,
+                                          size: 14,
                                         ),
                                         onTap: () {
-                                          // Acción futura al tocar cliente
+                                          context.push(
+                                            '/loan-detail',
+                                            extra: {
+                                              'customerId': customer['customerId'].toString(),
+                                              'fullName': fullName,
+                                            },
+                                          );
                                         },
                                       ),
                                     );
