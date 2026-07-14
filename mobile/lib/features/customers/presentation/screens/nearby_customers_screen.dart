@@ -444,13 +444,27 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
                                     ),
                                     const SizedBox(width: 12),
                                     Expanded(
-                                      child: Text(
-                                        fullName,
-                                        style: const TextStyle(
-                                          color: _textPrimary,
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 16,
-                                        ),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            fullName,
+                                            style: const TextStyle(
+                                              color: _textPrimary,
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 16,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            'DNI: $nationalId',
+                                            style: const TextStyle(
+                                              color: _textSecondary,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                     Container(
@@ -475,18 +489,7 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
                                 const Divider(color: _borderColor, height: 1),
                                 const SizedBox(height: 12),
 
-                                // Información del DNI y Dirección
-                                Row(
-                                  children: [
-                                    const Icon(Icons.badge_outlined, color: _textSecondary, size: 14),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      'DNI: $nationalId',
-                                      style: const TextStyle(color: _textSecondary, fontSize: 13),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 6),
+                                // Dirección
                                 Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
