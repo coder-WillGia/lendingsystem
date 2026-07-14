@@ -50,6 +50,11 @@ namespace LendingSystem.Core.Modules.Loans.Application.GetLoanSchedule
             // AmountPaid = TotalDue - OutstandingBalance
             decimal amountPaid = loan.TotalDue.Amount - loan.OutstandingBalance.Amount;
 
+            // Calcular porcentaje: (Monto Pagado / Total a Pagar) * 100
+            decimal paymentPercentage = loan.TotalDue.Amount > 0
+                ? Math.Round((amountPaid / loan.TotalDue.Amount) * 100, 2)
+                : 0.00m;
+
             return new LoanScheduleDto(
                 LoanId: loan.Id,
                 CustomerId: loan.CustomerId,
@@ -58,6 +63,7 @@ namespace LendingSystem.Core.Modules.Loans.Application.GetLoanSchedule
                 TotalDue: loan.TotalDue.Amount,
                 AmountPaid: amountPaid,
                 OutstandingBalance: loan.OutstandingBalance.Amount,
+                PaymentPercentage: paymentPercentage,
                 Status: loan.Status.ToString(),
                 Installments: installmentsPagedResult
             );

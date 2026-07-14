@@ -28,6 +28,9 @@ namespace LendingSystem.Core.Modules.Loans.Application.GetLoanSchedule
         /// <summary>Saldo pendiente de pago. Equivale a TotalDue - AmountPaid.</summary>
         decimal OutstandingBalance,
 
+        /// <summary>Porcentaje de progreso de pago del préstamo (de 0.00 a 100.00).</summary>
+        decimal PaymentPercentage,
+
         /// <summary>Estado general del préstamo. Valores: "Active", "Completed", "Overdue", "Defaulted".</summary>
         string Status,
 

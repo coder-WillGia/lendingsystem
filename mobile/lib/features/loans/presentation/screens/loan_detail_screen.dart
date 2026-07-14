@@ -280,10 +280,10 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final outstandingBalance = double.tryParse(_loanSchedule?['outstandingBalance']?.toString() ?? '0') ?? 0.0;
-    final totalDue = double.tryParse(_loanSchedule?['totalDue']?.toString() ?? '0') ?? 0.0;
     final principalAmount = double.tryParse(_loanSchedule?['principalAmount']?.toString() ?? '0') ?? 0.0;
     final amountPaid = double.tryParse(_loanSchedule?['amountPaid']?.toString() ?? '0') ?? 0.0;
-    final progress = totalDue > 0 ? (amountPaid / totalDue) : 0.0;
+    final paymentPercentage = double.tryParse(_loanSchedule?['paymentPercentage']?.toString() ?? '0') ?? 0.0;
+    final progress = paymentPercentage / 100.0;
 
     return Scaffold(
       backgroundColor: _bgColor,
@@ -457,7 +457,7 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
                                         ),
                                         const SizedBox(width: 12),
                                         Text(
-                                          '${(progress * 100).toStringAsFixed(0)}%',
+                                          '${paymentPercentage.toStringAsFixed(0)}%',
                                           style: const TextStyle(color: _textSecondary, fontSize: 12, fontWeight: FontWeight.bold),
                                         ),
                                       ],

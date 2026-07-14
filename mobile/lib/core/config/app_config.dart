@@ -4,11 +4,19 @@
 class AppConfig {
   AppConfig._();
 
-  /// URL base del backend, leída con --dart-define=API_URL
-  static const String apiUrl = String.fromEnvironment('API_URL');
+  static const String apiUrl = String.fromEnvironment(
+    'API_URL',
+    defaultValue: 'https://lendingsystem-production.up.railway.app',
+  );
+
+  // /// Credencial de acceso móvil embebida, leída con --dart-define=CREDENTIAL
+  // static const String credential = String.fromEnvironment('CREDENTIAL');
 
   /// Credencial de acceso móvil embebida, leída con --dart-define=CREDENTIAL
-  static const String credential = String.fromEnvironment('CREDENTIAL');
+  static const String credential = String.fromEnvironment(
+    'CREDENTIAL',
+    defaultValue: 'LSC_live_wWuGWTOcsL5FqBhk5QvqYo9BnzKEdz9uNndAAEUy4vg',
+  );
 
   /// Metadatos del dispositivo móvil
   static const String deviceName = String.fromEnvironment(
