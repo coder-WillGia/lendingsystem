@@ -38,6 +38,19 @@
                 </article>
             </div>
 
+            @if (Schedule is not null)
+            {
+                <div class="loan-progress-container" style="margin-top: 16px; margin-bottom: 8px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <span style="font-size: 13px; color: var(--text-secondary); font-weight: 500;">Progreso de pago</span>
+                        <strong style="font-size: 14px; color: var(--success-color); font-weight: 700;">@Schedule.PaymentPercentage.ToString("N0")%</strong>
+                    </div>
+                    <div style="background-color: var(--border-color); height: 8px; border-radius: 4px; overflow: hidden; width: 100%;">
+                        <div style="background-color: var(--success-color); height: 100%; width: @(Schedule.PaymentPercentage.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture))%;"></div>
+                    </div>
+                </div>
+            }
+
             @if (!string.IsNullOrWhiteSpace(ErrorMessage))
             {
                 <div class="ops-banner ops-banner-error loan-detail-error-banner">@ErrorMessage</div>

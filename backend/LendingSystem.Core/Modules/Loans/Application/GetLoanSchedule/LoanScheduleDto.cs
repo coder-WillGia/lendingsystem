@@ -31,6 +31,18 @@ namespace LendingSystem.Core.Modules.Loans.Application.GetLoanSchedule
         /// <summary>Porcentaje de progreso de pago del préstamo (de 0.00 a 100.00).</summary>
         decimal PaymentPercentage,
 
+        /// <summary>Monto base estimado para cada cuota (sin el ajuste por residuo).</summary>
+        decimal InstallmentBaseAmount,
+
+        /// <summary>Indica si el cronograma incluye una cuota ajustada con un monto diferente.</summary>
+        bool HasAdjustment,
+
+        /// <summary>El número de cuota que recibió el reajuste.</summary>
+        int AdjustedInstallmentNumber,
+
+        /// <summary>El monto final en soles de la cuota ajustada.</summary>
+        decimal AdjustedInstallmentAmount,
+
         /// <summary>Estado general del préstamo. Valores: "Active", "Completed", "Overdue", "Defaulted".</summary>
         string Status,
 

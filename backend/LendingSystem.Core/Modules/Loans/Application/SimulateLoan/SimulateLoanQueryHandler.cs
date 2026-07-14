@@ -82,7 +82,6 @@ namespace LendingSystem.Core.Modules.Loans.Application.SimulateLoan
 
             int page = request.Page <= 0 ? 1 : request.Page;
             int pageSize = request.PageSize <= 0 ? 10 : request.PageSize;
-
             var pagedInstallments = simulatedInstallments
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
@@ -90,6 +89,9 @@ namespace LendingSystem.Core.Modules.Loans.Application.SimulateLoan
 
             var pagedResult = PagedResult<SimulatedInstallmentDto>.Create(pagedInstallments, simulatedInstallments.Count, page, pageSize);
 
+            bool hasAdjustment = remainder > 0;
+            int adjustedInstallmentNumber = hasAdjustment ? (adjustFirst ? 1 : totalInstallments) : 0;
+            decimal adjustedInstallmentAmount = hasAdjustment ? (installmentBaseAmount + remainder) : 0.00m;
 
             return new SimulateLoanResult(
                 PrincipalAmount: request.Amount,
@@ -102,6 +104,9 @@ namespace LendingSystem.Core.Modules.Loans.Application.SimulateLoan
                 FirstPaymentDate: request.FirstPaymentDate,
                 LastPaymentDate: lastPaymentDate,
                 ExcludeSundays: true,
+                HasAdjustment: hasAdjustment,
+                AdjustedInstallmentNumber: adjustedInstallmentNumber,
+                AdjustedInstallmentAmount: adjustedInstallmentAmount,
                 Installments: pagedResult
             );
         }

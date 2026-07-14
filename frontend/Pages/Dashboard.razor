@@ -25,7 +25,7 @@
         <section class="stats-grid">
             <article class="stat-card">
                 <span class="stat-label">Total prestado</span>
-                <strong class="stat-value">$ @totalLentThisMonth.ToString("N2")</strong>
+                <strong class="stat-value">S/ @totalLentThisMonth.ToString("N2")</strong>
                 <p>Capital principal colocado en el mes actual.</p>
             </article>
             <article class="stat-card">
@@ -80,7 +80,7 @@
                                     <td class="name-cell">@payment.CollectorName</td>
                                     <td>@payment.CustomerName</td>
                                     <td style="font-weight: 600; color: var(--success-color);">
-                                        $ @payment.AmountPaid.ToString("N2")
+                                        S/ @payment.AmountPaid.ToString("N2")
                                     </td>
                                     <td>@FormatToLimaTime(payment.PaidAt)</td>
                                 </tr>

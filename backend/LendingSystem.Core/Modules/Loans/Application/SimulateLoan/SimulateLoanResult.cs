@@ -14,6 +14,9 @@ namespace LendingSystem.Core.Modules.Loans.Application.SimulateLoan
         DateOnly FirstPaymentDate,
         DateOnly LastPaymentDate,
         bool ExcludeSundays,
+        bool HasAdjustment,
+        int AdjustedInstallmentNumber,
+        decimal AdjustedInstallmentAmount,
         PagedResult<SimulatedInstallmentDto> Installments
     );
 

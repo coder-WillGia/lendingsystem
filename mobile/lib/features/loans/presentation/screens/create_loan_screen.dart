@@ -24,7 +24,11 @@ class _CreateLoanScreenState extends ConsumerState<CreateLoanScreen> {
   
   String? _selectedCustomerId;
   String? _selectedLoanConfigId;
-  DateTime _firstPaymentDate = DateTime.now();
+  static DateTime get _todayLima {
+    final nowLima = DateTime.now().toUtc().subtract(const Duration(hours: 5));
+    return DateTime(nowLima.year, nowLima.month, nowLima.day);
+  }
+  late DateTime _firstPaymentDate = _todayLima;
   String _adjustmentPosition = 'last';
   final bool _excludeSundays = true;
 
@@ -265,11 +269,12 @@ class _CreateLoanScreenState extends ConsumerState<CreateLoanScreen> {
 
 
   Future<void> _selectFirstPaymentDate(BuildContext context) async {
+    final today = _todayLima;
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: _firstPaymentDate,
-      firstDate: DateTime.now().subtract(const Duration(days: 30)),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
+      initialDate: _firstPaymentDate.isBefore(today) ? today : _firstPaymentDate,
+      firstDate: today,
+      lastDate: today.add(const Duration(days: 365)),
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(

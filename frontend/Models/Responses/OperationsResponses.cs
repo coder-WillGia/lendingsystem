@@ -59,6 +59,11 @@ namespace LendingSystem.Frontend.Models.Responses
         public decimal TotalDue { get; set; }
         public decimal AmountPaid { get; set; }
         public decimal OutstandingBalance { get; set; }
+        public decimal PaymentPercentage { get; set; }
+        public decimal InstallmentBaseAmount { get; set; }
+        public bool HasAdjustment { get; set; }
+        public int AdjustedInstallmentNumber { get; set; }
+        public decimal AdjustedInstallmentAmount { get; set; }
         public string Status { get; set; } = string.Empty;
         public PagedResponse<LoanInstallmentResponse> Installments { get; set; } = new();
     }

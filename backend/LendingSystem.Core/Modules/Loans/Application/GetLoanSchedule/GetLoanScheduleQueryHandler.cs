@@ -55,6 +55,19 @@ namespace LendingSystem.Core.Modules.Loans.Application.GetLoanSchedule
                 ? Math.Round((amountPaid / loan.TotalDue.Amount) * 100, 2)
                 : 0.00m;
 
+            int totalInstallments = loan.Installments.Count;
+            decimal installmentBaseAmount = totalInstallments > 0 
+                ? Math.Floor(loan.TotalDue.Amount / totalInstallments) 
+                : 0.00m;
+
+            var adjustedInstallment = loan.Installments
+                .OrderBy(i => i.InstallmentNumber)
+                .FirstOrDefault(i => i.Amount.Amount != installmentBaseAmount);
+
+            bool hasAdjustment = adjustedInstallment != null;
+            int adjustedInstallmentNumber = adjustedInstallment?.InstallmentNumber ?? 0;
+            decimal adjustedInstallmentAmount = adjustedInstallment?.Amount.Amount ?? 0.00m;
+
             return new LoanScheduleDto(
                 LoanId: loan.Id,
                 CustomerId: loan.CustomerId,
@@ -64,6 +77,10 @@ namespace LendingSystem.Core.Modules.Loans.Application.GetLoanSchedule
                 AmountPaid: amountPaid,
                 OutstandingBalance: loan.OutstandingBalance.Amount,
                 PaymentPercentage: paymentPercentage,
+                InstallmentBaseAmount: installmentBaseAmount,
+                HasAdjustment: hasAdjustment,
+                AdjustedInstallmentNumber: adjustedInstallmentNumber,
+                AdjustedInstallmentAmount: adjustedInstallmentAmount,
                 Status: loan.Status.ToString(),
                 Installments: installmentsPagedResult
             );
