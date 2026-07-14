@@ -4,6 +4,8 @@
 @inject AuthState AuthState
 @inject NavigationManager Navigation
 @inject ApiClient Api
+@using LendingSystem.Frontend.Components.Operations
+@using LendingSystem.Frontend.Models.Responses
 
 <PageTitle>Dashboard - LendingSystem</PageTitle>
 
@@ -61,13 +63,14 @@
                             <th>Cliente</th>
                             <th>Monto</th>
                             <th>Fecha y Hora</th>
+                            <th style="text-align: center;">Acción</th>
                         </tr>
                     </thead>
                     <tbody>
                         @if (todayPayments == null || todayPayments.Count == 0)
                         {
                             <tr>
-                                <td colspan="4" style="text-align: center; color: var(--text-secondary); padding: 24px;">
+                                <td colspan="5" style="text-align: center; color: var(--text-secondary); padding: 24px;">
                                     No se han registrado cobros el día de hoy.
                                 </td>
                             </tr>
@@ -83,6 +86,11 @@
                                         S/ @payment.AmountPaid.ToString("N2")
                                     </td>
                                     <td>@FormatToLimaTime(payment.PaidAt)</td>
+                                    <td style="text-align: center;">
+                                        <button class="ops-btn-action" style="padding: 4px 10px; font-size: 12px; background: rgba(79, 70, 229, 0.08); color: var(--accent-primary); border: 1px solid var(--glass-border); border-radius: 6px; cursor: pointer; transition: all 0.2s;" @onclick="() => OpenPaymentDetail(payment)">
+                                            Ver pago
+                                        </button>
+                                    </td>
                                 </tr>
                             }
                         }
@@ -93,6 +101,21 @@
     }
 </div>
 
+<style>
+    .ops-btn-action:hover {
+        background: var(--accent-primary) !important;
+        color: white !important;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px rgba(79, 70, 229, 0.15);
+    }
+</style>
+
+@if (showPaymentDetailModal && selectedPaymentDetail is not null)
+{
+    <PaymentDetailModal Payment="selectedPaymentDetail"
+                        OnClose="ClosePaymentDetailModal" />
+}
+
 @code {
     private bool isLoading = true;
     private string? errorMessage;
@@ -101,6 +124,9 @@
     private int activeCustomersCount;
     private int activeCollectorsCount;
     private List<TodayPaymentActivityDto> todayPayments = new();
+
+    private bool showPaymentDetailModal;
+    private PaymentHistoryItemResponse? selectedPaymentDetail;
 
     protected override async Task OnInitializedAsync()
     {
@@ -168,6 +194,44 @@
         {
             return utcDateTime.AddHours(-5).ToString("dd/MM/yyyy hh:mm tt");
         }
+    }
+
+    private async Task OpenPaymentDetail(TodayPaymentActivityDto payment)
+    {
+        errorMessage = null;
+        try
+        {
+            var request = new { Page = 1, PageSize = 100 };
+            var response = await Api.PostAsJsonAsync("/api/v1/tenant/payments/search", request);
+            if (response.IsSuccessStatusCode)
+            {
+                var result = await response.Content.ReadFromJsonAsync<PagedResponse<PaymentHistoryItemResponse>>();
+                var detailed = result?.Items?.FirstOrDefault(x => x.PaymentId == payment.Id);
+                if (detailed != null)
+                {
+                    selectedPaymentDetail = detailed;
+                    showPaymentDetailModal = true;
+                }
+                else
+                {
+                    errorMessage = "No se pudieron cargar los detalles de este pago.";
+                }
+            }
+            else
+            {
+                errorMessage = "Error al consultar los detalles del cobro.";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error al buscar detalles del pago: {ex.Message}";
+        }
+    }
+
+    private void ClosePaymentDetailModal()
+    {
+        showPaymentDetailModal = false;
+        selectedPaymentDetail = null;
     }
 
     private sealed class DashboardSummaryDto
