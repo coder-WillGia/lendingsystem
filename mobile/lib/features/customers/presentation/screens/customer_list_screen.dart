@@ -73,6 +73,157 @@ class _CustomerListScreenState extends ConsumerState<CustomerListScreen> {
     }
   }
 
+  Future<void> _handleCustomerTap(Map<String, dynamic> customer) async {
+    final customerId = customer['customerId'].toString();
+    final fullName = customer['fullName'] ?? 'Sin Nombre';
+
+    setState(() => _isLoading = true);
+
+    try {
+      final secureStorage = ref.read(secureStorageProvider);
+      final token = await secureStorage.getAccessToken();
+
+      final response = await http.get(
+        Uri.parse('${AppConfig.apiUrl}/api/v1/tenant/customers/$customerId/active-loans?page=1&pageSize=50'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(const Duration(seconds: 10));
+
+      setState(() => _isLoading = false);
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final List<dynamic> activeLoans = data['items'] ?? [];
+
+        if (activeLoans.length <= 1) {
+          if (!mounted) return;
+          context.push(
+            '/loan-detail',
+            extra: {
+              'customerId': customerId,
+              'fullName': fullName,
+              'initialLoanId': activeLoans.isNotEmpty ? (activeLoans.first['id'] ?? activeLoans.first['loanId'])?.toString() : null,
+            },
+          );
+        } else {
+          if (!mounted) return;
+          _showActiveLoansDialog(context, customerId, fullName, activeLoans);
+        }
+      } else {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error al cargar préstamos: ${response.statusCode}')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error de conexión: $e')),
+        );
+      }
+    }
+  }
+
+  void _showActiveLoansDialog(BuildContext context, String customerId, String fullName, List<dynamic> loans) {
+    showDialog(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          backgroundColor: _cardColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(color: _borderColor),
+          ),
+          title: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Seleccionar Crédito',
+                style: TextStyle(color: _textPrimary, fontWeight: FontWeight.bold, fontSize: 18),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                fullName,
+                style: const TextStyle(color: _accentColor, fontWeight: FontWeight.w600, fontSize: 14),
+              ),
+            ],
+          ),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: ListView.separated(
+              shrinkWrap: true,
+              itemCount: loans.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                final loan = loans[index];
+                final loanId = (loan['id'] ?? loan['loanId'])?.toString() ?? '';
+                final amount = loan['principalAmount'] ?? 0.0;
+                final balance = loan['outstandingBalance'] ?? 0.0;
+                final date = loan['startDate'] != null
+                    ? DateTime.parse(loan['startDate'].toString()).toLocal().toString().substring(0, 10)
+                    : '—';
+
+                return InkWell(
+                  onTap: () {
+                    Navigator.of(dialogContext).pop();
+                    context.push(
+                      '/loan-detail',
+                      extra: {
+                        'customerId': customerId,
+                        'fullName': fullName,
+                        'initialLoanId': loanId,
+                      },
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: _bgColor.withAlpha(80),
+                      border: Border.all(color: _borderColor),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'S/ ${amount.toStringAsFixed(2)}',
+                              style: const TextStyle(color: _textPrimary, fontWeight: FontWeight.bold, fontSize: 14),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Otorgado: $date',
+                              style: const TextStyle(color: _textSecondary, fontSize: 11),
+                            ),
+                          ],
+                        ),
+                        Text(
+                          'Saldo: S/ ${balance.toStringAsFixed(2)}',
+                          style: const TextStyle(color: _accentColor, fontWeight: FontWeight.w600, fontSize: 13),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancelar', style: TextStyle(color: _textSecondary)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // Filtrar clientes localmente
@@ -294,15 +445,7 @@ class _CustomerListScreenState extends ConsumerState<CustomerListScreen> {
                                           color: _textSecondary,
                                           size: 14,
                                         ),
-                                        onTap: () {
-                                          context.push(
-                                            '/loan-detail',
-                                            extra: {
-                                              'customerId': customer['customerId'].toString(),
-                                              'fullName': fullName,
-                                            },
-                                          );
-                                        },
+                                        onTap: () => _handleCustomerTap(customer),
                                       ),
                                     );
                                   },

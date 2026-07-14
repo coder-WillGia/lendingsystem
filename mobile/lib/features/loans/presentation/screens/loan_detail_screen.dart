@@ -12,11 +12,13 @@ import '../../../customers/services/location_permission_service.dart';
 class LoanDetailScreen extends ConsumerStatefulWidget {
   final String customerId;
   final String fullName;
+  final String? initialLoanId;
 
   const LoanDetailScreen({
     super.key,
     required this.customerId,
     required this.fullName,
+    this.initialLoanId,
   });
 
   @override
@@ -32,6 +34,7 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
   Map<String, dynamic>? _selectedLoan;
   Map<String, dynamic>? _loanSchedule;
   List<dynamic> _installments = [];
+  bool _isDropdownOpen = false;
 
   static const Color _bgColor = AppColors.bgColor;
   static const Color _cardColor = AppColors.cardColor;
@@ -47,11 +50,11 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
   }
 
   Future<void> _loadLoans() async {
+    final String? previousSelectedLoanId = (_selectedLoan?['id'] ?? _selectedLoan?['loanId'])?.toString();
     setState(() {
       _isLoadingLoans = true;
       _errorMessage = null;
       _customerLoans = [];
-      _selectedLoan = null;
       _loanSchedule = null;
       _installments = [];
     });
@@ -83,8 +86,31 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
         });
 
         if (filteredLoans.isNotEmpty) {
-          // Seleccionar el primero por defecto y cargar su cronograma
-          _selectLoan(filteredLoans.first);
+          // Determinar cuál seleccionar para mantener la permanencia
+          Map<String, dynamic>? toSelect;
+
+          if (previousSelectedLoanId != null) {
+            final matched = filteredLoans.firstWhere(
+              (l) => (l['id'] ?? l['loanId'])?.toString() == previousSelectedLoanId,
+              orElse: () => null,
+            );
+            if (matched != null) {
+              toSelect = matched as Map<String, dynamic>;
+            }
+          }
+
+          if (toSelect == null && widget.initialLoanId != null) {
+            final matched = filteredLoans.firstWhere(
+              (l) => (l['id'] ?? l['loanId'])?.toString() == widget.initialLoanId,
+              orElse: () => null,
+            );
+            if (matched != null) {
+              toSelect = matched as Map<String, dynamic>;
+            }
+          }
+
+          toSelect ??= filteredLoans.first as Map<String, dynamic>;
+          _selectLoan(toSelect);
         }
       } else {
         setState(() {
@@ -384,33 +410,95 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
                                   style: TextStyle(color: _textSecondary, fontSize: 13, fontWeight: FontWeight.bold),
                                 ),
                                 const SizedBox(height: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                                  decoration: BoxDecoration(
-                                    color: _cardColor,
-                                    borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(color: _borderColor),
-                                  ),
-                                  child: DropdownButtonHideUnderline(
-                                    child: DropdownButton<Map<String, dynamic>>(
-                                      value: _selectedLoan,
-                                      dropdownColor: _cardColor,
-                                      isExpanded: true,
-                                      style: const TextStyle(color: _textPrimary, fontSize: 15),
-                                      items: _customerLoans.map((l) {
-                                        final amount = l['amount'] ?? l['principalAmount'] ?? 0.0;
-                                        final code = (l['id'] ?? l['loanId'] ?? '').toString().substring(0, 8);
-                                        return DropdownMenuItem<Map<String, dynamic>>(
-                                          value: l as Map<String, dynamic>,
-                                          child: Text('Préstamo S/ $amount (#$code)'),
-                                        );
-                                      }).toList(),
-                                      onChanged: (val) {
-                                        if (val != null) _selectLoan(val);
-                                      },
+                                InkWell(
+                                  onTap: () {
+                                    setState(() {
+                                      _isDropdownOpen = !_isDropdownOpen;
+                                    });
+                                  },
+                                  child: Container(
+                                    height: 50,
+                                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                                    decoration: BoxDecoration(
+                                      color: _cardColor,
+                                      borderRadius: BorderRadius.circular(16),
+                                      border: Border.all(color: _borderColor),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          _selectedLoan != null
+                                              ? 'Préstamo S/ ${(_selectedLoan?['amount'] ?? _selectedLoan?['principalAmount'] ?? 0.0).toStringAsFixed(2)} (#${(_selectedLoan?['id'] ?? _selectedLoan?['loanId'] ?? '').toString().substring(0, 8)})'
+                                              : 'Seleccionar préstamo...',
+                                          style: const TextStyle(color: _textPrimary, fontSize: 15),
+                                        ),
+                                        Icon(
+                                          _isDropdownOpen ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                                          color: _accentColor,
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),
+                                if (_isDropdownOpen) ...[
+                                  const SizedBox(height: 4),
+                                  Container(
+                                    decoration: BoxDecoration(
+                                      color: _cardColor,
+                                      borderRadius: BorderRadius.circular(16),
+                                      border: Border.all(color: _borderColor),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withAlpha(25),
+                                          blurRadius: 10,
+                                          offset: const Offset(0, 5),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Column(
+                                      children: _customerLoans.map((l) {
+                                        final amount = l['amount'] ?? l['principalAmount'] ?? 0.0;
+                                        final code = (l['id'] ?? l['loanId'] ?? '').toString().substring(0, 8);
+                                        final isSelected = l == _selectedLoan;
+                                        return InkWell(
+                                          onTap: () {
+                                            setState(() {
+                                              _isDropdownOpen = false;
+                                            });
+                                            _selectLoan(l);
+                                          },
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                                            decoration: BoxDecoration(
+                                              color: isSelected ? _accentColor.withAlpha(20) : Colors.transparent,
+                                              border: Border(
+                                                bottom: BorderSide(
+                                                  color: l == _customerLoans.last ? Colors.transparent : _borderColor,
+                                                ),
+                                              ),
+                                            ),
+                                            child: Row(
+                                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                              children: [
+                                                Text(
+                                                  'Préstamo S/ ${amount.toStringAsFixed(2)} (#$code)',
+                                                  style: TextStyle(
+                                                    color: isSelected ? _accentColor : _textPrimary,
+                                                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                                                    fontSize: 14,
+                                                  ),
+                                                ),
+                                                if (isSelected)
+                                                  const Icon(Icons.check_rounded, color: _accentColor, size: 18),
+                                              ],
+                                            ),
+                                          ),
+                                        );
+                                      }).toList(),
+                                    ),
+                                  ),
+                                ],
                                 const SizedBox(height: 20),
                               ],
 

@@ -60,6 +60,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           return LoanDetailScreen(
             customerId: extra['customerId'] as String,
             fullName: extra['fullName'] as String,
+            initialLoanId: extra['initialLoanId'] as String?,
           );
         },
       ),
