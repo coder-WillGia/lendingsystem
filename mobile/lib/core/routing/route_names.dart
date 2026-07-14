@@ -14,4 +14,5 @@ class RouteNames {
   static const String loanDetail = '/loan-detail';
   static const String createLoan = '/create-loan';
   static const String locationPicker = '/location-picker';
+  static const String nearbyCustomers = '/nearby-customers';
 }

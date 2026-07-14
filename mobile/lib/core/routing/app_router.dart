@@ -14,6 +14,7 @@ import '../../features/loans/presentation/screens/create_loan_screen.dart';
 import '../../features/customers/presentation/screens/location_picker_screen.dart';
 import '../../features/customers/presentation/screens/customer_list_screen.dart';
 import '../../features/loans/presentation/screens/loan_detail_screen.dart';
+import '../../features/customers/presentation/screens/nearby_customers_screen.dart';
 
 /// Provider del router principal.
 /// Expuesto como Provider para que pueda ser sobreescrito en tests.
@@ -86,6 +87,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             initialAddress: extra?['address'] as String?,
           );
         },
+      ),
+      GoRoute(
+        path: RouteNames.nearbyCustomers,
+        name: 'nearbyCustomers',
+        builder: (context, state) => const NearbyCustomersScreen(),
       ),
     ],
   );

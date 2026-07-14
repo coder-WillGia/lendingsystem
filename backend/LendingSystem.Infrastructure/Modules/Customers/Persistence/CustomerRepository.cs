@@ -93,5 +93,115 @@ namespace LendingSystem.Infrastructure.Modules.Customers.Persistence
                 .IgnoreQueryFilters()
                 .FirstOrDefaultAsync(c => c.TenantId == tenantId && c.PhoneNumber == phoneNumber, ct);
         }
+
+        public async Task<(List<NearbyCustomerDetail> Items, int TotalCount)> GetNearbyCustomersWithActiveLoansAsync(
+            Guid tenantId,
+            double latitude,
+            double longitude,
+            double? radiusInMeters,
+            int page,
+            int pageSize,
+            CancellationToken ct)
+        {
+            var items = new List<NearbyCustomerDetail>();
+            var connection = _context.Database.GetDbConnection();
+            
+            using (var command = connection.CreateCommand())
+            {
+                command.CommandText = @"
+                    SELECT sub.id, 
+                           sub.name, 
+                           sub.national_id, 
+                           sub.phone_number, 
+                           sub.address, 
+                           sub.latitude, 
+                           sub.longitude,
+                           sub.distance_in_meters,
+                           sub.active_loans_count,
+                           sub.total_debt
+                    FROM (
+                        SELECT c.id, 
+                               c.name, 
+                               c.national_id, 
+                               c.phone_number, 
+                               c.address, 
+                               c.latitude, 
+                               c.longitude,
+                               (6371000 * acos(
+                                   LEAST(1.0, GREATEST(-1.0, 
+                                       cos(radians(@CollectorLatitude)) * cos(radians(c.latitude)) * cos(radians(c.longitude) - radians(@CollectorLongitude)) + 
+                                       sin(radians(@CollectorLatitude)) * sin(radians(c.latitude))
+                                   ))
+                               )) AS distance_in_meters,
+                               (SELECT COUNT(*) FROM loans l WHERE l.customer_id = c.id AND l.status IN ('Active', 'Overdue') AND l.is_deleted = false) as active_loans_count,
+                               (SELECT COALESCE(SUM(l.outstanding_balance), 0) FROM loans l WHERE l.customer_id = c.id AND l.status IN ('Active', 'Overdue') AND l.is_deleted = false) as total_debt
+                        FROM customers c
+                        WHERE c.tenant_id = @TenantId
+                          AND c.is_active = true
+                          AND c.is_deleted = false
+                          AND EXISTS (
+                              SELECT 1 FROM loans l 
+                              WHERE l.customer_id = c.id 
+                                AND l.status IN ('Active', 'Overdue') 
+                                AND l.is_deleted = false
+                          )
+                    ) sub
+                    WHERE (@RadiusInMeters IS NULL OR sub.distance_in_meters <= @RadiusInMeters)
+                    ORDER BY sub.distance_in_meters ASC";
+
+                var latParam = command.CreateParameter();
+                latParam.ParameterName = "@CollectorLatitude";
+                latParam.Value = latitude;
+                command.Parameters.Add(latParam);
+
+                var lonParam = command.CreateParameter();
+                lonParam.ParameterName = "@CollectorLongitude";
+                lonParam.Value = longitude;
+                command.Parameters.Add(lonParam);
+
+                var tenantParam = command.CreateParameter();
+                tenantParam.ParameterName = "@TenantId";
+                tenantParam.Value = tenantId;
+                command.Parameters.Add(tenantParam);
+
+                var radParam = command.CreateParameter();
+                radParam.ParameterName = "@RadiusInMeters";
+                radParam.Value = (object)radiusInMeters ?? DBNull.Value;
+                command.Parameters.Add(radParam);
+
+                bool wasOpen = connection.State == System.Data.ConnectionState.Open;
+                if (!wasOpen) await connection.OpenAsync(ct);
+
+                try
+                {
+                    using (var reader = await command.ExecuteReaderAsync(ct))
+                    {
+                        while (await reader.ReadAsync(ct))
+                        {
+                            items.Add(new NearbyCustomerDetail(
+                                CustomerId: reader.GetGuid(0),
+                                FullName: reader.GetString(1),
+                                NationalId: reader.GetString(2),
+                                PhoneNumber: reader.GetString(3),
+                                Address: reader.IsDBNull(4) ? string.Empty : reader.GetString(4),
+                                Latitude: reader.GetDouble(5),
+                                Longitude: reader.GetDouble(6),
+                                DistanceInMeters: reader.GetDouble(7),
+                                ActiveLoansCount: reader.GetInt32(8),
+                                TotalOutstandingBalance: reader.GetDecimal(9)
+                            ));
+                        }
+                    }
+                }
+                finally
+                {
+                    if (!wasOpen) await connection.CloseAsync();
+                }
+            }
+
+            var totalCount = items.Count;
+            var pagedItems = items.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+            return (pagedItems, totalCount);
+        }
     }
 }

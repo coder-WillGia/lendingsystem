@@ -46,5 +46,15 @@ namespace LendingSystem.Core.Modules.Customers.Application.Ports
         Task<Customer?> GetByNationalIdIncludingDeletedAsync(Guid tenantId, string nationalId, CancellationToken ct);
         
         Task<Customer?> GetByPhoneNumberIncludingDeletedAsync(Guid tenantId, string phoneNumber, CancellationToken ct);
+
+        Task<(List<NearbyCustomerDetail> Items, int TotalCount)> GetNearbyCustomersWithActiveLoansAsync(
+            Guid tenantId,
+            double latitude,
+            double longitude,
+            double? radiusInMeters,
+            int page,
+            int pageSize,
+            CancellationToken ct
+        );
     }
 }

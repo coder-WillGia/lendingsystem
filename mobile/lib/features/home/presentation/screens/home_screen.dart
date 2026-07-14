@@ -143,7 +143,7 @@ class HomeScreen extends ConsumerWidget {
                       bgColor: Colors.blue.withAlpha(20),
                       borderColor: Colors.blue.withAlpha(60),
                       onTap: () {
-                        _showFeatureSnackbar(context, 'Clientes cercanos');
+                        context.push(RouteNames.nearbyCustomers);
                       },
                     ),
                     _MenuCard(
@@ -179,21 +179,6 @@ class HomeScreen extends ConsumerWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  void _showFeatureSnackbar(BuildContext context, String featureName) {
-    ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          '$featureName estará disponible próximamente.',
-          style: const TextStyle(fontWeight: FontWeight.w500, color: _textPrimary),
-        ),
-        backgroundColor: _cardColor,
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
       ),
     );
   }
