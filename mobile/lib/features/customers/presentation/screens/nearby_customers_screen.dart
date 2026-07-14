@@ -426,7 +426,7 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(color: _borderColor),
                             ),
-                            padding: const EdgeInsets.all(16),
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -485,9 +485,9 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 12),
+                                const SizedBox(height: 8),
                                 const Divider(color: _borderColor, height: 1),
-                                const SizedBox(height: 12),
+                                const SizedBox(height: 8),
 
                                 // Dirección
                                 Row(
@@ -503,14 +503,14 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 16),
+                                const SizedBox(height: 10),
 
                                 // Indicadores estadísticos (Créditos y Saldo Pendiente)
                                 Row(
                                   children: [
                                     Expanded(
                                       child: Container(
-                                        padding: const EdgeInsets.all(10),
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                                         decoration: BoxDecoration(
                                           color: _bgColor.withAlpha(90),
                                           borderRadius: BorderRadius.circular(12),
@@ -521,9 +521,9 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
                                           children: [
                                             const Text(
                                               'CRÉDITOS ACTIVOS',
-                                              style: TextStyle(color: _textSecondary, fontSize: 10, fontWeight: FontWeight.w600),
+                                              style: TextStyle(color: _textSecondary, fontSize: 9, fontWeight: FontWeight.w600),
                                             ),
-                                            const SizedBox(height: 4),
+                                            const SizedBox(height: 2),
                                             Text(
                                               '$loansCount ${loansCount == 1 ? "préstamo" : "préstamos"}',
                                               style: const TextStyle(color: _textPrimary, fontSize: 13, fontWeight: FontWeight.bold),
@@ -535,7 +535,7 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
                                     const SizedBox(width: 12),
                                     Expanded(
                                       child: Container(
-                                        padding: const EdgeInsets.all(10),
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                                         decoration: BoxDecoration(
                                           color: _bgColor.withAlpha(90),
                                           borderRadius: BorderRadius.circular(12),
@@ -546,9 +546,9 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
                                           children: [
                                             const Text(
                                               'SALDO PENDIENTE',
-                                              style: TextStyle(color: _textSecondary, fontSize: 10, fontWeight: FontWeight.w600),
+                                              style: TextStyle(color: _textSecondary, fontSize: 9, fontWeight: FontWeight.w600),
                                             ),
-                                            const SizedBox(height: 4),
+                                            const SizedBox(height: 2),
                                             Text(
                                               'S/ ${balance.toStringAsFixed(2)}',
                                               style: const TextStyle(color: _textPrimary, fontSize: 13, fontWeight: FontWeight.bold),
@@ -559,7 +559,7 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 16),
+                                const SizedBox(height: 10),
 
                                 // Botones de Acción
                                 Row(
@@ -567,13 +567,16 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
                                     // Botón de Llamar
                                     if (phoneNumber.isNotEmpty) ...[
                                       Container(
+                                        height: 38,
+                                        width: 44,
                                         decoration: BoxDecoration(
                                           color: _bgColor,
                                           borderRadius: BorderRadius.circular(12),
                                           border: Border.all(color: _borderColor),
                                         ),
                                         child: IconButton(
-                                          icon: const Icon(Icons.phone_rounded, color: _accentColor, size: 20),
+                                          padding: EdgeInsets.zero,
+                                          icon: const Icon(Icons.phone_rounded, color: _accentColor, size: 18),
                                           onPressed: () => _makeCall(phoneNumber),
                                         ),
                                       ),
@@ -582,13 +585,16 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
 
                                     // Botón de Navegar (Google Maps / Waze)
                                     Container(
+                                      height: 38,
+                                      width: 44,
                                       decoration: BoxDecoration(
                                         color: _bgColor,
                                         borderRadius: BorderRadius.circular(12),
                                         border: Border.all(color: _borderColor),
                                       ),
                                       child: IconButton(
-                                        icon: const Icon(Icons.navigation_rounded, color: _accentColor, size: 20),
+                                        padding: EdgeInsets.zero,
+                                        icon: const Icon(Icons.navigation_rounded, color: _accentColor, size: 18),
                                         onPressed: () => _showNavigationOptions(context, fullName, lat, lon),
                                       ),
                                     ),
@@ -597,7 +603,7 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
                                     // Botón principal de Cobrar
                                     Expanded(
                                       child: SizedBox(
-                                        height: 48,
+                                        height: 38,
                                         child: ElevatedButton(
                                           onPressed: () => _handleCobrarAction(customer),
                                           style: ElevatedButton.styleFrom(
