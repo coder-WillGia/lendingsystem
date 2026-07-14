@@ -10,6 +10,7 @@ namespace LendingSystem.Core.Modules.Loans.Domain.Repositories
     {
         Task<Loan?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
         Task<Loan?> GetActiveByCustomerIdAsync(Guid customerId, CancellationToken cancellationToken = default);
+        Task<List<Loan>> GetActiveLoansByCustomerIdAsync(Guid customerId, CancellationToken cancellationToken = default);
         Task<IEnumerable<Loan>> GetActiveByCollectorIdAsync(Guid collectorId, CancellationToken cancellationToken = default);
         Task AddAsync(Loan loan, CancellationToken cancellationToken = default);
         void Update(Loan loan);

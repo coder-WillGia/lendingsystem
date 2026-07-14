@@ -46,11 +46,25 @@
         </div>
     </div>
 
-    <div class="loan-card-footer">
-        <button class="card-action primary full-width-action" @onclick="HandlePrimaryActionAsync">
+    <style>
+        .secondary-plus:hover {
+            background-color: var(--accent-primary) !important;
+            color: white !important;
+            transform: scale(1.05);
+        }
+    </style>
+
+    <div class="loan-card-footer" style="display: flex; gap: 8px;">
+        <button class="card-action primary" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;" @onclick="HandlePrimaryActionAsync">
             <span class="loan-action-icon">@PrimaryActionIcon</span>
             @PrimaryActionLabel
         </button>
+        @if (HasActiveLoan)
+        {
+            <button class="card-action secondary-plus" style="width: 44px; min-width: 44px; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; background-color: rgba(79, 70, 229, 0.08); color: var(--accent-primary); border: 1px solid var(--glass-border); border-radius: 8px; cursor: pointer; transition: all 0.2s;" title="Otorgar préstamo adicional" @onclick="() => OnCreateLoan.InvokeAsync(Customer)">
+                +
+            </button>
+        }
     </div>
 </article>
 
@@ -58,43 +72,57 @@
     [Parameter, EditorRequired] public TenantCustomerResponse Customer { get; set; } = default!;
     [Parameter] public TenantLoanResponse? ActiveLoan { get; set; }
     [Parameter] public int LoanHistoryCount { get; set; }
+    [Parameter] public int ActiveLoansCount { get; set; }
     [Parameter] public EventCallback<TenantCustomerResponse> OnCreateLoan { get; set; }
     [Parameter] public EventCallback<TenantLoanResponse> OnViewLoan { get; set; }
+    [Parameter] public EventCallback<TenantCustomerResponse> OnViewMultipleLoans { get; set; }
 
     private string LoanStateLabel =>
-        ActiveLoan is null
+        ActiveLoansCount == 0
             ? "Sin préstamo"
-            : ActiveLoan.Status switch
-            {
-                "Active" => "Activo",
-                "Completed" => "Finalizado",
-                "Overdue" => "Vencido",
-                "Defaulted" => "En mora",
-                _ => ActiveLoan.Status
-            };
+            : ActiveLoansCount > 1
+                ? $"Activos ({ActiveLoansCount})"
+                : ActiveLoan?.Status switch
+                {
+                    "Active" => "Activo",
+                    "Completed" => "Finalizado",
+                    "Overdue" => "Vencido",
+                    "Defaulted" => "En mora",
+                    _ => ActiveLoan?.Status ?? "Activo"
+                };
 
     private string LoanStateClass =>
-        ActiveLoan is null
+        ActiveLoansCount == 0
             ? "neutral"
-            : ActiveLoan.Status switch
-            {
-                "Active" => "success",
-                "Completed" => "neutral",
-                "Overdue" => "warning",
-                "Defaulted" => "danger",
-                _ => "neutral"
-            };
+            : ActiveLoansCount > 1
+                ? "success"
+                : ActiveLoan?.Status switch
+                {
+                    "Active" => "success",
+                    "Completed" => "neutral",
+                    "Overdue" => "warning",
+                    "Defaulted" => "danger",
+                    _ => "neutral"
+                };
 
-    private bool HasAnyLoan => ActiveLoan is not null || LoanHistoryCount > 0;
-    private string PrimaryActionLabel => HasAnyLoan ? "Ver préstamo" : "Crear préstamo";
-    private string PrimaryActionIcon => HasAnyLoan ? "↗" : "+";
+    private bool HasActiveLoan => ActiveLoansCount > 0;
+    private string PrimaryActionLabel => HasActiveLoan ? (ActiveLoansCount > 1 ? "Ver préstamos" : "Ver préstamo") : "Crear préstamo";
+    private string PrimaryActionIcon => HasActiveLoan ? "↗" : "+";
 
     private static string FormatCurrency(decimal value) => $"S/ {value:N2}";
     private static string FormatRate(decimal? value) => value.HasValue ? $"{value.Value:N2}%" : "0.00%";
     private static string DisplayValue(string? value) => string.IsNullOrWhiteSpace(value) ? "No registrado" : value;
 
-    private Task HandlePrimaryActionAsync() =>
-        HasAnyLoan && ActiveLoan is not null
-            ? OnViewLoan.InvokeAsync(ActiveLoan)
-            : OnCreateLoan.InvokeAsync(Customer);
+    private Task HandlePrimaryActionAsync()
+    {
+        if (HasActiveLoan)
+        {
+            if (ActiveLoansCount > 1)
+            {
+                return OnViewMultipleLoans.InvokeAsync(Customer);
+            }
+            return OnViewLoan.InvokeAsync(ActiveLoan!);
+        }
+        return OnCreateLoan.InvokeAsync(Customer);
+    }
 }

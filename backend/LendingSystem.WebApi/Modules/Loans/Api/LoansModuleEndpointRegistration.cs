@@ -11,6 +11,7 @@ namespace LendingSystem.WebApi.Modules.Loans.Api
             new GetLoanConfigurationsEndpoint().MapEndpoint(app);
             new GetTenantLoansEndpoint().MapEndpoint(app);
             new GetLoanScheduleEndpoint().MapEndpoint(app);
+            new GetActiveLoansByCustomerEndpoint().MapEndpoint(app);
             return app;
         }
     }

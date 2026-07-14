@@ -30,8 +30,8 @@
         </div>
 
         <div class="ops-hero-side">
-            <button type="button" class="ops-primary-btn ops-primary-link" @onclick="ScrollToCustomerGridAsync">Explorar cartera</button>
-            <p class="ops-hero-note">Crea el préstamo directamente desde la tarjeta del cliente que no tenga uno activo.</p>
+            <button type="button" class="ops-primary-btn ops-primary-link" @onclick="OpenGlobalCreateLoanModal">Crear crédito</button>
+            <p class="ops-hero-note">Registra un nuevo préstamo para cualquier cliente de tu cartera.</p>
         </div>
     </section>
 
@@ -69,8 +69,10 @@
                         <CustomerLoanCard Customer="customer"
                                           ActiveLoan="GetVisibleLoan(customer.CustomerId)"
                                           LoanHistoryCount="GetCustomerLoans(customer.CustomerId).Count"
+                                          ActiveLoansCount="GetActiveLoansCount(customer.CustomerId)"
                                           OnCreateLoan="OpenCreateLoanModal"
-                                          OnViewLoan="OpenLoanDetailModal" />
+                                          OnViewLoan="OpenLoanDetailModal"
+                                          OnViewMultipleLoans="FetchAndShowActiveLoansSelectionModal" />
                     }
                 </div>
             }
@@ -78,9 +80,10 @@
     </section>
 </div>
 
-@if (showCreateLoanModal && selectedCustomerForCreateLoan is not null)
+@if (showCreateLoanModal)
 {
     <CreateLoanModal Customer="selectedCustomerForCreateLoan"
+                     Customers="allCustomers"
                      Model="createLoanModel"
                      LoanConfigurations="loanConfigurations"
                      Simulation="simulationResult"
@@ -117,6 +120,14 @@
 {
     <PaymentDetailModal Payment="selectedPaymentDetail"
                         OnClose="ClosePaymentDetailModal" />
+}
+
+@if (showActiveLoansSelectionModal && selectedCustomerForActiveLoans is not null)
+{
+    <ActiveLoansSelectionModal Customer="selectedCustomerForActiveLoans"
+                               Loans="customerActiveLoansForSelection"
+                               OnClose="CloseActiveLoansSelectionModal"
+                               OnSelectLoan="HandleLoanSelectedFromMultiple" />
 }
 
 @if (showPaymentModal && selectedLoanForDetail is not null && selectedInstallmentForPayment is not null)
@@ -171,6 +182,10 @@
     private int loanSchedulePage = 1;
     private bool isLoadingLoanSchedule;
     private string? loanDetailError;
+
+    private bool showActiveLoansSelectionModal;
+    private TenantCustomerResponse? selectedCustomerForActiveLoans;
+    private List<TenantLoanResponse> customerActiveLoansForSelection = new();
 
     private bool showPaymentModal;
     private LoanInstallmentResponse? selectedInstallmentForPayment;
@@ -442,14 +457,25 @@
         }
     }
 
-    private Task OpenHeroCreateLoanModal()
+    private Task OpenGlobalCreateLoanModal()
     {
-        if (selectedCustomerForCreateLoan is null)
+        selectedCustomerForCreateLoan = null;
+        createLoanModel = new CreateLoanRequest
         {
-            return Task.CompletedTask;
-        }
-
-        return OpenCreateLoanModal(selectedCustomerForCreateLoan);
+            CustomerId = string.Empty,
+            FirstPaymentDate = DateOnly.FromDateTime(DateTime.Today),
+            AdjustmentPosition = "last"
+        };
+        simulationResult = null;
+        simulationPage = 1;
+        lastSimulationKey = null;
+        createLoanError = null;
+        createLoanSuccess = null;
+        createLoanValidationMessage = null;
+        successMessage = null;
+        errorMessage = null;
+        showCreateLoanModal = true;
+        return Task.CompletedTask;
     }
 
     private Task OpenCreateLoanModal(TenantCustomerResponse customer)
@@ -676,6 +702,50 @@
         loanPayments = null;
         loanDetailError = null;
         return Task.CompletedTask;
+    }
+
+    private int GetActiveLoansCount(Guid customerId) =>
+        GetCustomerLoans(customerId)
+            .Count(x => x.Status is "Active" or "Overdue" or "Defaulted");
+
+    private async Task FetchAndShowActiveLoansSelectionModal(TenantCustomerResponse customer)
+    {
+        selectedCustomerForActiveLoans = customer;
+        errorMessage = null;
+        try
+        {
+            var response = await Api.GetAsync($"/api/v1/tenant/customers/{customer.CustomerId}/active-loans?page=1&pageSize=50");
+            if (response.IsSuccessStatusCode)
+            {
+                var result = await response.Content.ReadFromJsonAsync<PagedResponse<TenantLoanResponse>>();
+                if (result != null)
+                {
+                    customerActiveLoansForSelection = result.Items;
+                    showActiveLoansSelectionModal = true;
+                }
+            }
+            else
+            {
+                errorMessage = "No se pudieron obtener los préstamos activos del cliente.";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error al cargar préstamos activos: {ex.Message}";
+        }
+    }
+
+    private void CloseActiveLoansSelectionModal()
+    {
+        showActiveLoansSelectionModal = false;
+        selectedCustomerForActiveLoans = null;
+        customerActiveLoansForSelection.Clear();
+    }
+
+    private async Task HandleLoanSelectedFromMultiple(TenantLoanResponse loan)
+    {
+        CloseActiveLoansSelectionModal();
+        await OpenLoanDetailModal(loan);
     }
 
     private async Task LoadLoanScheduleAsync(int page)

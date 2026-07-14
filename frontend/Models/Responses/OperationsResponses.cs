@@ -40,6 +40,9 @@ namespace LendingSystem.Frontend.Models.Responses
         public DateOnly FirstPaymentDate { get; set; }
         public DateOnly LastPaymentDate { get; set; }
         public bool ExcludeSundays { get; set; }
+        public bool HasAdjustment { get; set; }
+        public int AdjustedInstallmentNumber { get; set; }
+        public decimal AdjustedInstallmentAmount { get; set; }
         public PagedResponse<SimulatedInstallmentResponse> Installments { get; set; } = new();
     }
 

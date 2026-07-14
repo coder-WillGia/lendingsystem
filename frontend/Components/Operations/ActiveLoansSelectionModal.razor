@@ -1,0 +1,83 @@
+@using LendingSystem.Frontend.Models.Responses
+
+<style>
+    .active-loan-item {
+        border: 1px solid var(--glass-border);
+        border-radius: 8px;
+        padding: 14px;
+        cursor: pointer;
+        transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background-color: var(--surface-primary);
+    }
+    .active-loan-item:hover {
+        background-color: rgba(79, 70, 229, 0.06) !important;
+        border-color: var(--accent-primary) !important;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(79, 70, 229, 0.08);
+    }
+</style>
+
+<div class="modal-backdrop" @onclick="() => OnClose.InvokeAsync()">
+    <div class="modal-card active-loans-modal-card" @onclick:stopPropagation style="max-width: 500px; border-radius: 16px; overflow: hidden;">
+        <div class="modal-header" style="border-bottom: 1px solid var(--glass-border);">
+            <h3 style="margin-top: 0; font-weight: 700; color: var(--text-primary);">Créditos Activos</h3>
+            <button type="button" class="icon-close" @onclick="() => OnClose.InvokeAsync()" style="background: none; border: none; font-size: 24px; color: var(--text-muted); cursor: pointer;">&times;</button>
+        </div>
+
+        <div class="modal-body" style="padding: 20px;">
+            <p class="text-muted" style="margin-bottom: 20px; font-size: 14px; color: var(--text-secondary); line-height: 1.5;">
+                El cliente <strong>@Customer.FullName</strong> tiene múltiples préstamos activos en simultáneo. Selecciona cuál deseas gestionar:
+            </p>
+
+            <div class="active-loans-list" style="display: flex; flex-direction: column; gap: 12px; max-height: 350px; overflow-y: auto; padding-right: 4px;">
+                @foreach (var loan in Loans)
+                {
+                    <div class="active-loan-item" @onclick="() => OnSelectLoan.InvokeAsync(loan)">
+                        <div>
+                            <div style="font-weight: 700; font-size: 16px; color: var(--text-primary);">
+                                S/ @loan.PrincipalAmount.ToString("N2")
+                            </div>
+                            <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px; font-weight: 500;">
+                                Otorgado: @loan.StartDate.ToLocalTime().ToString("dd/MM/yyyy")
+                            </div>
+                        </div>
+                        <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
+                            <span class="loan-state-chip @GetStatusClass(loan.Status)" style="font-size: 11px; padding: 3px 10px; border-radius: 12px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase;">
+                                @GetStatusLabel(loan.Status)
+                            </span>
+                            <div style="font-size: 14px; font-weight: 600; color: var(--text-secondary); margin-top: 2px;">
+                                Saldo: S/ @loan.OutstandingBalance.ToString("N2")
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public TenantCustomerResponse Customer { get; set; } = default!;
+    [Parameter, EditorRequired] public List<TenantLoanResponse> Loans { get; set; } = default!;
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback<TenantLoanResponse> OnSelectLoan { get; set; }
+
+    private string GetStatusClass(string status) => status switch
+    {
+        "Active" => "success",
+        "Overdue" => "warning",
+        "Defaulted" => "danger",
+        _ => "neutral"
+    };
+
+    private string GetStatusLabel(string status) => status switch
+    {
+        "Active" => "Activo",
+        "Overdue" => "Vencido",
+        "Defaulted" => "En Mora",
+        _ => status
+    };
+}

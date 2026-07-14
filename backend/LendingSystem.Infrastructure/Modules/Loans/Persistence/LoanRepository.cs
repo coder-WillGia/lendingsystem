@@ -38,6 +38,16 @@ namespace LendingSystem.Infrastructure.Modules.Loans.Persistence
                     cancellationToken);
         }
 
+        public async Task<List<Loan>> GetActiveLoansByCustomerIdAsync(Guid customerId, CancellationToken cancellationToken = default)
+        {
+            return await _context.Loans
+                .Include(p => p.Customer)
+                .Include(p => p.Installments)
+                .Where(p => p.CustomerId == customerId && !p.IsDeleted &&
+                    (p.Status == LoanStatus.Active || p.Status == LoanStatus.Overdue))
+                .ToListAsync(cancellationToken);
+        }
+
         public async Task<IEnumerable<Loan>> GetActiveByCollectorIdAsync(Guid collectorId, CancellationToken cancellationToken = default)
         {
             return await _context.Loans
