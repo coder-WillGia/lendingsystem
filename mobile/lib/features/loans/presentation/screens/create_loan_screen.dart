@@ -9,7 +9,14 @@ import '../../../../core/storage/secure_storage_service.dart';
 import '../../../../core/theme/app_colors.dart';
 
 class CreateLoanScreen extends ConsumerStatefulWidget {
-  const CreateLoanScreen({super.key});
+  final String? customerId;
+  final String? customerName;
+
+  const CreateLoanScreen({
+    super.key,
+    this.customerId,
+    this.customerName,
+  });
 
   @override
   ConsumerState<CreateLoanScreen> createState() => _CreateLoanScreenState();
@@ -50,6 +57,9 @@ class _CreateLoanScreenState extends ConsumerState<CreateLoanScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.customerId != null) {
+      _selectedCustomerId = widget.customerId;
+    }
     _fetchMetadata();
   }
 
@@ -378,12 +388,15 @@ class _CreateLoanScreenState extends ConsumerState<CreateLoanScreen> {
                                   }
                                   if (selectedCustomer != null) {
                                     textEditingController.text = selectedCustomer['fullName'] ?? '';
+                                  } else if (widget.customerName != null) {
+                                    textEditingController.text = widget.customerName!;
                                   }
                                 }
 
                                 return TextFormField(
                                   controller: textEditingController,
                                   focusNode: focusNode,
+                                  enabled: widget.customerId == null,
                                   onFieldSubmitted: (value) => onFieldSubmitted(),
                                   style: const TextStyle(color: _textPrimary, fontSize: 15),
                                   onChanged: (val) {

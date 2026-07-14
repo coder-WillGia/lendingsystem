@@ -2,6 +2,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -337,13 +338,34 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(color: _textSecondary, fontSize: 15),
                               ),
-                              const SizedBox(height: 24),
-                              ElevatedButton(
+                              ElevatedButton.icon(
                                 onPressed: () {
-                                  Navigator.of(context).pop();
+                                  context.push(
+                                    '/create-loan',
+                                    extra: {
+                                      'customerId': widget.customerId,
+                                      'customerName': widget.fullName,
+                                    },
+                                  );
                                 },
-                                style: ElevatedButton.styleFrom(backgroundColor: _accentColor),
-                                child: const Text('Volver', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: _accentColor,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                                ),
+                                icon: const Icon(Icons.add_rounded, color: Colors.white),
+                                label: const Text(
+                                  'Crear Préstamo',
+                                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              TextButton(
+                                onPressed: () => Navigator.of(context).pop(),
+                                child: const Text(
+                                  'Volver',
+                                  style: TextStyle(color: _textSecondary),
+                                ),
                               )
                             ],
                           ),

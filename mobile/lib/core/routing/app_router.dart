@@ -66,7 +66,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RouteNames.createLoan,
         name: 'createLoan',
-        builder: (context, state) => const CreateLoanScreen(),
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>?;
+          return CreateLoanScreen(
+            customerId: extra?['customerId']?.toString(),
+            customerName: extra?['customerName']?.toString(),
+          );
+        },
       ),
       GoRoute(
         path: RouteNames.locationPicker,
