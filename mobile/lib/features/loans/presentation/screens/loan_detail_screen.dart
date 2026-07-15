@@ -255,9 +255,22 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
                             if (response.statusCode == 200 || response.statusCode == 201) {
                               Navigator.of(dialogContext).pop(true);
                             } else {
+                              String errorMsg = 'Error al procesar: ${response.statusCode}';
+                              try {
+                                final responseData = jsonDecode(response.body);
+                                if (responseData is Map && responseData.containsKey('message')) {
+                                  errorMsg = responseData['message'].toString();
+                                } else if (responseData is Map && responseData.containsKey('Message')) {
+                                  errorMsg = responseData['Message'].toString();
+                                }
+                              } catch (_) {}
+
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('Error al procesar: ${response.statusCode}')),
+                                  SnackBar(
+                                    content: Text(errorMsg),
+                                    backgroundColor: Colors.redAccent,
+                                  ),
                                 );
                               }
                               Navigator.of(dialogContext).pop(false);

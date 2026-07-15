@@ -40,6 +40,7 @@ class _CreateLoanScreenState extends ConsumerState<CreateLoanScreen> {
   final bool _excludeSundays = true;
 
   bool _isLoadingDropdowns = true;
+  bool _isAjusteDropdownOpen = false;
   bool _isSimulating = false;
   bool _isSubmitting = false;
   
@@ -663,28 +664,122 @@ class _CreateLoanScreenState extends ConsumerState<CreateLoanScreen> {
                             ),
                             const SizedBox(height: 16),
 
-                            // Ajuste
                             _buildLabel('Ajuste'),
-                            _buildDropdownContainer(
-                              child: DropdownButtonHideUnderline(
-                                child: DropdownButton<String>(
-                                  value: _adjustmentPosition,
-                                  dropdownColor: _cardColor,
-                                  isExpanded: true,
-                                  style: const TextStyle(color: _textPrimary, fontSize: 15),
-                                  items: const [
-                                    DropdownMenuItem(value: 'first', child: Text('Primera cuota')),
-                                    DropdownMenuItem(value: 'last', child: Text('Última cuota')),
+                            InkWell(
+                              onTap: () {
+                                setState(() {
+                                  _isAjusteDropdownOpen = !_isAjusteDropdownOpen;
+                                });
+                              },
+                              child: Container(
+                                height: 50,
+                                padding: const EdgeInsets.symmetric(horizontal: 16),
+                                decoration: BoxDecoration(
+                                  color: _cardColor,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(color: _borderColor),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      _adjustmentPosition == 'first' ? 'Primera cuota' : 'Última cuota',
+                                      style: const TextStyle(color: _textPrimary, fontSize: 15),
+                                    ),
+                                    Icon(
+                                      _isAjusteDropdownOpen ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                                      color: _accentColor,
+                                    ),
                                   ],
-                                  onChanged: (val) {
-                                    setState(() {
-                                      _adjustmentPosition = val ?? 'last';
-                                      _simulationResult = null;
-                                    });
-                                  },
                                 ),
                               ),
                             ),
+                            if (_isAjusteDropdownOpen) ...[
+                              const SizedBox(height: 4),
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: _cardColor,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(color: _borderColor),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withAlpha(25),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 5),
+                                    ),
+                                  ],
+                                ),
+                                child: Column(
+                                  children: [
+                                    // Opción 'first'
+                                    InkWell(
+                                      onTap: () {
+                                        setState(() {
+                                          _adjustmentPosition = 'first';
+                                          _isAjusteDropdownOpen = false;
+                                          _simulationResult = null;
+                                        });
+                                      },
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                                        decoration: BoxDecoration(
+                                          color: _adjustmentPosition == 'first' ? _accentColor.withAlpha(20) : Colors.transparent,
+                                          borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                                        ),
+                                        child: Row(
+                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Text(
+                                              'Primera cuota',
+                                              style: TextStyle(
+                                                color: _adjustmentPosition == 'first' ? _accentColor : _textPrimary,
+                                                fontWeight: _adjustmentPosition == 'first' ? FontWeight.bold : FontWeight.normal,
+                                                fontSize: 14,
+                                              ),
+                                            ),
+                                            if (_adjustmentPosition == 'first')
+                                              const Icon(Icons.check_rounded, color: _accentColor, size: 18),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    const Divider(color: _borderColor, height: 1),
+                                    // Opción 'last'
+                                    InkWell(
+                                      onTap: () {
+                                        setState(() {
+                                          _adjustmentPosition = 'last';
+                                          _isAjusteDropdownOpen = false;
+                                          _simulationResult = null;
+                                        });
+                                      },
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                                        decoration: BoxDecoration(
+                                          color: _adjustmentPosition == 'last' ? _accentColor.withAlpha(20) : Colors.transparent,
+                                          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16)),
+                                        ),
+                                        child: Row(
+                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Text(
+                                              'Última cuota',
+                                              style: TextStyle(
+                                                color: _adjustmentPosition == 'last' ? _accentColor : _textPrimary,
+                                                fontWeight: _adjustmentPosition == 'last' ? FontWeight.bold : FontWeight.normal,
+                                                fontSize: 14,
+                                              ),
+                                            ),
+                                            if (_adjustmentPosition == 'last')
+                                              const Icon(Icons.check_rounded, color: _accentColor, size: 18),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -864,18 +959,6 @@ class _CreateLoanScreenState extends ConsumerState<CreateLoanScreen> {
     );
   }
 
-  Widget _buildDropdownContainer({required Widget child}) {
-    return Container(
-      height: 56,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(
-        color: _bgColor.withAlpha(120),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _borderColor),
-      ),
-      child: child,
-    );
-  }
 
   Widget _buildMetricRow(String label, String value) {
     return Row(
