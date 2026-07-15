@@ -69,6 +69,9 @@ namespace LendingSystem.Infrastructure.Persistence
         // CollectorCashSessions table
         public DbSet<CollectorCashSession> CollectorCashSessions => Set<CollectorCashSession>();
 
+        // CashBoxSettings table
+        public DbSet<CashBoxSettings> CashBoxSettings => Set<CashBoxSettings>();
+
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options, ITenantProvider tenantProvider)
             : base(options)
         {
@@ -92,6 +95,7 @@ namespace LendingSystem.Infrastructure.Persistence
             modelBuilder.Entity<SecretLauncherCode>().HasQueryFilter(e => CurrentTenantId == null || e.TenantId == CurrentTenantId);
             modelBuilder.Entity<ApkBuild>().HasQueryFilter(e => CurrentTenantId == null || e.TenantId == CurrentTenantId);
             modelBuilder.Entity<CollectorCashSession>().HasQueryFilter(e => CurrentTenantId == null || e.TenantId == CurrentTenantId);
+            modelBuilder.Entity<CashBoxSettings>().HasQueryFilter(e => CurrentTenantId == null || e.TenantId == CurrentTenantId);
             
             // Installment does not support soft-delete directly (it is cascaded in database or modified via status)
             modelBuilder.Entity<Installment>().HasQueryFilter(e => CurrentTenantId == null || e.TenantId == CurrentTenantId);
@@ -284,6 +288,16 @@ namespace LendingSystem.Infrastructure.Persistence
                 entity.Property(e => e.DeclaredCash).HasColumnName("declared_cash").HasPrecision(12, 2);
                 entity.Property(e => e.Difference).HasColumnName("difference").HasPrecision(12, 2);
                 entity.Property(e => e.Notes).HasColumnName("notes");
+            });
+
+            // CashBoxSettings mapping
+            modelBuilder.Entity<CashBoxSettings>(entity =>
+            {
+                entity.ToTable("cash_box_settings");
+                entity.Property(e => e.TenantId).HasColumnName("tenant_id");
+                entity.Property(e => e.DefaultOpeningAmount).HasColumnName("default_opening_amount").HasPrecision(12, 2);
+                entity.Property(e => e.UpdatedByUserId).HasColumnName("updated_by_user_id");
+                entity.HasIndex(e => e.TenantId).IsUnique().HasDatabaseName("ux_cash_box_settings_tenant");
             });
 
             // Expense mapping

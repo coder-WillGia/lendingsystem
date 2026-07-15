@@ -11,6 +11,8 @@ namespace LendingSystem.WebApi.Modules.CashBox.Api
             new GetCurrentCashSessionEndpoint().MapEndpoint(app);
             new CloseCashSessionEndpoint().MapEndpoint(app);
             new GetCollectorsCashSummaryEndpoint().MapEndpoint(app);
+            new GetCashBoxSettingsEndpoint().MapEndpoint(app);
+            new UpsertCashBoxSettingsEndpoint().MapEndpoint(app);
 
             return app;
         }

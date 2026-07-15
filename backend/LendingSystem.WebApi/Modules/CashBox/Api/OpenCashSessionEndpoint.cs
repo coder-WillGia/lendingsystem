@@ -34,8 +34,7 @@ namespace LendingSystem.WebApi.Modules.CashBox.Api
         /// Datos requeridos para aperturar la caja del cobrador.
         /// </summary>
         /// <param name="CollectorId">ID del cobrador al que se le abrirá la caja.</param>
-        /// <param name="StartingCash">Monto de dinero inicial asignado en efectivo.</param>
-        public record OpenCashSessionRequest(Guid? CollectorId, decimal? StartingCash);
+        public record OpenCashSessionRequest(Guid? CollectorId);
 
         private static async Task<IResult> Handle(
             OpenCashSessionRequest? request,
@@ -55,25 +54,14 @@ namespace LendingSystem.WebApi.Modules.CashBox.Api
                 return Results.BadRequest(new { Message = "El campo 'collectorId' es obligatorio. Debe especificar un identificador de cobrador válido (GUID)." });
             }
 
-            // 3. Validar que el monto inicial no sea nulo ni negativo
-            if (!request.StartingCash.HasValue)
-            {
-                return Results.BadRequest(new { Message = "El campo 'startingCash' es obligatorio. Debe especificar el monto inicial de apertura de la caja." });
-            }
-
-            if (request.StartingCash.Value < 0)
-            {
-                return Results.BadRequest(new { Message = "El monto inicial de caja ('startingCash') no puede ser negativo. Ingrese un valor mayor o igual a cero." });
-            }
-
-            // 4. Extraer e identificar tenant_id del administrador
+            // 3. Extraer e identificar tenant_id del administrador
             var tenantClaim = claimsPrincipal.FindFirst("tenant_id")?.Value;
             if (string.IsNullOrEmpty(tenantClaim) || !Guid.TryParse(tenantClaim, out var tenantId))
             {
                 return Results.Json(new { Message = "No se pudo identificar la empresa (Tenant) en la sesión del administrador." }, statusCode: StatusCodes.Status403Forbidden);
             }
 
-            // 5. Validar que el cobrador exista y pertenezca al tenant del administrador
+            // 4. Validar que el cobrador exista y pertenezca al tenant del administrador
             var collectorExists = await dbContext.Collectors
                 .AnyAsync(c => c.Id == request.CollectorId.Value && c.TenantId == tenantId && !c.IsDeleted, ct);
 
@@ -82,7 +70,7 @@ namespace LendingSystem.WebApi.Modules.CashBox.Api
                 return Results.BadRequest(new { Message = $"El cobrador con ID '{request.CollectorId.Value}' no existe en el sistema o no pertenece a su empresa." });
             }
 
-            // 6. Validar que no haya una caja abierta para este cobrador
+            // 5. Validar que no haya una caja abierta para este cobrador
             var activeSession = await dbContext.CollectorCashSessions
                 .FirstOrDefaultAsync(s => s.CollectorId == request.CollectorId.Value && s.Status == CashSessionStatus.Open, ct);
 
@@ -93,8 +81,15 @@ namespace LendingSystem.WebApi.Modules.CashBox.Api
                 });
             }
 
+            // 6. Obtener el monto de apertura predeterminado configurado para el tenant
+            var cashSettings = await dbContext.CashBoxSettings
+                .AsNoTracking()
+                .FirstOrDefaultAsync(s => s.TenantId == tenantId, ct);
+
+            decimal startingCash = cashSettings?.DefaultOpeningAmount ?? 500m;
+
             // 7. Crear y guardar la nueva sesión de caja
-            var newSession = new CollectorCashSession(tenantId, request.CollectorId.Value, request.StartingCash.Value);
+            var newSession = new CollectorCashSession(tenantId, request.CollectorId.Value, startingCash);
             
             dbContext.CollectorCashSessions.Add(newSession);
             await dbContext.SaveChangesAsync(ct);

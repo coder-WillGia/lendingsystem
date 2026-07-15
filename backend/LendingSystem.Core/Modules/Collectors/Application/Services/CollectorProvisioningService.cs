@@ -8,6 +8,8 @@ using LendingSystem.Core.Modules.Collectors.Domain.Entities;
 using LendingSystem.Core.Modules.Collectors.Application.Ports;
 using LendingSystem.Core.Modules.Collectors.Application.UseCases;
 using LendingSystem.Core.Modules.Collectors.Application.UseCases.CreateCollector;
+using LendingSystem.Core.Modules.CashMovements.Domain.Entities;
+using LendingSystem.Core.Modules.CashMovements.Domain.Repositories;
 using LendingSystem.Core.Modules.Shared.Domain.Repositories;
 
 namespace LendingSystem.Core.Modules.Collectors.Application.Services
@@ -20,6 +22,7 @@ namespace LendingSystem.Core.Modules.Collectors.Application.Services
         private readonly ICollectorRepository _collectorRepository;
         private readonly IPasswordGenerator _passwordGenerator;
         private readonly IUnitOfWork _unitOfWork;
+        private readonly ICashBoxSettingsRepository _cashBoxSettingsRepository;
 
         public CollectorProvisioningService(
             ITenantRepository tenantRepository,
@@ -27,7 +30,8 @@ namespace LendingSystem.Core.Modules.Collectors.Application.Services
             IRoleRepository roleRepository,
             ICollectorRepository collectorRepository,
             IPasswordGenerator passwordGenerator,
-            IUnitOfWork unitOfWork)
+            IUnitOfWork unitOfWork,
+            ICashBoxSettingsRepository cashBoxSettingsRepository)
         {
             _tenantRepository = tenantRepository;
             _userRepository = userRepository;
@@ -35,6 +39,7 @@ namespace LendingSystem.Core.Modules.Collectors.Application.Services
             _collectorRepository = collectorRepository;
             _passwordGenerator = passwordGenerator;
             _unitOfWork = unitOfWork;
+            _cashBoxSettingsRepository = cashBoxSettingsRepository;
         }
 
         public async Task<Result<CreateCollectorResult>> ProvisionCollectorAsync(
@@ -226,7 +231,15 @@ namespace LendingSystem.Core.Modules.Collectors.Application.Services
                 await _userRepository.AddAsync(user);
                 await _collectorRepository.AddAsync(collector, ct);
 
-                // Guardar y consolidar transacción
+                // 9. Leer monto de apertura configurado para el tenant
+                var cashSettings = await _cashBoxSettingsRepository.GetByTenantIdAsync(tenantId, ct);
+                decimal openingAmount = cashSettings?.DefaultOpeningAmount ?? 500m;
+
+                // 10. Crear sesion de caja inicial para el cobrador recien creado
+                var initialSession = new CollectorCashSession(tenantId, collector.Id, openingAmount);
+                _cashBoxSettingsRepository.AddCashSession(initialSession);
+
+                // Guardar y consolidar transaccion
                 await _unitOfWork.CommitTransactionAsync(ct);
 
                 var resultPayload = new CreateCollectorResult(

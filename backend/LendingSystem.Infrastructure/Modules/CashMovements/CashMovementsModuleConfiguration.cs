@@ -9,6 +9,7 @@ namespace LendingSystem.Infrastructure.Modules.CashMovements
         public static IServiceCollection AddCashMovementsModule(this IServiceCollection services)
         {
             services.AddScoped<ICashMovementRepository, CashMovementRepository>();
+            services.AddScoped<ICashBoxSettingsRepository, CashBoxSettingsRepository>();
             return services;
         }
     }
