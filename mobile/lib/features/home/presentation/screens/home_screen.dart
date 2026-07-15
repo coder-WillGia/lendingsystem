@@ -12,6 +12,7 @@ import '../../../../core/config/app_config.dart';
 import '../../../../core/storage/secure_storage_service.dart';
 import '../../../../core/routing/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../customers/services/location_permission_service.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -49,17 +50,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.dispose();
   }
 
-  /// Consulta el endpoint en el backend para saber si el cobrador tiene una ruta activa
   Future<void> _fetchActiveRoute({bool silent = false}) async {
     if (!silent) {
       setState(() => _loadingRoute = true);
     }
     try {
+      double? lat;
+      double? lon;
+      try {
+        final position = await LocationPermissionService.getCurrentLocation();
+        if (position != null) {
+          lat = position.latitude;
+          lon = position.longitude;
+        }
+      } catch (_) {}
+
       final secureStorage = ref.read(secureStorageProvider);
       final token = await secureStorage.getAccessToken();
 
+      String urlStr = '${AppConfig.apiUrl}/api/v1/tenant/customers/active-route';
+      if (lat != null && lon != null) {
+        urlStr += '?latitude=$lat&longitude=$lon';
+      }
+
       final response = await http.get(
-        Uri.parse('${AppConfig.apiUrl}/api/v1/tenant/customers/active-route'),
+        Uri.parse(urlStr),
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $token',
@@ -240,6 +255,165 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _handleCobrarAction(String customerId, String fullName) async {
+    setState(() => _loadingRoute = true);
+    try {
+      final secureStorage = ref.read(secureStorageProvider);
+      final token = await secureStorage.getAccessToken();
+
+      final response = await http.get(
+        Uri.parse('${AppConfig.apiUrl}/api/v1/tenant/customers/$customerId/active-loans?page=1&pageSize=50'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(const Duration(seconds: 10));
+
+      setState(() => _loadingRoute = false);
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final List<dynamic> activeLoans = data['items'] ?? [];
+
+        if (activeLoans.length <= 1) {
+          if (!mounted) return;
+          context.push(
+            '/loan-detail',
+            extra: {
+              'customerId': customerId,
+              'fullName': fullName,
+              'initialLoanId': activeLoans.isNotEmpty ? (activeLoans.first['id'] ?? activeLoans.first['loanId'])?.toString() : null,
+            },
+          );
+        } else {
+          if (!mounted) return;
+          _showActiveLoansDialog(context, customerId, fullName, activeLoans);
+        }
+      } else {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error al cargar préstamos: ${response.statusCode}')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _loadingRoute = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error de conexión: $e')),
+        );
+      }
+    }
+  }
+
+  void _showActiveLoansDialog(BuildContext context, String customerId, String fullName, List<dynamic> loans) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: HomeScreen._cardColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: HomeScreen._borderColor),
+        ),
+        title: Text(
+          'Préstamos de $fullName',
+          style: const TextStyle(color: HomeScreen._textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
+        ),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView.separated(
+            shrinkWrap: true,
+            itemCount: loans.length,
+            separatorBuilder: (_, __) => const Divider(color: HomeScreen._borderColor),
+            itemBuilder: (context, index) {
+              final loan = loans[index];
+              final loanId = (loan['id'] ?? loan['loanId'])?.toString();
+              final amount = loan['amount'] ?? 0.0;
+              final balance = loan['outstandingBalance'] ?? 0.0;
+
+              return ListTile(
+                title: Text('Préstamo por S/ $amount', style: const TextStyle(color: HomeScreen._textPrimary, fontSize: 14)),
+                subtitle: Text('Saldo restante: S/ $balance', style: const TextStyle(color: HomeScreen._textSecondary, fontSize: 12)),
+                trailing: const Icon(Icons.arrow_forward_ios_rounded, color: HomeScreen._accentColor, size: 16),
+                onTap: () {
+                  Navigator.of(dialogContext).pop();
+                  context.push(
+                    '/loan-detail',
+                    extra: {
+                      'customerId': customerId,
+                      'fullName': fullName,
+                      'initialLoanId': loanId,
+                    },
+                  );
+                },
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cerrar', style: TextStyle(color: HomeScreen._textSecondary)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _requestRemotePermission(String customerId) async {
+    setState(() => _loadingRoute = true);
+    try {
+      final secureStorage = ref.read(secureStorageProvider);
+      final token = await secureStorage.getAccessToken();
+
+      final response = await http.post(
+        Uri.parse('${AppConfig.apiUrl}/api/v1/tenant/customers/$customerId/allow-remote'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Permiso de cobro remoto activado y ruta extendida.'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+        _fetchActiveRoute();
+      } else {
+        String errorMsg = 'No se pudo obtener el permiso remoto.';
+        try {
+          final data = jsonDecode(response.body);
+          if (data is Map && data.containsKey('message')) {
+            errorMsg = data['message'].toString();
+          }
+        } catch (_) {}
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(errorMsg),
+              backgroundColor: Colors.redAccent,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error de conexión: $e')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _loadingRoute = false);
+      }
+    }
   }
 
   @override
@@ -480,12 +654,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               foregroundColor: Colors.redAccent,
                               side: const BorderSide(color: Colors.redAccent, width: 1),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                             ),
                             icon: const Icon(Icons.cancel_outlined, size: 14),
-                            label: const Text('Liberar', style: TextStyle(fontSize: 12)),
+                            label: const Text('Liberar', style: TextStyle(fontSize: 11)),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 6),
                           // Botón de Llamar
                           if (_activeRoute!['phoneNumber'] != null && _activeRoute!['phoneNumber'].toString().isNotEmpty) ...[
                             ElevatedButton.icon(
@@ -495,12 +669,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 foregroundColor: Colors.white,
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                               ),
                               icon: const Icon(Icons.phone_rounded, size: 14),
-                              label: const Text('Llamar', style: TextStyle(fontSize: 12)),
+                              label: const Text('Llamar', style: TextStyle(fontSize: 11)),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 6),
                           ],
                           // Botón de Navegar
                           ElevatedButton.icon(
@@ -513,11 +687,97 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               foregroundColor: Colors.white,
                               elevation: 0,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                             ),
                             icon: const Icon(Icons.navigation_rounded, size: 14),
-                            label: const Text('Navegar', style: TextStyle(fontSize: 12)),
+                            label: const Text('Navegar', style: TextStyle(fontSize: 11)),
                           ),
+                          const SizedBox(width: 6),
+                          // Botón de Cobrar / Permiso Remoto (Excepción)
+                          (() {
+                            final canCollect = _activeRoute!['canCollectPayment'] == true;
+                            final requiresOverride = _activeRoute!['requiresRemotePaymentOverride'] == true;
+                            final customerId = _activeRoute!['customerId'].toString();
+                            final fullName = _activeRoute!['fullName'] ?? 'Cliente';
+
+                            if (requiresOverride) {
+                              return ElevatedButton.icon(
+                                onPressed: () async {
+                                  final confirm = await showDialog<bool>(
+                                    context: context,
+                                    builder: (confirmCtx) => AlertDialog(
+                                      backgroundColor: HomeScreen._cardColor,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(20),
+                                        side: const BorderSide(color: HomeScreen._borderColor),
+                                      ),
+                                      title: const Text(
+                                        'Cobro Remoto',
+                                        style: TextStyle(color: HomeScreen._textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
+                                      ),
+                                      content: const Text(
+                                        '¿Deseas solicitar el permiso especial de cobro remoto y prorrogar la ruta 15 minutos más?',
+                                        style: TextStyle(color: HomeScreen._textPrimary, fontSize: 14),
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () => Navigator.of(confirmCtx).pop(false),
+                                          child: const Text('Cancelar', style: TextStyle(color: HomeScreen._textSecondary)),
+                                        ),
+                                        ElevatedButton(
+                                          onPressed: () => Navigator.of(confirmCtx).pop(true),
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: Colors.orange,
+                                            foregroundColor: Colors.white,
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                          ),
+                                          child: const Text('Permitir'),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+
+                                  if (confirm == true && mounted) {
+                                    _requestRemotePermission(customerId);
+                                  }
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.orange,
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                                ),
+                                icon: const Icon(Icons.vpn_key_rounded, size: 14),
+                                label: const Text('Permiso Remoto', style: TextStyle(fontSize: 11)),
+                              );
+                            }
+
+                            // Botón de Cobrar normal (Activo si canCollect = true, de lo contrario deshabilitado)
+                            return ElevatedButton.icon(
+                              onPressed: canCollect ? () => _handleCobrarAction(customerId, fullName) : null,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: canCollect ? Colors.green : Colors.grey.withAlpha(80),
+                                disabledBackgroundColor: Colors.grey.withAlpha(40),
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                              ),
+                              icon: Icon(
+                                Icons.payment_rounded,
+                                size: 14,
+                                color: canCollect ? Colors.white : HomeScreen._textSecondary.withAlpha(120),
+                              ),
+                              label: Text(
+                                'Cobrar',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: canCollect ? Colors.white : HomeScreen._textSecondary.withAlpha(120),
+                                ),
+                              ),
+                            );
+                          }()),
                         ],
                       ),
                     ],

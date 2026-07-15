@@ -82,6 +82,16 @@ namespace LendingSystem.Core.Modules.Customers.Application.UseCases.GetActiveRou
         /// <summary>
         /// Saldo total pendiente del cliente.
         /// </summary>
-        decimal TotalOutstandingBalance
+        decimal TotalOutstandingBalance,
+
+        /// <summary>
+        /// Indica si el cobrador tiene permitido registrar un cobro (está a menos de 100m o tiene permiso remoto).
+        /// </summary>
+        bool CanCollectPayment,
+
+        /// <summary>
+        /// Indica si el cobrador está a más de 100m, requiriendo solicitar permiso especial.
+        /// </summary>
+        bool RequiresRemotePaymentOverride
     );
 }

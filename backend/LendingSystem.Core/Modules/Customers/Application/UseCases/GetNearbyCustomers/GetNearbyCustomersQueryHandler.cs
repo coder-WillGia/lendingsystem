@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using LendingSystem.Core.Modules.Customers.Application.Ports;
+using LendingSystem.Core.Modules.Customers.Domain;
 using LendingSystem.Core.Modules.Shared.Application.Ports;
 using LendingSystem.Core.Modules.Shared.Domain.Repositories;
 using MediatR;
@@ -29,9 +30,11 @@ namespace LendingSystem.Core.Modules.Customers.Application.UseCases.GetNearbyCus
         public async Task<PagedResult<NearbyCustomerDto>> Handle(GetNearbyCustomersQuery request, CancellationToken cancellationToken)
         {
             // 1. Validar y extender reserva por proximidad (si el cobrador está logueado)
+            CustomerReservation? recentReservation = null;
+
             if (request.CurrentCollectorId.HasValue)
             {
-                var recentReservation = await _customerRepository.GetRecentReservationForCollectorAsync(
+                recentReservation = await _customerRepository.GetRecentReservationForCollectorAsync(
                     request.TenantId,
                     request.CurrentCollectorId.Value,
                     cancellationToken
@@ -79,20 +82,36 @@ namespace LendingSystem.Core.Modules.Customers.Application.UseCases.GetNearbyCus
                 cancellationToken
             );
 
-            // 3. Mapear a DTOs de presentación
-            var dtos = details.Select(d => new NearbyCustomerDto(
-                d.CustomerId,
-                d.FullName,
-                d.NationalId,
-                d.PhoneNumber,
-                d.Address,
-                d.Latitude,
-                d.Longitude,
-                d.DistanceInMeters,
-                d.ActiveLoansCount,
-                d.TotalOutstandingBalance,
-                d.IsReservedByMe
-            )).ToList();
+            // 3. Mapear a DTOs de presentación, calculando los permisos de cobro en ruta
+            var dtos = details.Select(d => {
+                bool isReserved = recentReservation != null && recentReservation.CustomerId == d.CustomerId && recentReservation.ExpiresAt > DateTime.UtcNow;
+                bool canCollect = false;
+                bool requiresOverride = false;
+
+                if (isReserved && recentReservation != null)
+                {
+                    // Se puede cobrar si la distancia es menor de 100 metros, o si el cobrador tiene la exención (permiso remoto) activa
+                    canCollect = d.DistanceInMeters <= 100.0 || recentReservation.AllowRemotePayment;
+                    // Requiere pedir exención si la distancia es mayor de 100m y no se ha autorizado el cobro remoto aún
+                    requiresOverride = d.DistanceInMeters > 100.0 && !recentReservation.AllowRemotePayment;
+                }
+
+                return new NearbyCustomerDto(
+                    d.CustomerId,
+                    d.FullName,
+                    d.NationalId,
+                    d.PhoneNumber,
+                    d.Address,
+                    d.Latitude,
+                    d.Longitude,
+                    d.DistanceInMeters,
+                    d.ActiveLoansCount,
+                    d.TotalOutstandingBalance,
+                    d.IsReservedByMe,
+                    CanCollectPayment: canCollect,
+                    RequiresRemotePaymentOverride: requiresOverride
+                );
+            }).ToList();
 
             return PagedResult<NearbyCustomerDto>.Create(dtos, totalCount, page, pageSize);
         }

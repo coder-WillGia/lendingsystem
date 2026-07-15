@@ -35,6 +35,12 @@ namespace LendingSystem.Infrastructure.Modules.Customers.Persistence
                 .IsRequired()
                 .HasComment("Fecha y hora en la que expira la reserva (ej: +30 minutos).");
 
+            builder.Property(e => e.AllowRemotePayment)
+                .HasColumnName("allow_remote_payment")
+                .IsRequired()
+                .HasDefaultValue(false)
+                .HasComment("Indica si se permite cobro remoto omitiendo validación de proximidad.");
+
             builder.HasIndex(e => new { e.TenantId, e.CustomerId });
             builder.HasIndex(e => new { e.TenantId, e.CollectorId });
         }

@@ -517,6 +517,61 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
     }
   }
 
+  Future<void> _requestRemotePermission(String customerId) async {
+    setState(() => _isLoading = true);
+    try {
+      final secureStorage = ref.read(secureStorageProvider);
+      final token = await secureStorage.getAccessToken();
+
+      final response = await http.post(
+        Uri.parse('${AppConfig.apiUrl}/api/v1/tenant/customers/$customerId/allow-remote'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Permiso de cobro remoto activado y ruta extendida.'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+        _fetchLocationAndCustomers();
+      } else {
+        String errorMsg = 'No se pudo obtener el permiso remoto.';
+        try {
+          final data = jsonDecode(response.body);
+          if (data is Map && data.containsKey('message')) {
+            errorMsg = data['message'].toString();
+          }
+        } catch (_) {}
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(errorMsg),
+              backgroundColor: Colors.redAccent,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error de conexión: $e')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
   void _showActiveLoansDialog(BuildContext context, String customerId, String fullName, List<dynamic> loans) {
     showDialog(
       context: context,
@@ -950,24 +1005,87 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
                                     ),
                                     const SizedBox(width: 12),
 
-                                    // Botón principal de Cobrar
-                                    Expanded(
-                                      child: SizedBox(
-                                        height: 38,
-                                        child: ElevatedButton(
-                                          onPressed: () => _handleCobrarAction(customer),
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: isReservedByMe ? Colors.redAccent : _accentColor,
-                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                            elevation: 0,
-                                          ),
-                                          child: const Text(
-                                            'Cobrar',
-                                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
+                                     // Botón principal de Cobrar o Permiso Especial Remoto
+                                     Expanded(
+                                       child: SizedBox(
+                                         height: 38,
+                                         child: () {
+                                           final canCollect = customer['canCollectPayment'] == true;
+                                           final requiresOverride = customer['requiresRemotePaymentOverride'] == true;
+
+                                           if (requiresOverride) {
+                                             return ElevatedButton(
+                                               onPressed: () async {
+                                                 final confirm = await showDialog<bool>(
+                                                   context: context,
+                                                   builder: (confirmCtx) => AlertDialog(
+                                                     backgroundColor: _cardColor,
+                                                     shape: RoundedRectangleBorder(
+                                                       borderRadius: BorderRadius.circular(20),
+                                                       side: const BorderSide(color: _borderColor),
+                                                     ),
+                                                     title: const Text(
+                                                       'Cobro Remoto',
+                                                       style: TextStyle(color: _textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
+                                                     ),
+                                                     content: const Text(
+                                                       '¿Deseas solicitar el permiso especial de cobro remoto y prorrogar la ruta 15 minutos más?',
+                                                       style: TextStyle(color: _textPrimary, fontSize: 14),
+                                                     ),
+                                                     actions: [
+                                                       TextButton(
+                                                         onPressed: () => Navigator.of(confirmCtx).pop(false),
+                                                         child: const Text('Cancelar', style: TextStyle(color: _textSecondary)),
+                                                       ),
+                                                       ElevatedButton(
+                                                         onPressed: () => Navigator.of(confirmCtx).pop(true),
+                                                         style: ElevatedButton.styleFrom(
+                                                           backgroundColor: Colors.orange,
+                                                           foregroundColor: Colors.white,
+                                                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                                         ),
+                                                         child: const Text('Permitir'),
+                                                       ),
+                                                     ],
+                                                   ),
+                                                 );
+                                                 if (confirm == true && mounted) {
+                                                   _requestRemotePermission(customerId);
+                                                 }
+                                               },
+                                               style: ElevatedButton.styleFrom(
+                                                 backgroundColor: Colors.orange,
+                                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                                 elevation: 0,
+                                               ),
+                                               child: const Text(
+                                                 'Permiso Remoto',
+                                                 style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                                               ),
+                                             );
+                                           }
+
+                                           // Caso de Cobrar estándar (activo si canCollect es true, deshabilitado en caso contrario)
+                                           return ElevatedButton(
+                                             onPressed: canCollect ? () => _handleCobrarAction(customer) : null,
+                                             style: ElevatedButton.styleFrom(
+                                               backgroundColor: canCollect ? Colors.green : Colors.grey.withAlpha(80),
+                                               disabledBackgroundColor: Colors.grey.withAlpha(40),
+                                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                               elevation: 0,
+                                             ),
+                                             child: Text(
+                                               'Cobrar',
+                                               style: TextStyle(
+                                                 color: canCollect ? Colors.white : _textSecondary.withAlpha(120),
+                                                 fontWeight: FontWeight.bold,
+                                                 fontSize: 14,
+                                               ),
+                                             ),
+                                           );
+                                         }(),
+                                       ),
+                                     ),
                                   ],
                                 ),
                               ],

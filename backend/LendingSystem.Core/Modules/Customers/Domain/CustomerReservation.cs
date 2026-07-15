@@ -10,6 +10,7 @@ namespace LendingSystem.Core.Modules.Customers.Domain
         public Guid CollectorId { get; private set; }
         public DateTime ReservedAt { get; private set; }
         public DateTime ExpiresAt { get; private set; }
+        public bool AllowRemotePayment { get; private set; }
 
         protected CustomerReservation() { }
 
@@ -28,11 +29,18 @@ namespace LendingSystem.Core.Modules.Customers.Domain
             CollectorId = collectorId;
             ReservedAt = DateTime.UtcNow;
             ExpiresAt = ReservedAt.AddMinutes(durationInMinutes);
+            AllowRemotePayment = false;
         }
 
         public void Extend(int durationInMinutes)
         {
             ExpiresAt = DateTime.UtcNow.AddMinutes(durationInMinutes);
+        }
+
+        public void EnableRemotePayment()
+        {
+            AllowRemotePayment = true;
+            Extend(15);
         }
     }
 }

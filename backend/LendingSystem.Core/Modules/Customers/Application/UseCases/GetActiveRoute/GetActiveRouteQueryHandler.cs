@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using LendingSystem.Core.Modules.Customers.Application.Ports;
+using LendingSystem.Core.Modules.Customers.Domain;
 using LendingSystem.Core.Modules.Shared.Domain.Repositories;
 using MediatR;
 
@@ -49,8 +50,9 @@ namespace LendingSystem.Core.Modules.Customers.Application.UseCases.GetActiveRou
                 return Result<ActiveRouteDto?>.Success(null);
             }
 
+            double? collectorDistance = null;
+
             // 3. Keep-Alive por Proximidad (100 metros)
-            // Si el cobrador envía su GPS y está a menos de 100 metros de la ubicación del cliente:
             if (request.CollectorLatitude.HasValue && request.CollectorLongitude.HasValue && customer.Location != null)
             {
                 double distance = CalculateDistanceInMeters(
@@ -59,6 +61,8 @@ namespace LendingSystem.Core.Modules.Customers.Application.UseCases.GetActiveRou
                     customer.Location.Latitude,
                     customer.Location.Longitude
                 );
+
+                collectorDistance = distance;
 
                 // Si está a 100 metros o menos, extendemos o restauramos el bloqueo por 15 minutos más
                 if (distance <= 100.0)
@@ -90,7 +94,23 @@ namespace LendingSystem.Core.Modules.Customers.Application.UseCases.GetActiveRou
                 remainingMinutes = (int)Math.Max(0, Math.Round(diff.TotalMinutes));
             }
 
-            // 7. Retornar DTO de éxito
+            // 7. Calcular los permisos de cobro en base a la cercanía y permisos
+            bool canCollect = false;
+            bool requiresOverride = false;
+
+            if (collectorDistance.HasValue)
+            {
+                canCollect = collectorDistance.Value <= 100.0 || recentReservation.AllowRemotePayment;
+                requiresOverride = collectorDistance.Value > 100.0 && !recentReservation.AllowRemotePayment;
+            }
+            else
+            {
+                // Si no se pasaron las coordenadas en la consulta actual:
+                canCollect = recentReservation.AllowRemotePayment;
+                requiresOverride = !recentReservation.AllowRemotePayment;
+            }
+
+            // 8. Retornar DTO de éxito
             var dto = new ActiveRouteDto(
                 CustomerId: detail.CustomerId,
                 FullName: detail.FullName,
@@ -101,7 +121,9 @@ namespace LendingSystem.Core.Modules.Customers.Application.UseCases.GetActiveRou
                 ExpiresAt: detail.ExpiresAt,
                 RemainingMinutes: remainingMinutes,
                 ActiveLoansCount: detail.ActiveLoansCount,
-                TotalOutstandingBalance: detail.TotalOutstandingBalance
+                TotalOutstandingBalance: detail.TotalOutstandingBalance,
+                CanCollectPayment: canCollect,
+                RequiresRemotePaymentOverride: requiresOverride
             );
 
             return Result<ActiveRouteDto?>.Success(dto);
@@ -112,7 +134,7 @@ namespace LendingSystem.Core.Modules.Customers.Application.UseCases.GetActiveRou
         /// </summary>
         private static double CalculateDistanceInMeters(double lat1, double lon1, double lat2, double lon2)
         {
-            const double EarthRadius = 6371000; // radio en metros
+            const double EarthRadius = 6371000;
             double dLat = ToRadians(lat2 - lat1);
             double dLon = ToRadians(lon2 - lon1);
 

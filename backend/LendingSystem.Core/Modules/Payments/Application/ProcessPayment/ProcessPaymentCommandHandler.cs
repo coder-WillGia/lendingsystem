@@ -134,6 +134,37 @@ namespace LendingSystem.Core.Modules.Payments.Application.ProcessPayment
                 isOfficeBox = true;
             }
 
+            // --- VALIDACIÓN DE COBRO EN RUTA Y DISTANCIA (< 100 METROS) ---
+            if (!isOfficeBox)
+            {
+                // 1. Verificar si el cobrador tiene una reserva de ruta activa para este cliente
+                var routeReservation = await _customerRepository.GetActiveReservationForCollectorAsync(tenantId.Value, resolvedCollectorId, cancellationToken);
+                if (routeReservation == null || routeReservation.CustomerId != loan.CustomerId)
+                {
+                    throw new InvalidOperationException("No tienes una ruta activa vigente registrada para este cliente. Debes iniciar la ruta desde Clientes Cercanos antes de poder realizar el cobro.");
+                }
+
+                // 2. Verificar la distancia entre las coordenadas de cobro y el domicilio del cliente (solo si no tiene exención de cobro remoto)
+                if (!routeReservation.AllowRemotePayment)
+                {
+                    var customer = await _customerRepository.GetByIdAsync(tenantId.Value, loan.CustomerId, cancellationToken);
+                    if (customer != null && customer.Location != null)
+                    {
+                        double distance = CalculateDistanceInMeters(
+                            request.Latitude,
+                            request.Longitude,
+                            customer.Location.Latitude,
+                            customer.Location.Longitude
+                        );
+
+                        if (distance > 100.0)
+                        {
+                            throw new InvalidOperationException($"No puedes registrar el cobro. Estás demasiado lejos del domicilio registrado del cliente ({Math.Round(distance)} metros). Debes estar a menos de 100 metros para cobrar.");
+                        }
+                    }
+                }
+            }
+
             // Registrar pago en el préstamo (amortización)
             loan.RegisterPayment(amountToPay, DateTime.UtcNow);
 
@@ -186,6 +217,28 @@ namespace LendingSystem.Core.Modules.Payments.Application.ProcessPayment
             }
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+
+        /// <summary>
+        /// Calcula la distancia geodésica entre dos puntos en metros usando la fórmula de Haversine.
+        /// </summary>
+        private static double CalculateDistanceInMeters(double lat1, double lon1, double lat2, double lon2)
+        {
+            const double EarthRadius = 6371000;
+            double dLat = ToRadians(lat2 - lat1);
+            double dLon = ToRadians(lon2 - lon1);
+
+            double a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) +
+                       Math.Cos(ToRadians(lat1)) * Math.Cos(ToRadians(lat2)) *
+                       Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
+
+            double c = 2 * Math.Asin(Math.Min(1.0, Math.Sqrt(a)));
+            return EarthRadius * c;
+        }
+
+        private static double ToRadians(double val)
+        {
+            return (Math.PI / 180) * val;
         }
     }
 }
