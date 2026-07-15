@@ -13,9 +13,23 @@ using Microsoft.AspNetCore.Routing;
 
 namespace LendingSystem.WebApi.Modules.Customers.Api
 {
+    /// <summary>
+    /// Modelo de datos para solicitar la reserva de ruta (JSON Body).
+    /// </summary>
     public sealed record ReserveCustomerRequest(
+        /// <summary>
+        /// Coordenada de latitud actual del colector (Requerido para calcular la distancia).
+        /// </summary>
         double? Latitude,
+
+        /// <summary>
+        /// Coordenada de longitud actual del colector (Requerido para calcular la distancia).
+        /// </summary>
         double? Longitude,
+
+        /// <summary>
+        /// Define si es una confirmación real (true) para escribir en base de datos, o solo una previsualización (false).
+        /// </summary>
         bool? Confirm
     );
 
@@ -42,12 +56,32 @@ namespace LendingSystem.WebApi.Modules.Customers.Api
             [FromServices] IMediator mediator,
             CancellationToken ct)
         {
+            // 1. Validar que el identificador del cliente no sea vacío
+            if (id == Guid.Empty)
+            {
+                return Results.BadRequest(new { Message = "El identificador del cliente ('id') no puede estar vacío." });
+            }
+
+            // 2. Validar que el cuerpo de la petición JSON no llegue vacío
+            if (request == null)
+            {
+                return Results.BadRequest(new { Message = "El cuerpo de la petición JSON no puede estar vacío." });
+            }
+
+            // 3. Validar coordenadas cuando confirm es true (ya que para la reserva física se requiere geolocalización)
+            if (request.Confirm == true && (!request.Latitude.HasValue || !request.Longitude.HasValue))
+            {
+                return Results.BadRequest(new { Message = "Las coordenadas 'latitude' y 'longitude' son requeridas para confirmar físicamente la reserva de ruta." });
+            }
+
+            // 4. Extraer tenant_id desde el JWT del usuario logueado
             var tenantClaim = claimsPrincipal.FindFirst("tenant_id")?.Value;
             if (string.IsNullOrEmpty(tenantClaim) || !Guid.TryParse(tenantClaim, out var tenantId))
             {
                 return Results.Json(new { Message = "No se pudo identificar la empresa del colector autenticado." }, statusCode: StatusCodes.Status403Forbidden);
             }
 
+            // 5. Extraer collector_id desde el JWT
             var collectorClaim = claimsPrincipal.FindFirst("collector_id")?.Value;
             if (string.IsNullOrEmpty(collectorClaim) || !Guid.TryParse(collectorClaim, out var collectorId))
             {

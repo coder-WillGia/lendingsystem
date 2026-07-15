@@ -147,11 +147,13 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
   }
 
   Future<Map<String, dynamic>?> _previewReserveCustomer(String customerId) async {
-    setState(() => _isLoading = true);
     try {
       final secureStorage = ref.read(secureStorageProvider);
       final token = await secureStorage.getAccessToken();
 
+      debugPrint('--- PREVIEW RESERVE ---');
+      debugPrint('URL: ${AppConfig.apiUrl}/api/v1/tenant/customers/$customerId/reserve');
+      debugPrint('Body coordinates: lat=$_myLatitude, lon=$_myLongitude');
       final response = await http.post(
         Uri.parse('${AppConfig.apiUrl}/api/v1/tenant/customers/$customerId/reserve'),
         headers: {
@@ -164,6 +166,9 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
           'confirm': false,
         }),
       ).timeout(const Duration(seconds: 10));
+
+      debugPrint('Preview Response Status: ${response.statusCode}');
+      debugPrint('Preview Response Body: ${response.body}');
 
       if (response.statusCode == 200) {
         return jsonDecode(response.body) as Map<String, dynamic>;
@@ -195,10 +200,6 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
         );
       }
       return null;
-    } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
     }
   }
 
@@ -208,6 +209,9 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
       final secureStorage = ref.read(secureStorageProvider);
       final token = await secureStorage.getAccessToken();
 
+      debugPrint('--- CONFIRM RESERVE ---');
+      debugPrint('URL: ${AppConfig.apiUrl}/api/v1/tenant/customers/$customerId/reserve');
+      debugPrint('Body coordinates: lat=$_myLatitude, lon=$_myLongitude');
       final response = await http.post(
         Uri.parse('${AppConfig.apiUrl}/api/v1/tenant/customers/$customerId/reserve'),
         headers: {
@@ -220,6 +224,9 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
           'confirm': true,
         }),
       ).timeout(const Duration(seconds: 10));
+
+      debugPrint('Confirm Response Status: ${response.statusCode}');
+      debugPrint('Confirm Response Body: ${response.body}');
 
       if (response.statusCode == 200) {
         return true;
@@ -318,7 +325,7 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
   void _showNavigationOptions(BuildContext context, String customerId, String fullName, double lat, double lon) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         backgroundColor: _cardColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
@@ -345,12 +352,12 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
               leading: const Icon(Icons.map_rounded, color: Colors.green),
               title: const Text('Google Maps', style: TextStyle(color: _textPrimary, fontSize: 15)),
               onTap: () async {
-                Navigator.of(context).pop();
+                Navigator.of(dialogContext).pop();
                 final preview = await _previewReserveCustomer(customerId);
-                if (preview != null && context.mounted) {
+                if (preview != null && mounted) {
                   final confirm = await showDialog<bool>(
-                    context: context,
-                    builder: (context) => AlertDialog(
+                    context: this.context,
+                    builder: (confirmDialogContext) => AlertDialog(
                       backgroundColor: _cardColor,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20),
@@ -366,11 +373,11 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
                       ),
                       actions: [
                         TextButton(
-                          onPressed: () => Navigator.of(context).pop(false),
+                          onPressed: () => Navigator.of(confirmDialogContext).pop(false),
                           child: const Text('Cancelar', style: TextStyle(color: _textSecondary)),
                         ),
                         ElevatedButton(
-                          onPressed: () => Navigator.of(context).pop(true),
+                          onPressed: () => Navigator.of(confirmDialogContext).pop(true),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: _accentColor,
                             foregroundColor: Colors.white,
@@ -382,9 +389,9 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
                     ),
                   );
 
-                  if (confirm == true && context.mounted) {
+                  if (confirm == true && mounted) {
                     final reserved = await _reserveCustomer(customerId);
-                    if (reserved) {
+                    if (reserved && mounted) {
                       _openGoogleMaps(lat, lon);
                       _fetchLocationAndCustomers();
                     }
@@ -397,12 +404,12 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
               leading: const Icon(Icons.navigation_rounded, color: Colors.blueAccent),
               title: const Text('Waze', style: TextStyle(color: _textPrimary, fontSize: 15)),
               onTap: () async {
-                Navigator.of(context).pop();
+                Navigator.of(dialogContext).pop();
                 final preview = await _previewReserveCustomer(customerId);
-                if (preview != null && context.mounted) {
+                if (preview != null && mounted) {
                   final confirm = await showDialog<bool>(
-                    context: context,
-                    builder: (context) => AlertDialog(
+                    context: this.context,
+                    builder: (confirmDialogContext) => AlertDialog(
                       backgroundColor: _cardColor,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20),
@@ -418,11 +425,11 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
                       ),
                       actions: [
                         TextButton(
-                          onPressed: () => Navigator.of(context).pop(false),
+                          onPressed: () => Navigator.of(confirmDialogContext).pop(false),
                           child: const Text('Cancelar', style: TextStyle(color: _textSecondary)),
                         ),
                         ElevatedButton(
-                          onPressed: () => Navigator.of(context).pop(true),
+                          onPressed: () => Navigator.of(confirmDialogContext).pop(true),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: _accentColor,
                             foregroundColor: Colors.white,
@@ -434,9 +441,9 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
                     ),
                   );
 
-                  if (confirm == true && context.mounted) {
+                  if (confirm == true && mounted) {
                     final reserved = await _reserveCustomer(customerId);
-                    if (reserved) {
+                    if (reserved && mounted) {
                       _openWaze(lat, lon);
                       _fetchLocationAndCustomers();
                     }
@@ -897,13 +904,48 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
                                           color: isReservedByMe ? Colors.redAccent : _accentColor, 
                                           size: 18,
                                         ),
-                                        onPressed: () {
-                                          if (isReservedByMe) {
-                                            _releaseCustomer(customerId);
-                                          } else {
-                                            _showNavigationOptions(context, customerId, fullName, lat, lon);
-                                          }
-                                        },
+                                         onPressed: () async {
+                                           if (isReservedByMe) {
+                                             final confirm = await showDialog<bool>(
+                                               context: context,
+                                               builder: (confirmCtx) => AlertDialog(
+                                                 backgroundColor: _cardColor,
+                                                 shape: RoundedRectangleBorder(
+                                                   borderRadius: BorderRadius.circular(20),
+                                                   side: const BorderSide(color: _borderColor),
+                                                 ),
+                                                 title: const Text(
+                                                   'Liberar Ruta',
+                                                   style: TextStyle(color: _textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
+                                                 ),
+                                                 content: const Text(
+                                                   '¿Estás seguro de liberar tu reserva? Otro cobrador la va a poder tomar.',
+                                                   style: TextStyle(color: _textPrimary, fontSize: 14),
+                                                 ),
+                                                 actions: [
+                                                   TextButton(
+                                                     onPressed: () => Navigator.of(confirmCtx).pop(false),
+                                                     child: const Text('Cancelar', style: TextStyle(color: _textSecondary)),
+                                                   ),
+                                                   ElevatedButton(
+                                                     onPressed: () => Navigator.of(confirmCtx).pop(true),
+                                                     style: ElevatedButton.styleFrom(
+                                                       backgroundColor: Colors.redAccent,
+                                                       foregroundColor: Colors.white,
+                                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                                     ),
+                                                     child: const Text('Liberar'),
+                                                   ),
+                                                 ],
+                                               ),
+                                             );
+                                             if (confirm == true && mounted) {
+                                               _releaseCustomer(customerId);
+                                             }
+                                           } else {
+                                             _showNavigationOptions(context, customerId, fullName, lat, lon);
+                                           }
+                                         },
                                       ),
                                     ),
                                     const SizedBox(width: 12),
