@@ -943,67 +943,78 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
                                       const SizedBox(width: 12),
                                     ],
 
-                                    // Botón de Navegar (Google Maps / Waze) o Cancelar Reserva (si ya está reservado por mí)
+                                    // Botón de Navegar (Google Maps / Waze) - Siempre visible
                                     Container(
                                       height: 38,
                                       width: 44,
                                       decoration: BoxDecoration(
-                                        color: isReservedByMe ? Colors.redAccent.withAlpha(20) : _bgColor,
+                                        color: _bgColor,
                                         borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(color: isReservedByMe ? Colors.redAccent.withAlpha(80) : _borderColor),
+                                        border: Border.all(color: _borderColor),
                                       ),
                                       child: IconButton(
                                         padding: EdgeInsets.zero,
-                                        icon: Icon(
-                                          isReservedByMe ? Icons.cancel_outlined : Icons.navigation_rounded, 
-                                          color: isReservedByMe ? Colors.redAccent : _accentColor, 
-                                          size: 18,
-                                        ),
-                                         onPressed: () async {
-                                           if (isReservedByMe) {
-                                             final confirm = await showDialog<bool>(
-                                               context: context,
-                                               builder: (confirmCtx) => AlertDialog(
-                                                 backgroundColor: _cardColor,
-                                                 shape: RoundedRectangleBorder(
-                                                   borderRadius: BorderRadius.circular(20),
-                                                   side: const BorderSide(color: _borderColor),
-                                                 ),
-                                                 title: const Text(
-                                                   'Liberar Ruta',
-                                                   style: TextStyle(color: _textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
-                                                 ),
-                                                 content: const Text(
-                                                   '¿Estás seguro de liberar tu reserva? Otro cobrador la va a poder tomar.',
-                                                   style: TextStyle(color: _textPrimary, fontSize: 14),
-                                                 ),
-                                                 actions: [
-                                                   TextButton(
-                                                     onPressed: () => Navigator.of(confirmCtx).pop(false),
-                                                     child: const Text('Cancelar', style: TextStyle(color: _textSecondary)),
-                                                   ),
-                                                   ElevatedButton(
-                                                     onPressed: () => Navigator.of(confirmCtx).pop(true),
-                                                     style: ElevatedButton.styleFrom(
-                                                       backgroundColor: Colors.redAccent,
-                                                       foregroundColor: Colors.white,
-                                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                                     ),
-                                                     child: const Text('Liberar'),
-                                                   ),
-                                                 ],
-                                               ),
-                                             );
-                                             if (confirm == true && mounted) {
-                                               _releaseCustomer(customerId);
-                                             }
-                                           } else {
-                                             _showNavigationOptions(context, customerId, fullName, lat, lon);
-                                           }
-                                         },
+                                        icon: const Icon(Icons.navigation_rounded, color: _accentColor, size: 18),
+                                        onPressed: () => _showNavigationOptions(context, customerId, fullName, lat, lon),
                                       ),
                                     ),
                                     const SizedBox(width: 12),
+
+                                    // Botón de Cancelar Reserva (Liberar Ruta) - Visible solo si está reservado por mí
+                                    if (isReservedByMe) ...[
+                                      Container(
+                                        height: 38,
+                                        width: 44,
+                                        decoration: BoxDecoration(
+                                          color: Colors.redAccent.withAlpha(20),
+                                          borderRadius: BorderRadius.circular(12),
+                                          border: Border.all(color: Colors.redAccent.withAlpha(80)),
+                                        ),
+                                        child: IconButton(
+                                          padding: EdgeInsets.zero,
+                                          icon: const Icon(Icons.cancel_outlined, color: Colors.redAccent, size: 18),
+                                          onPressed: () async {
+                                            final confirm = await showDialog<bool>(
+                                              context: context,
+                                              builder: (confirmCtx) => AlertDialog(
+                                                backgroundColor: _cardColor,
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius: BorderRadius.circular(20),
+                                                  side: const BorderSide(color: _borderColor),
+                                                ),
+                                                title: const Text(
+                                                  'Liberar Ruta',
+                                                  style: TextStyle(color: _textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
+                                                ),
+                                                content: const Text(
+                                                  '¿Estás seguro de liberar tu reserva? Otro cobrador la va a poder tomar.',
+                                                  style: TextStyle(color: _textPrimary, fontSize: 14),
+                                                ),
+                                                actions: [
+                                                  TextButton(
+                                                    onPressed: () => Navigator.of(confirmCtx).pop(false),
+                                                    child: const Text('Cancelar', style: TextStyle(color: _textSecondary)),
+                                                  ),
+                                                  ElevatedButton(
+                                                    onPressed: () => Navigator.of(confirmCtx).pop(true),
+                                                    style: ElevatedButton.styleFrom(
+                                                      backgroundColor: Colors.redAccent,
+                                                      foregroundColor: Colors.white,
+                                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                                    ),
+                                                    child: const Text('Liberar'),
+                                                  ),
+                                                ],
+                                              ),
+                                            );
+                                            if (confirm == true && mounted) {
+                                              _releaseCustomer(customerId);
+                                            }
+                                          },
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                    ],
 
                                      // Botón principal de Cobrar o Permiso Especial Remoto
                                      Expanded(
