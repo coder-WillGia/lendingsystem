@@ -271,13 +271,13 @@ namespace LendingSystem.Infrastructure.Modules.Customers.Persistence
 
             // 3. Obtener préstamos activos u atrasados del cliente para totalizar saldos y contadores
             var loans = await _context.Loans
-                .Where(l => l.CustomerId == customer.Id && (l.Status == "Active" || l.Status == "Overdue") && !l.IsDeleted)
+                .Where(l => l.CustomerId == customer.Id && (l.Status == LendingSystem.Core.Modules.Loans.Domain.Enums.LoanStatus.Active || l.Status == LendingSystem.Core.Modules.Loans.Domain.Enums.LoanStatus.Overdue) && !l.IsDeleted)
                 .ToListAsync(ct);
 
             return new ActiveRouteDetail
             {
                 CustomerId = customer.Id,
-                FullName = customer.FullName,
+                FullName = customer.Name,
                 PhoneNumber = customer.PhoneNumber,
                 Address = customer.Address,
                 Latitude = customer.Location?.Latitude ?? 0.0,
