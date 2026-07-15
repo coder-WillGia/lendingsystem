@@ -30,6 +30,13 @@
                                font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all 0.2s;">
                     📊 Planes de Financiamiento
                 </button>
+                <button @onclick='() => activeTab = "launcher"'
+                        style="padding: 6px 18px; border-radius: 999px; border: 1.5px solid @(activeTab == "launcher" ? "#7c3aed" : "var(--border-color)");
+                               background: @(activeTab == "launcher" ? "linear-gradient(135deg,#7c3aed,#a855f7)" : "transparent");
+                               color: @(activeTab == "launcher" ? "white" : "var(--text-secondary)");
+                               font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all 0.2s;">
+                    🔑 Código del Launcher
+                </button>
             </div>
         </div>
     </section>
@@ -215,6 +222,57 @@
         }
     </section>
     }
+
+    @if (activeTab == "launcher")
+    {
+    <!-- ═══════════════════════════════════════
+         SECCIÓN 3 — CÓDIGO DEL LAUNCHER
+    ════════════════════════════════════════ -->
+    <section class="content-card">
+        <div class="card-header-area">
+            <h2>🔑 Código Secreto del Launcher</h2>
+            <p>
+                Configura el código secreto que los cobradores deben ingresar en la aplicación móvil para activar y enlazar su dispositivo.
+            </p>
+        </div>
+
+        @if (isLoadingLauncher)
+        {
+            <div class="loading-state">
+                <div class="loader"></div>
+                <p>Cargando código del launcher...</p>
+            </div>
+        }
+        else
+        {
+            <div class="form-layout-inline">
+                <div class="field-group" style="flex: 1; min-width: 260px;">
+                    <label>Código Secreto del Launcher</label>
+                    <input type="text" class="field-input"
+                           @bind="newLauncherCode" placeholder="Ej: 134#" />
+                </div>
+                <button class="primary-btn" style="height: 48px;"
+                        disabled="@(isSavingLauncher || string.IsNullOrWhiteSpace(newLauncherCode))"
+                        @onclick="SaveLauncherSecret">
+                    @(isSavingLauncher ? "Guardando..." : "💾 Guardar cambios")
+                </button>
+            </div>
+
+            @if (launcherSecret != null)
+            {
+                <div class="info-banner-details">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm.93-9.412-1 4.705c-.07.34.029.533.304.533.194 0 .487-.07.686-.246l-.088.416c-.287.346-.92.598-1.465.598-.703 0-1.002-.422-.808-1.319l.738-3.468c.064-.293.006-.399-.287-.47l-.451-.081.082-.381 2.29-.287zM8 5.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/>
+                    </svg>
+                    <span>
+                        Estado: <strong>@(launcherSecret.IsActive ? "Activo" : "Inactivo")</strong>
+                        — Configurado actualmente en <strong style="color: var(--accent-primary);">@launcherSecret.LauncherCode</strong>
+                    </span>
+                </div>
+            }
+        }
+    </section>
+    }
 </div>
 
 <!-- MODAL DE CONFIRMACIÓN DE ELIMINACIÓN -->
@@ -248,7 +306,7 @@
 @code {
     private string? successMessage;
     private string? errorMessage;
-    private string activeTab = "cash"; // Tab activo: "cash" o "loans"
+    private string activeTab = "cash"; // Tab activo: "cash" o "loans" o "launcher"
 
     // ── CAJA SETTINGS ────────────────────────────────
     private bool isLoadingCash = true;
@@ -271,6 +329,12 @@
     private bool isDeleting = false;
     private LoanConfigVm? configToDelete;
 
+    // ── LAUNCHER SECRET ──────────────────────────────
+    private bool isLoadingLauncher = true;
+    private bool isSavingLauncher = false;
+    private LauncherSecretDto? launcherSecret;
+    private string newLauncherCode = string.Empty;
+
     protected override async Task OnInitializedAsync()
     {
         if (!AuthState.IsAuthenticated || !AuthState.HasPermission("collectors.manage"))
@@ -279,7 +343,53 @@
             return;
         }
 
-        await Task.WhenAll(LoadCashSettings(), LoadLoanConfigs());
+        await Task.WhenAll(LoadCashSettings(), LoadLoanConfigs(), LoadLauncherSecret());
+    }
+
+    // ── LAUNCHER SECRET ──────────────────────────────
+    private async Task LoadLauncherSecret()
+    {
+        try
+        {
+            var r = await Api.GetAsync("api/v1/tenant/launcher-secret");
+            if (r.IsSuccessStatusCode)
+            {
+                launcherSecret = await r.Content.ReadFromJsonAsync<LauncherSecretDto>();
+                if (launcherSecret != null)
+                {
+                    newLauncherCode = launcherSecret.LauncherCode;
+                }
+            }
+        }
+        catch { }
+        finally { isLoadingLauncher = false; }
+    }
+
+    private async Task SaveLauncherSecret()
+    {
+        if (string.IsNullOrWhiteSpace(newLauncherCode)) return;
+        isSavingLauncher = true;
+        successMessage = null;
+        errorMessage = null;
+
+        try
+        {
+            var r = await Api.PostAsJsonAsync("api/v1/tenant/launcher-secret", new { LauncherCode = newLauncherCode });
+            if (r.IsSuccessStatusCode)
+            {
+                successMessage = "✅ Código del launcher actualizado correctamente.";
+                await LoadLauncherSecret();
+            }
+            else
+            {
+                errorMessage = await ExtractError(r, "No se pudo actualizar el código del launcher.");
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error: {ex.Message}";
+        }
+        finally { isSavingLauncher = false; }
     }
 
     // ── CASH SETTINGS ────────────────────────────────
@@ -432,6 +542,11 @@
     }
 
     // ── DTOs ─────────────────────────────────────────
+    private sealed class LauncherSecretDto
+    {
+        public string LauncherCode { get; set; } = null!;
+        public bool IsActive { get; set; }
+    }
     private sealed class CashBoxSettingsDto
     {
         public Guid TenantId { get; set; }
