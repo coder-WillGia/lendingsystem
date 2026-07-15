@@ -14,6 +14,10 @@ using LendingSystem.WebApi.Modules.Shared.Api;
 
 namespace LendingSystem.WebApi.Modules.CashBox.Api
 {
+    /// <summary>
+    /// Endpoint para consultar el estado actual del saldo y balance de caja en tiempo real.
+    /// Soporta consulta del propio cobrador (Móvil) y de cualquier cobrador (Administrador).
+    /// </summary>
     public sealed class GetCurrentCashSessionEndpoint : IEndpoint
     {
         public void MapEndpoint(IEndpointRouteBuilder app)
@@ -23,6 +27,7 @@ namespace LendingSystem.WebApi.Modules.CashBox.Api
                .WithName("GetCurrentCashSessionSelf")
                .WithTags("CashBox")
                .RequirePermission("cash_movements.read")
+               .WithSummary("Consulta el estado y balance actual de la caja del cobrador autenticado. Exclusivo para Cobradores.")
                .Produces(StatusCodes.Status200OK)
                .Produces(StatusCodes.Status401Unauthorized)
                .Produces(StatusCodes.Status403Forbidden);
@@ -32,6 +37,7 @@ namespace LendingSystem.WebApi.Modules.CashBox.Api
                .WithName("GetCurrentCashSessionForCollector")
                .WithTags("CashBox")
                .RequirePermission("collectors.manage")
+               .WithSummary("Consulta el estado y balance actual de la caja de cualquier cobrador mediante su ID. Exclusivo para Administradores.")
                .Produces(StatusCodes.Status200OK)
                .Produces(StatusCodes.Status400BadRequest)
                .Produces(StatusCodes.Status401Unauthorized)
@@ -52,7 +58,7 @@ namespace LendingSystem.WebApi.Modules.CashBox.Api
             var collectorClaim = claimsPrincipal.FindFirst("collector_id")?.Value;
             if (string.IsNullOrEmpty(collectorClaim) || !Guid.TryParse(collectorClaim, out var collectorId))
             {
-                return Results.Json(new { Message = "No se pudo identificar el cobrador asociado a este token." }, statusCode: StatusCodes.Status403Forbidden);
+                return Results.Json(new { Message = "No se pudo identificar el cobrador asociado a su cuenta. Inicie sesión nuevamente en la APK." }, statusCode: StatusCodes.Status403Forbidden);
             }
 
             return await GetCashSessionDetailsAsync(tenantId, collectorId, dbContext, ct);
@@ -67,21 +73,21 @@ namespace LendingSystem.WebApi.Modules.CashBox.Api
             var tenantClaim = claimsPrincipal.FindFirst("tenant_id")?.Value;
             if (string.IsNullOrEmpty(tenantClaim) || !Guid.TryParse(tenantClaim, out var tenantId))
             {
-                return Results.Json(new { Message = "No se pudo identificar la empresa (Tenant) del administrador." }, statusCode: StatusCodes.Status403Forbidden);
+                return Results.Json(new { Message = "No se pudo identificar la empresa (Tenant) en la sesión del administrador." }, statusCode: StatusCodes.Status403Forbidden);
             }
 
             if (collectorId == Guid.Empty)
             {
-                return Results.BadRequest(new { Message = "El ID del cobrador es requerido." });
+                return Results.BadRequest(new { Message = "El identificador del cobrador ('collectorId') en la URL es requerido y no puede ser un GUID vacío." });
             }
 
-            // Validar que el cobrador exista y pertenezca al tenant del admin
+            // Validar que el cobrador exista y pertenezca al tenant del administrador
             var collectorExists = await dbContext.Collectors
                 .AnyAsync(c => c.Id == collectorId && c.TenantId == tenantId && !c.IsDeleted, ct);
 
             if (!collectorExists)
             {
-                return Results.BadRequest(new { Message = "El cobrador especificado no existe o no pertenece a tu empresa." });
+                return Results.BadRequest(new { Message = $"El cobrador con ID '{collectorId}' no existe o no pertenece a su empresa." });
             }
 
             return await GetCashSessionDetailsAsync(tenantId, collectorId, dbContext, ct);

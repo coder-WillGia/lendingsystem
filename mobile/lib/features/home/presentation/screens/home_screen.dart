@@ -32,15 +32,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Map<String, dynamic>? _activeRoute;
   bool _loadingRoute = false;
   Timer? _refreshTimer;
+  double? _cashBoxBalance;
 
   @override
   void initState() {
     super.initState();
     // Carga inicial al entrar al Home
     _fetchActiveRoute();
-    // Temporizador de refresco en segundo plano cada 15 segundos para mantener actualizado el tiempo remanente
+    _fetchCashBoxBalance();
+    // Temporizador de refresco en segundo plano cada 15 segundos para mantener actualizado el tiempo remanente y la caja
     _refreshTimer = Timer.periodic(const Duration(seconds: 15), (_) {
       _fetchActiveRoute(silent: true);
+      _fetchCashBoxBalance();
     });
   }
 
@@ -48,6 +51,41 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void dispose() {
     _refreshTimer?.cancel();
     super.dispose();
+  }
+
+  Future<void> _fetchCashBoxBalance() async {
+    try {
+      final secureStorage = ref.read(secureStorageProvider);
+      final token = await secureStorage.getAccessToken();
+
+      final response = await http.get(
+        Uri.parse('${AppConfig.apiUrl}/api/v1/tenant/cashbox/current'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data is Map && data['status'] == 'Open') {
+          final expected = data['expectedCash'];
+          if (mounted) {
+            setState(() {
+              _cashBoxBalance = expected is num ? expected.toDouble() : null;
+            });
+          }
+        } else {
+          if (mounted) {
+            setState(() {
+              _cashBoxBalance = null;
+            });
+          }
+        }
+      }
+    } catch (_) {
+      // Ignorar errores silenciosamente
+    }
   }
 
   Future<void> _fetchActiveRoute({bool silent = false}) async {
@@ -540,33 +578,73 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               const SizedBox(height: 16),
               
-              // Badge de Empresa (Tenant)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: HomeScreen._cardColor,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: HomeScreen._borderColor),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.business_rounded,
-                      color: HomeScreen._accentColor,
-                      size: 16,
+              // Fila que contiene el Badge de Empresa y el Badge de Caja
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  // Badge de Empresa (Tenant)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: HomeScreen._cardColor,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: HomeScreen._borderColor),
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      tenantName,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: HomeScreen._textSecondary,
-                        fontWeight: FontWeight.w600,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.business_rounded,
+                          color: HomeScreen._accentColor,
+                          size: 16,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          tenantName,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: HomeScreen._textSecondary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Badge de Caja (Monto) - Solo visible si hay una caja abierta
+                  if (_cashBoxBalance != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: HomeScreen._cardColor,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: _cashBoxBalance! < 0 
+                              ? Colors.redAccent.withAlpha(100) 
+                              : HomeScreen._borderColor
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.account_balance_wallet_rounded,
+                            color: _cashBoxBalance! < 0 ? Colors.redAccent : HomeScreen._accentColor,
+                            size: 16,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Caja: S/ ${_cashBoxBalance!.toStringAsFixed(2)}',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: _cashBoxBalance! < 0 ? Colors.redAccent : HomeScreen._textSecondary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
+                ],
               ),
               const SizedBox(height: 24),
 
