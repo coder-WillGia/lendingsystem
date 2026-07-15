@@ -347,7 +347,7 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
               onTap: () async {
                 Navigator.of(context).pop();
                 final preview = await _previewReserveCustomer(customerId);
-                if (preview != null && mounted) {
+                if (preview != null && context.mounted) {
                   final confirm = await showDialog<bool>(
                     context: context,
                     builder: (context) => AlertDialog(
@@ -382,7 +382,7 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
                     ),
                   );
 
-                  if (confirm == true) {
+                  if (confirm == true && context.mounted) {
                     final reserved = await _reserveCustomer(customerId);
                     if (reserved) {
                       _openGoogleMaps(lat, lon);
@@ -399,7 +399,7 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
               onTap: () async {
                 Navigator.of(context).pop();
                 final preview = await _previewReserveCustomer(customerId);
-                if (preview != null && mounted) {
+                if (preview != null && context.mounted) {
                   final confirm = await showDialog<bool>(
                     context: context,
                     builder: (context) => AlertDialog(
@@ -434,7 +434,7 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
                     ),
                   );
 
-                  if (confirm == true) {
+                  if (confirm == true && context.mounted) {
                     final reserved = await _reserveCustomer(customerId);
                     if (reserved) {
                       _openWaze(lat, lon);
