@@ -32,7 +32,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Map<String, dynamic>? _activeRoute;
   bool _loadingRoute = false;
   Timer? _refreshTimer;
-  double? _cashBoxBalance;
+  Map<String, dynamic>? _cashBoxData;
 
   @override
   void initState() {
@@ -69,16 +69,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         if (data is Map && data['status'] == 'Open') {
-          final expected = data['expectedCash'];
           if (mounted) {
             setState(() {
-              _cashBoxBalance = expected is num ? expected.toDouble() : null;
+              _cashBoxData = Map<String, dynamic>.from(data);
             });
           }
         } else {
           if (mounted) {
             setState(() {
-              _cashBoxBalance = null;
+              _cashBoxData = null;
             });
           }
         }
@@ -86,6 +85,132 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     } catch (_) {
       // Ignorar errores silenciosamente
     }
+  }
+
+  void _showCashBoxDetailsDialog() {
+    if (_cashBoxData == null) return;
+
+    final starting = (_cashBoxData!['startingCash'] as num).toDouble();
+    final collected = (_cashBoxData!['totalCollected'] as num).toDouble();
+    final lent = (_cashBoxData!['totalLent'] as num).toDouble();
+    final expenses = (_cashBoxData!['totalExpenses'] as num).toDouble();
+    final inflows = (_cashBoxData!['totalInflows'] as num).toDouble();
+    final outflows = (_cashBoxData!['totalOutflows'] as num).toDouble();
+    final expected = (_cashBoxData!['expectedCash'] as num).toDouble();
+    
+    String openedAtStr = '';
+    if (_cashBoxData!['openedAt'] != null) {
+      try {
+        final parsedDate = DateTime.parse(_cashBoxData!['openedAt'].toString()).toLocal();
+        final day = parsedDate.day.toString().padLeft(2, '0');
+        final month = parsedDate.month.toString().padLeft(2, '0');
+        final year = parsedDate.year;
+        final hour = parsedDate.hour.toString().padLeft(2, '0');
+        final minute = parsedDate.minute.toString().padLeft(2, '0');
+        openedAtStr = 'Abierta el día $day/$month/$year a las $hour:$minute';
+      } catch (_) {}
+    }
+
+    showDialog(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: HomeScreen._cardColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: HomeScreen._borderColor),
+        ),
+        title: const Column(
+          children: [
+            Icon(Icons.account_balance_wallet_rounded, color: HomeScreen._accentColor, size: 36),
+            SizedBox(height: 8),
+            Text(
+              'Arqueo de Caja Activa',
+              style: TextStyle(color: HomeScreen._textPrimary, fontWeight: FontWeight.bold, fontSize: 18),
+            ),
+          ],
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (openedAtStr.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 16.0),
+                  child: Text(
+                    openedAtStr,
+                    style: const TextStyle(color: HomeScreen._textSecondary, fontSize: 12),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              _buildDialogRow('Base Inicial', starting, isPositive: true),
+              _buildDialogRow('(+) Cobros en Calle', collected, isPositive: true),
+              _buildDialogRow('(+) Entradas Manuales', inflows, isPositive: true),
+              _buildDialogRow('(-) Préstamos en Calle', lent, isPositive: false),
+              _buildDialogRow('(-) Gastos Autorizados', expenses, isPositive: false),
+              _buildDialogRow('(-) Salidas Manuales', outflows, isPositive: false),
+              const Divider(color: HomeScreen._borderColor, height: 24, thickness: 1),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Saldo en Bolsillo',
+                    style: TextStyle(color: HomeScreen._textPrimary, fontWeight: FontWeight.bold, fontSize: 14),
+                  ),
+                  Text(
+                    'S/ ${expected.toStringAsFixed(2)}',
+                    style: TextStyle(
+                      color: expected < 0 ? Colors.redAccent : Colors.greenAccent,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          Center(
+            child: ElevatedButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: HomeScreen._accentColor,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+              ),
+              child: const Text('Entendido', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDialogRow(String label, double value, {required bool isPositive}) {
+    final String sign = value == 0 ? '' : (isPositive ? '+ ' : '- ');
+    Color valueColor = HomeScreen._textSecondary;
+    if (value != 0) {
+      valueColor = isPositive ? Colors.greenAccent.withAlpha(200) : Colors.redAccent.withAlpha(200);
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4.0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: const TextStyle(color: HomeScreen._textSecondary, fontSize: 13)),
+          Text(
+            '${sign}S/ ${value.toStringAsFixed(2)}',
+            style: TextStyle(
+              color: valueColor,
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _fetchActiveRoute({bool silent = false}) async {
@@ -503,6 +628,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     String collectorName = 'Cobrador';
     String tenantName = 'Empresa';
+    final double? cashBoxBalance = _cashBoxData != null
+        ? (_cashBoxData!['expectedCash'] as num).toDouble()
+        : null;
 
     if (authState is AuthAuthenticated) {
       collectorName = authState.response.collectorFullName;
@@ -612,36 +740,43 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
 
                   // Badge de Caja (Monto) - Solo visible si hay una caja abierta
-                  if (_cashBoxBalance != null)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: HomeScreen._cardColor,
+                  if (cashBoxBalance != null)
+                    Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: _showCashBoxDetailsDialog,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: _cashBoxBalance! < 0 
-                              ? Colors.redAccent.withAlpha(100) 
-                              : HomeScreen._borderColor
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.account_balance_wallet_rounded,
-                            color: _cashBoxBalance! < 0 ? Colors.redAccent : HomeScreen._accentColor,
-                            size: 16,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Caja: S/ ${_cashBoxBalance!.toStringAsFixed(2)}',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: _cashBoxBalance! < 0 ? Colors.redAccent : HomeScreen._textSecondary,
-                              fontWeight: FontWeight.w600,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: HomeScreen._cardColor,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: cashBoxBalance < 0 
+                                  ? Colors.redAccent.withAlpha(100) 
+                                  : HomeScreen._borderColor
                             ),
                           ),
-                        ],
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.account_balance_wallet_rounded,
+                                color: cashBoxBalance < 0 ? Colors.redAccent : HomeScreen._accentColor,
+                                size: 16,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Caja: S/ ${cashBoxBalance.toStringAsFixed(2)}',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: cashBoxBalance < 0 ? Colors.redAccent : HomeScreen._textSecondary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                 ],
