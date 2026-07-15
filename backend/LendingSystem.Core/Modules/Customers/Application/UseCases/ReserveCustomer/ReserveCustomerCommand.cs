@@ -9,6 +9,18 @@ namespace LendingSystem.Core.Modules.Customers.Application.UseCases.ReserveCusto
         Guid CollectorId,
         double? CollectorLatitude = null,
         double? CollectorLongitude = null,
+        bool Confirm = false,
         int DurationInMinutes = 30
-    ) : IRequest<Result<bool>>;
+    ) : IRequest<Result<ReserveCustomerResult>>;
+
+    public sealed record ReserveCustomerResult(
+        Guid CustomerId,
+        double DistanceInMeters,
+        int EstimatedTravelTimeMinutes,
+        int ReservationDurationMinutes,
+        bool RequiresConfirmation,
+        bool IsConfirmed,
+        DateTime? ExpiresAt,
+        string Message
+    );
 }

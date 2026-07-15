@@ -231,6 +231,12 @@ namespace LendingSystem.Infrastructure.Modules.Customers.Persistence
                 .FirstOrDefaultAsync(r => r.TenantId == tenantId && r.CustomerId == customerId && r.ExpiresAt > DateTime.UtcNow, ct);
         }
 
+        public async Task<CustomerReservation?> GetActiveReservationForCollectorAsync(Guid tenantId, Guid collectorId, CancellationToken ct)
+        {
+            return await _context.CustomerReservations
+                .FirstOrDefaultAsync(r => r.TenantId == tenantId && r.CollectorId == collectorId && r.ExpiresAt > DateTime.UtcNow, ct);
+        }
+
         public async Task AddReservationAsync(CustomerReservation reservation, CancellationToken ct)
         {
             await _context.CustomerReservations.AddAsync(reservation, ct);

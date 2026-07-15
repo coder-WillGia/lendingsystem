@@ -13,6 +13,12 @@ using Microsoft.AspNetCore.Routing;
 
 namespace LendingSystem.WebApi.Modules.Customers.Api
 {
+    public sealed record ReserveCustomerRequest(
+        double? Latitude,
+        double? Longitude,
+        bool? Confirm
+    );
+
     public sealed class ReserveCustomerEndpoint : IEndpoint
     {
         public void MapEndpoint(IEndpointRouteBuilder app)
@@ -31,9 +37,7 @@ namespace LendingSystem.WebApi.Modules.Customers.Api
 
         private static async Task<IResult> Handle(
             [FromRoute] Guid id,
-            [FromQuery] double? latitude,
-            [FromQuery] double? longitude,
-            [FromQuery] int? durationInMinutes,
+            [FromBody] ReserveCustomerRequest request,
             ClaimsPrincipal claimsPrincipal,
             [FromServices] IMediator mediator,
             CancellationToken ct)
@@ -54,9 +58,10 @@ namespace LendingSystem.WebApi.Modules.Customers.Api
                 TenantId: tenantId,
                 CustomerId: id,
                 CollectorId: collectorId,
-                CollectorLatitude: latitude,
-                CollectorLongitude: longitude,
-                DurationInMinutes: durationInMinutes ?? 30
+                CollectorLatitude: request.Latitude,
+                CollectorLongitude: request.Longitude,
+                Confirm: request.Confirm ?? false,
+                DurationInMinutes: 30
             );
 
             var result = await mediator.Send(command, ct);
@@ -66,10 +71,14 @@ namespace LendingSystem.WebApi.Modules.Customers.Api
                 {
                     return Results.Conflict(new { Message = result.ErrorMessage });
                 }
+                if (result.ErrorType == ResultErrorType.NotFound)
+                {
+                    return Results.NotFound(new { Message = result.ErrorMessage });
+                }
                 return Results.BadRequest(new { Message = result.ErrorMessage });
             }
 
-            return Results.Ok(new { Message = "Cliente reservado correctamente para el cobro en ruta." });
+            return Results.Ok(result.Value);
         }
     }
 }
