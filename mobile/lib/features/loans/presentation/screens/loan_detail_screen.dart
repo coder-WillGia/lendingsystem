@@ -225,42 +225,291 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
     }
   }
 
-  void _showNavigationOptions(double lat, double lon) {
-    showModalBottomSheet(
+  Future<Map<String, dynamic>?> _previewReserveCustomer(String customerId, double myLat, double myLon) async {
+    try {
+      final secureStorage = ref.read(secureStorageProvider);
+      final token = await secureStorage.getAccessToken();
+
+      final response = await http.post(
+        Uri.parse('${AppConfig.apiUrl}/api/v1/tenant/customers/$customerId/reserve'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({
+          'latitude': myLat,
+          'longitude': myLon,
+          'confirm': false,
+        }),
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body) as Map<String, dynamic>;
+      } else {
+        String errorMsg = 'No se pudo obtener la previsualización de la ruta.';
+        try {
+          final data = jsonDecode(response.body);
+          if (data is Map && data.containsKey('message')) {
+            errorMsg = data['message'].toString();
+          } else if (data is Map && data.containsKey('Message')) {
+            errorMsg = data['Message'].toString();
+          }
+        } catch (_) {}
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(errorMsg), backgroundColor: Colors.redAccent),
+          );
+        }
+        return null;
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error de conexión: $e')),
+        );
+      }
+      return null;
+    }
+  }
+
+  Future<bool> _reserveCustomer(String customerId, double myLat, double myLon) async {
+    setState(() => _isLoadingActiveRoute = true);
+    try {
+      final secureStorage = ref.read(secureStorageProvider);
+      final token = await secureStorage.getAccessToken();
+
+      final response = await http.post(
+        Uri.parse('${AppConfig.apiUrl}/api/v1/tenant/customers/$customerId/reserve'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({
+          'latitude': myLat,
+          'longitude': myLon,
+          'confirm': true,
+        }),
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        return true;
+      } else {
+        String errorMsg = 'No se pudo reservar el cliente.';
+        try {
+          final data = jsonDecode(response.body);
+          if (data is Map && data.containsKey('message')) {
+            errorMsg = data['message'].toString();
+          } else if (data is Map && data.containsKey('Message')) {
+            errorMsg = data['Message'].toString();
+          }
+        } catch (_) {}
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(errorMsg), backgroundColor: Colors.redAccent),
+          );
+        }
+        return false;
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error de conexión: $e')),
+        );
+      }
+      return false;
+    } finally {
+      if (mounted) {
+        setState(() => _isLoadingActiveRoute = false);
+      }
+    }
+  }
+
+  Future<void> _openGoogleMaps(double lat, double lon) async {
+    final url = Uri.parse('https://www.google.com/maps/search/?api=1&query=$lat,$lon');
+    try {
+      await launchUrl(url, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudo abrir Google Maps.')),
+        );
+      }
+    }
+  }
+
+  Future<void> _openWaze(double lat, double lon) async {
+    final url = Uri.parse('https://waze.com/ul?ll=$lat,$lon&navigate=yes');
+    try {
+      await launchUrl(url, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudo abrir Waze.')),
+        );
+      }
+    }
+  }
+
+  void _showNavigationOptions(double destLat, double destLon) async {
+    final isThisCustomerActiveRoute = _activeRoute != null && _activeRoute!['customerId'].toString() == widget.customerId;
+
+    showDialog(
       context: context,
-      backgroundColor: _cardColor,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) => SafeArea(
-        child: Column(
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: _cardColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: _borderColor),
+        ),
+        title: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Navegar al Cliente',
+              style: TextStyle(color: _textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              widget.fullName,
+              style: const TextStyle(color: _accentColor, fontWeight: FontWeight.w600, fontSize: 13),
+            ),
+          ],
+        ),
+        content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.map_outlined, color: _accentColor),
-              title: const Text('Abrir en Google Maps', style: TextStyle(color: _textPrimary)),
+              leading: const Icon(Icons.map_rounded, color: Colors.green),
+              title: const Text('Google Maps', style: TextStyle(color: _textPrimary, fontSize: 15)),
               onTap: () async {
-                Navigator.pop(context);
-                final url = Uri.parse('google.navigation:q=$lat,$lon&mode=d');
-                if (await canLaunchUrl(url)) {
-                  await launchUrl(url);
+                Navigator.of(dialogContext).pop();
+                if (isThisCustomerActiveRoute) {
+                  _openGoogleMaps(destLat, destLon);
                 } else {
-                  final webUrl = 'https://www.google.com/maps/dir/?api=1&destination=$lat,$lon';
-                  await launchUrl(Uri.parse(webUrl), mode: LaunchMode.externalApplication);
+                  // Obtener ubicación actual para confirmar la ruta
+                  double myLat = 0.0;
+                  double myLon = 0.0;
+                  try {
+                    final position = await LocationPermissionService.getCurrentLocation();
+                    if (position != null) {
+                      myLat = position.latitude;
+                      myLon = position.longitude;
+                    }
+                  } catch (_) {}
+
+                  final preview = await _previewReserveCustomer(widget.customerId, myLat, myLon);
+                  if (preview != null && mounted) {
+                    final confirm = await showDialog<bool>(
+                      context: context,
+                      builder: (confirmCtx) => AlertDialog(
+                        backgroundColor: _cardColor,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                          side: const BorderSide(color: _borderColor),
+                        ),
+                        title: const Text(
+                          'Confirmar Ruta',
+                          style: TextStyle(color: _textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
+                        ),
+                        content: Text(
+                          preview['message'] ?? '¿Deseas iniciar la ruta a este cliente?',
+                          style: const TextStyle(color: _textPrimary, fontSize: 14),
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.of(confirmCtx).pop(false),
+                            child: const Text('Cancelar', style: TextStyle(color: _textSecondary)),
+                          ),
+                          ElevatedButton(
+                            onPressed: () => Navigator.of(confirmCtx).pop(true),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: _accentColor,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                            child: const Text('Aceptar'),
+                          ),
+                        ],
+                      ),
+                    );
+
+                    if (confirm == true && mounted) {
+                      final reserved = await _reserveCustomer(widget.customerId, myLat, myLon);
+                      if (reserved && mounted) {
+                        _openGoogleMaps(destLat, destLon);
+                        _fetchActiveRoute(silent: false);
+                      }
+                    }
+                  }
                 }
               },
             ),
+            const Divider(color: _borderColor, height: 1),
             ListTile(
-              leading: const Icon(Icons.directions_car_outlined, color: _accentColor),
-              title: const Text('Abrir en Waze', style: TextStyle(color: _textPrimary)),
+              leading: const Icon(Icons.navigation_rounded, color: Colors.blueAccent),
+              title: const Text('Waze', style: TextStyle(color: _textPrimary, fontSize: 15)),
               onTap: () async {
-                Navigator.pop(context);
-                final url = Uri.parse('waze://?ll=$lat,$lon&navigate=yes');
-                if (await canLaunchUrl(url)) {
-                  await launchUrl(url);
+                Navigator.of(dialogContext).pop();
+                if (isThisCustomerActiveRoute) {
+                  _openWaze(destLat, destLon);
                 } else {
-                  final webUrl = 'https://waze.com/ul?ll=$lat,$lon&navigate=yes';
-                  await launchUrl(Uri.parse(webUrl), mode: LaunchMode.externalApplication);
+                  // Obtener ubicación actual para confirmar la ruta
+                  double myLat = 0.0;
+                  double myLon = 0.0;
+                  try {
+                    final position = await LocationPermissionService.getCurrentLocation();
+                    if (position != null) {
+                      myLat = position.latitude;
+                      myLon = position.longitude;
+                    }
+                  } catch (_) {}
+
+                  final preview = await _previewReserveCustomer(widget.customerId, myLat, myLon);
+                  if (preview != null && mounted) {
+                    final confirm = await showDialog<bool>(
+                      context: context,
+                      builder: (confirmCtx) => AlertDialog(
+                        backgroundColor: _cardColor,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                          side: const BorderSide(color: _borderColor),
+                        ),
+                        title: const Text(
+                          'Confirmar Ruta',
+                          style: TextStyle(color: _textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
+                        ),
+                        content: Text(
+                          preview['message'] ?? '¿Deseas iniciar la ruta a este cliente?',
+                          style: const TextStyle(color: _textPrimary, fontSize: 14),
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.of(confirmCtx).pop(false),
+                            child: const Text('Cancelar', style: TextStyle(color: _textSecondary)),
+                          ),
+                          ElevatedButton(
+                            onPressed: () => Navigator.of(confirmCtx).pop(true),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: _accentColor,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                            child: const Text('Aceptar'),
+                          ),
+                        ],
+                      ),
+                    );
+
+                    if (confirm == true && mounted) {
+                      final reserved = await _reserveCustomer(widget.customerId, myLat, myLon);
+                      if (reserved && mounted) {
+                        _openWaze(destLat, destLon);
+                        _fetchActiveRoute(silent: false);
+                      }
+                    }
+                  }
                 }
               },
             ),
