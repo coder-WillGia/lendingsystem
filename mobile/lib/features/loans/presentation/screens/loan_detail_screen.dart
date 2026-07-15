@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/storage/secure_storage_service.dart';
@@ -28,6 +29,8 @@ class LoanDetailScreen extends ConsumerStatefulWidget {
 class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
   bool _isLoadingLoans = false;
   bool _isLoadingSchedule = false;
+  bool _isLoadingCustomerDetail = false;
+  bool _isLoadingActiveRoute = false;
   String? _errorMessage;
 
   List<dynamic> _customerLoans = [];
@@ -35,6 +38,10 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
   Map<String, dynamic>? _loanSchedule;
   List<dynamic> _installments = [];
   bool _isDropdownOpen = false;
+
+  Map<String, dynamic>? _customerDetail;
+  Map<String, dynamic>? _activeRoute;
+  late ScrollController _gridScrollController;
 
   static const Color _bgColor = AppColors.bgColor;
   static const Color _cardColor = AppColors.cardColor;
@@ -46,7 +53,221 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
   @override
   void initState() {
     super.initState();
-    _loadLoans();
+    _gridScrollController = ScrollController();
+    _loadInitialData();
+  }
+
+  @override
+  void dispose() {
+    _gridScrollController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadInitialData() async {
+    await Future.wait([
+      _fetchCustomerDetail(),
+      _fetchActiveRoute(silent: false),
+      _loadLoans(),
+    ]);
+  }
+
+  Future<void> _fetchCustomerDetail() async {
+    setState(() => _isLoadingCustomerDetail = true);
+    try {
+      final secureStorage = ref.read(secureStorageProvider);
+      final token = await secureStorage.getAccessToken();
+
+      final response = await http.get(
+        Uri.parse('${AppConfig.apiUrl}/api/v1/tenant/customers/${widget.customerId}'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        setState(() {
+          _customerDetail = data as Map<String, dynamic>;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error loading customer details: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isLoadingCustomerDetail = false);
+      }
+    }
+  }
+
+  Future<void> _fetchActiveRoute({bool silent = true}) async {
+    if (!silent) {
+      setState(() => _isLoadingActiveRoute = true);
+    }
+    try {
+      double? lat;
+      double? lon;
+      try {
+        final position = await LocationPermissionService.getCurrentLocation();
+        if (position != null) {
+          lat = position.latitude;
+          lon = position.longitude;
+        }
+      } catch (_) {}
+
+      final secureStorage = ref.read(secureStorageProvider);
+      final token = await secureStorage.getAccessToken();
+
+      String urlStr = '${AppConfig.apiUrl}/api/v1/tenant/customers/active-route';
+      if (lat != null && lon != null) {
+        urlStr += '?latitude=$lat&longitude=$lon';
+      }
+
+      final response = await http.get(
+        Uri.parse(urlStr),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        final bodyText = response.body;
+        if (bodyText.isEmpty || bodyText == 'null') {
+          setState(() {
+            _activeRoute = null;
+          });
+        } else {
+          final data = jsonDecode(bodyText);
+          setState(() {
+            _activeRoute = data as Map<String, dynamic>;
+          });
+        }
+      } else {
+        setState(() {
+          _activeRoute = null;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error loading active route: $e');
+    } finally {
+      if (mounted && !silent) {
+        setState(() => _isLoadingActiveRoute = false);
+      }
+    }
+  }
+
+  Future<void> _requestRemotePermission() async {
+    setState(() => _isLoadingActiveRoute = true);
+    try {
+      final secureStorage = ref.read(secureStorageProvider);
+      final token = await secureStorage.getAccessToken();
+
+      final response = await http.post(
+        Uri.parse('${AppConfig.apiUrl}/api/v1/tenant/customers/${widget.customerId}/allow-remote'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Permiso de cobro remoto activado y ruta extendida.'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+        await _fetchActiveRoute(silent: false);
+      } else {
+        String errorMsg = 'No se pudo obtener el permiso remoto.';
+        try {
+          final data = jsonDecode(response.body);
+          if (data is Map && data.containsKey('message')) {
+            errorMsg = data['message'].toString();
+          }
+        } catch (_) {}
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(errorMsg),
+              backgroundColor: Colors.redAccent,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error de conexión: $e')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoadingActiveRoute = false);
+      }
+    }
+  }
+
+  Future<void> _makeCall(String phone) async {
+    final url = Uri.parse('tel:$phone');
+    if (await canLaunchUrl(url)) {
+      await launchUrl(url);
+    } else {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudo iniciar la llamada.')),
+        );
+      }
+    }
+  }
+
+  void _showNavigationOptions(double lat, double lon) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: _cardColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.map_outlined, color: _accentColor),
+              title: const Text('Abrir en Google Maps', style: TextStyle(color: _textPrimary)),
+              onTap: () async {
+                Navigator.pop(context);
+                final url = Uri.parse('google.navigation:q=$lat,$lon&mode=d');
+                if (await canLaunchUrl(url)) {
+                  await launchUrl(url);
+                } else {
+                  final webUrl = 'https://www.google.com/maps/dir/?api=1&destination=$lat,$lon';
+                  await launchUrl(Uri.parse(webUrl), mode: LaunchMode.externalApplication);
+                }
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.directions_car_outlined, color: _accentColor),
+              title: const Text('Abrir en Waze', style: TextStyle(color: _textPrimary)),
+              onTap: () async {
+                Navigator.pop(context);
+                final url = Uri.parse('waze://?ll=$lat,$lon&navigate=yes');
+                if (await canLaunchUrl(url)) {
+                  await launchUrl(url);
+                } else {
+                  final webUrl = 'https://waze.com/ul?ll=$lat,$lon&navigate=yes';
+                  await launchUrl(Uri.parse(webUrl), mode: LaunchMode.externalApplication);
+                }
+              },
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _loadLoans() async {
@@ -167,6 +388,7 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
           _loanSchedule = data;
           _installments = data['installments']?['items'] ?? [];
         });
+        _scrollToFirstUnpaid();
       } else {
         setState(() {
           _errorMessage = 'Error al cargar cronograma: ${response.statusCode}';
@@ -181,6 +403,27 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
         setState(() => _isLoadingSchedule = false);
       }
     }
+  }
+
+  void _scrollToFirstUnpaid() {
+    if (_installments.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_gridScrollController.hasClients) {
+        final firstUnpaidIndex = _installments.indexWhere((inst) => inst['status'] != 'Paid');
+        if (firstUnpaidIndex != -1) {
+          final row = firstUnpaidIndex ~/ 6;
+          const itemHeight = 56.0;
+          const spacing = 8.0;
+          final targetOffset = row * (itemHeight + spacing);
+          
+          _gridScrollController.animateTo(
+            targetOffset,
+            duration: const Duration(milliseconds: 400),
+            curve: Curves.easeInOut,
+          );
+        }
+      }
+    });
   }
 
   void _selectLoan(Map<String, dynamic> loan) {
@@ -769,10 +1012,158 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
                                   ),
                                 ],
                               ),
+                              const Divider(color: _borderColor, height: 24),
+                              Row(
+                                children: [
+                                  // Botón Llamar
+                                  Expanded(
+                                    child: OutlinedButton.icon(
+                                      onPressed: (!_isLoadingCustomerDetail && _customerDetail != null && _customerDetail!['phoneNumber'] != null && _customerDetail!['phoneNumber'].toString().isNotEmpty)
+                                          ? () => _makeCall(_customerDetail!['phoneNumber'].toString())
+                                          : null,
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: _accentColor,
+                                        side: const BorderSide(color: _borderColor, width: 1),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                        padding: const EdgeInsets.symmetric(vertical: 8),
+                                      ),
+                                      icon: const Icon(Icons.phone_rounded, size: 14),
+                                      label: const Text('Llamar', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  // Botón Navegar
+                                  Expanded(
+                                    child: OutlinedButton.icon(
+                                      onPressed: (!_isLoadingCustomerDetail && _customerDetail != null && _customerDetail!['latitude'] != null && _customerDetail!['longitude'] != null)
+                                          ? () => _showNavigationOptions(
+                                                _customerDetail!['latitude'] as double,
+                                                _customerDetail!['longitude'] as double,
+                                              )
+                                          : null,
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: _accentColor,
+                                        side: const BorderSide(color: _borderColor, width: 1),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                        padding: const EdgeInsets.symmetric(vertical: 8),
+                                      ),
+                                      icon: const Icon(Icons.navigation_rounded, size: 14),
+                                      label: const Text('Navegar', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  // Botón Refinanciar (Placeholder)
+                                  Expanded(
+                                    child: OutlinedButton.icon(
+                                      onPressed: () {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(
+                                            content: Text('Funcionalidad en desarrollo: Refinanciación de cuotas próximamente.'),
+                                            backgroundColor: Colors.orange,
+                                          ),
+                                        );
+                                      },
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: Colors.orange,
+                                        side: BorderSide(color: Colors.orange.withAlpha(60), width: 1),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                        padding: const EdgeInsets.symmetric(vertical: 8),
+                                      ),
+                                      icon: const Icon(Icons.autorenew_rounded, size: 14),
+                                      label: const Text('Refinanciar', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ],
                           ),
                         ),
                         const SizedBox(height: 24),
+
+                        // --- BANNER DE ADVERTENCIA DE RUTA Y PROXIMIDAD ---
+                        (() {
+                          final isThisCustomerActiveRoute = _activeRoute != null && _activeRoute!['customerId'].toString() == widget.customerId;
+                          final canCollect = isThisCustomerActiveRoute && _activeRoute!['canCollectPayment'] == true;
+                          final requiresOverride = isThisCustomerActiveRoute && _activeRoute!['requiresRemotePaymentOverride'] == true;
+
+                          if (canCollect) {
+                            return const SizedBox.shrink();
+                          }
+
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: 20),
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: requiresOverride ? Colors.orange.withAlpha(20) : Colors.redAccent.withAlpha(15),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: requiresOverride ? Colors.orange.withAlpha(80) : Colors.redAccent.withAlpha(60),
+                                width: 1.5,
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      requiresOverride ? Icons.warning_amber_rounded : Icons.lock_outline_rounded,
+                                      color: requiresOverride ? Colors.orange : Colors.redAccent,
+                                      size: 20,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      requiresOverride ? 'Cobro fuera de rango' : 'Cobro bloqueado',
+                                      style: TextStyle(
+                                        color: requiresOverride ? Colors.orange.shade700 : Colors.redAccent,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  requiresOverride
+                                      ? 'Estás a más de 100 metros del domicilio del cliente. Para habilitar los cobros, solicita un permiso de cobro remoto temporal.'
+                                      : 'No tienes una ruta activa vigente iniciada hacia este cliente. Para registrar pagos, debes iniciar la ruta desde "Clientes Cercanos".',
+                                  style: const TextStyle(
+                                    color: _textPrimary,
+                                    fontSize: 12,
+                                    height: 1.4,
+                                  ),
+                                ),
+                                if (requiresOverride) ...[
+                                  const SizedBox(height: 12),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    height: 36,
+                                    child: ElevatedButton.icon(
+                                      onPressed: _isLoadingActiveRoute ? null : () => _requestRemotePermission(),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.orange,
+                                        foregroundColor: Colors.white,
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                        elevation: 0,
+                                      ),
+                                      icon: _isLoadingActiveRoute
+                                          ? const SizedBox(
+                                              width: 14,
+                                              height: 14,
+                                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                                            )
+                                          : const Icon(Icons.vpn_key_rounded, size: 14),
+                                      label: const Text(
+                                        'Solicitar Permiso Remoto',
+                                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          );
+                        }()),
 
                         // --- CUADRÍCULA EN FILAS DE SEIS ---
                         const Text(
@@ -804,103 +1195,113 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
                                 ),
                               ),
                             )
-                            : GridView.builder(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              gridDelegate:
-                                  const SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: 6,
-                                    crossAxisSpacing: 8,
-                                    mainAxisSpacing: 8,
-                                    childAspectRatio: 1.0,
-                                  ),
-                              itemCount: _installments.length,
-                              itemBuilder: (context, idx) {
-                                final inst = _installments[idx];
-                                final isPaid = inst['status'] == 'Paid';
+                            : ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxHeight: 280,
+                                ),
+                                child: GridView.builder(
+                                  controller: _gridScrollController,
+                                  shrinkWrap: true,
+                                  physics: const BouncingScrollPhysics(),
+                                  gridDelegate:
+                                      const SliverGridDelegateWithFixedCrossAxisCount(
+                                        crossAxisCount: 6,
+                                        crossAxisSpacing: 8,
+                                        mainAxisSpacing: 8,
+                                        childAspectRatio: 1.0,
+                                      ),
+                                  itemCount: _installments.length,
+                                  itemBuilder: (context, idx) {
+                                    final inst = _installments[idx];
+                                    final isPaid = inst['status'] == 'Paid';
 
-                                // Comprobar si está vencido
-                                bool isOverdue = false;
-                                try {
-                                  final dueDate = DateTime.parse(
-                                    inst['dueDate'],
-                                  );
-                                  final now = DateTime.now();
-                                  final today = DateTime(
-                                    now.year,
-                                    now.month,
-                                    now.day,
-                                  );
-                                  if (!isPaid && dueDate.isBefore(today)) {
-                                    isOverdue = true;
-                                  }
-                                } catch (_) {}
+                                    // Comprobar si está vencido
+                                    bool isOverdue = false;
+                                    try {
+                                      final dueDate = DateTime.parse(
+                                        inst['dueDate'],
+                                      );
+                                      final now = DateTime.now();
+                                      final today = DateTime(
+                                        now.year,
+                                        now.month,
+                                        now.day,
+                                      );
+                                      if (!isPaid && dueDate.isBefore(today)) {
+                                        isOverdue = true;
+                                      }
+                                    } catch (_) {}
 
-                                return GestureDetector(
-                                  onTap:
-                                      isPaid
+                                    final isThisCustomerActiveRoute = _activeRoute != null && _activeRoute!['customerId'].toString() == widget.customerId;
+                                    final canCollect = isThisCustomerActiveRoute && _activeRoute!['canCollectPayment'] == true;
+
+                                    return GestureDetector(
+                                      onTap: isPaid
                                           ? null
-                                          : () => _processPayment(
-                                            inst['installmentNumber'] ??
-                                                (idx + 1),
-                                            double.tryParse(
-                                                  inst['amount'].toString(),
-                                                ) ??
-                                                0.0,
-                                          ),
-                                  child: Container(
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      color:
-                                          isPaid
+                                          : () {
+                                              if (!canCollect) {
+                                                ScaffoldMessenger.of(context).showSnackBar(
+                                                  const SnackBar(
+                                                    content: Text('⚠️ Cobro Bloqueado: Debes iniciar la ruta y estar a menos de 100 metros del domicilio.'),
+                                                    backgroundColor: Colors.redAccent,
+                                                  ),
+                                                );
+                                                return;
+                                              }
+                                              _processPayment(
+                                                inst['installmentNumber'] ?? (idx + 1),
+                                                double.tryParse(inst['amount'].toString()) ?? 0.0,
+                                              );
+                                            },
+                                      child: Container(
+                                        alignment: Alignment.center,
+                                        decoration: BoxDecoration(
+                                          color: isPaid
                                               ? Colors.green.withAlpha(200)
                                               : isOverdue
-                                              ? Colors.redAccent.withAlpha(40)
-                                              : _cardColor,
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                        color:
-                                            isPaid
+                                                  ? Colors.redAccent.withAlpha(40)
+                                                  : (canCollect ? _cardColor : Colors.grey.withAlpha(20)),
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: isPaid
                                                 ? Colors.green
                                                 : isOverdue
-                                                ? Colors.redAccent
-                                                : _borderColor,
-                                        width: 1.5,
+                                                    ? Colors.redAccent
+                                                    : (canCollect ? _borderColor : _borderColor.withAlpha(60)),
+                                            width: 1.5,
+                                          ),
+                                        ),
+                                        child: Column(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          children: [
+                                            Text(
+                                              _formatDueDate(inst['dueDate'] ?? ''),
+                                              style: TextStyle(
+                                                color: isPaid
+                                                    ? Colors.white
+                                                    : (canCollect ? _textSecondary : _textSecondary.withAlpha(80)),
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              '#${inst['installmentNumber']}',
+                                              style: TextStyle(
+                                                color: isPaid
+                                                    ? Colors.white
+                                                    : (canCollect ? _textPrimary : _textPrimary.withAlpha(80)),
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Text(
-                                          _formatDueDate(inst['dueDate'] ?? ''),
-                                          style: TextStyle(
-                                            color:
-                                                isPaid
-                                                    ? Colors.white
-                                                    : _textSecondary,
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          '#${inst['installmentNumber']}',
-                                          style: TextStyle(
-                                            color:
-                                                isPaid
-                                                    ? Colors.white
-                                                    : _textPrimary,
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
+                                    );
+                                  },
+                                ),
+                              ),
                       ],
                     ),
                   ),
