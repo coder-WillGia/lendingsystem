@@ -565,6 +565,43 @@ namespace LendingSystem.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("LendingSystem.Core.Modules.CashMovements.Domain.Entities.CashBoxSettings", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<decimal>("DefaultOpeningAmount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("default_opening_amount");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_cash_box_settings_tenant");
+
+                    b.ToTable("cash_box_settings", (string)null);
+                });
+
             modelBuilder.Entity("LendingSystem.Core.Modules.CashMovements.Domain.Entities.CashMovement", b =>
                 {
                     b.Property<Guid>("Id")
@@ -627,6 +664,66 @@ namespace LendingSystem.Infrastructure.Migrations
                         {
                             t.HasComment("Registro de movimientos de caja chica, transferencias de dinero o rendición de cuentas.");
                         });
+                });
+
+            modelBuilder.Entity("LendingSystem.Core.Modules.CashMovements.Domain.Entities.CollectorCashSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<Guid>("CollectorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("collector_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<decimal?>("DeclaredCash")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("declared_cash");
+
+                    b.Property<decimal?>("Difference")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("difference");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text")
+                        .HasColumnName("notes");
+
+                    b.Property<DateTime>("OpenedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("opened_at");
+
+                    b.Property<decimal>("StartingCash")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("starting_cash");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("collector_cash_sessions", (string)null);
                 });
 
             modelBuilder.Entity("LendingSystem.Core.Modules.CollectorAppCredentials.Domain.Entities.CollectorAppCredential", b =>
@@ -922,6 +1019,65 @@ namespace LendingSystem.Infrastructure.Migrations
                     b.ToTable("customers", null, t =>
                         {
                             t.HasComment("Almacena los clientes o prestatarios de la plataforma.");
+                        });
+                });
+
+            modelBuilder.Entity("LendingSystem.Core.Modules.Customers.Domain.CustomerReservation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("AllowRemotePayment")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("allow_remote_payment")
+                        .HasComment("Indica si se permite cobro remoto omitiendo validación de proximidad.");
+
+                    b.Property<Guid>("CollectorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("collector_id")
+                        .HasComment("Identificador del cobrador que reservó al cliente.");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id")
+                        .HasComment("Identificador del cliente reservado.");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at")
+                        .HasComment("Fecha y hora en la que expira la reserva (ej: +30 minutos).");
+
+                    b.Property<DateTime>("ReservedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reserved_at")
+                        .HasComment("Fecha y hora exacta en la que se inició la reserva.");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasComment("Identificador de la empresa (tenant) a la que pertenece la reserva.");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "CollectorId");
+
+                    b.HasIndex("TenantId", "CustomerId");
+
+                    b.ToTable("customer_reservations", null, t =>
+                        {
+                            t.HasComment("Almacena las reservas temporales de clientes para cobro en ruta.");
                         });
                 });
 
