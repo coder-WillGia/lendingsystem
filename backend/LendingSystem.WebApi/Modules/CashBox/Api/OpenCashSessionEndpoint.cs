@@ -34,7 +34,8 @@ namespace LendingSystem.WebApi.Modules.CashBox.Api
         /// Datos requeridos para aperturar la caja del cobrador.
         /// </summary>
         /// <param name="CollectorId">ID del cobrador al que se le abrirá la caja.</param>
-        public record OpenCashSessionRequest(Guid? CollectorId);
+        /// <param name="StartingCash">Monto de apertura. Opcional: si se omite, se usa el configurado en cash_box_settings.</param>
+        public record OpenCashSessionRequest(Guid? CollectorId, decimal? StartingCash);
 
         private static async Task<IResult> Handle(
             OpenCashSessionRequest? request,
@@ -81,12 +82,23 @@ namespace LendingSystem.WebApi.Modules.CashBox.Api
                 });
             }
 
-            // 6. Obtener el monto de apertura predeterminado configurado para el tenant
-            var cashSettings = await dbContext.CashBoxSettings
-                .AsNoTracking()
-                .FirstOrDefaultAsync(s => s.TenantId == tenantId, ct);
+            // 6. Determinar monto de apertura:
+            //    - Si el admin envió un valor válido (>= 0) en el body, se usa ese (override manual).
+            //    - Si no, se lee de cash_box_settings; y si tampoco existe, se usa el default de 500.
+            decimal startingCash;
 
-            decimal startingCash = cashSettings?.DefaultOpeningAmount ?? 500m;
+            if (request.StartingCash.HasValue && request.StartingCash.Value >= 0)
+            {
+                // Override manual del administrador
+                startingCash = request.StartingCash.Value;
+            }
+            else
+            {
+                var cashSettings = await dbContext.CashBoxSettings
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(s => s.TenantId == tenantId, ct);
+                startingCash = cashSettings?.DefaultOpeningAmount ?? 500m;
+            }
 
             // 7. Crear y guardar la nueva sesión de caja
             var newSession = new CollectorCashSession(tenantId, request.CollectorId.Value, startingCash);

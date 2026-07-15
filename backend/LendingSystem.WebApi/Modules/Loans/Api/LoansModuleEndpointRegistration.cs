@@ -9,6 +9,9 @@ namespace LendingSystem.WebApi.Modules.Loans.Api
             new CreateLoanEndpoint().MapEndpoint(app);
             new SimulateLoanEndpoint().MapEndpoint(app);
             new GetLoanConfigurationsEndpoint().MapEndpoint(app);
+            new CreateLoanConfigurationEndpoint().MapEndpoint(app);
+            new UpdateLoanConfigurationEndpoint().MapEndpoint(app);
+            new DeleteLoanConfigurationEndpoint().MapEndpoint(app);
             new GetTenantLoansEndpoint().MapEndpoint(app);
             new GetLoanScheduleEndpoint().MapEndpoint(app);
             new GetActiveLoansByCustomerEndpoint().MapEndpoint(app);

@@ -339,6 +339,7 @@
 
     // Binds de Modales
     private decimal openStartingCash = 500.00m;
+    private decimal configuredOpeningAmount = 500.00m;
     private decimal closeDeclaredCash = 0.00m;
     private string closeNotes = string.Empty;
 
@@ -357,7 +358,30 @@
             return;
         }
 
-        await LoadSummaryData();
+        // Cargar configuración y resumen en paralelo
+        await Task.WhenAll(LoadCashSettings(), LoadSummaryData());
+    }
+
+    private async Task LoadCashSettings()
+    {
+        try
+        {
+            var response = await Api.GetAsync("api/v1/tenant/cashbox/settings");
+            if (response.IsSuccessStatusCode)
+            {
+                var settings = await response.Content.ReadFromJsonAsync<CashBoxSettingsResponse>();
+                if (settings != null)
+                {
+                    configuredOpeningAmount = settings.DefaultOpeningAmount;
+                    openStartingCash = settings.DefaultOpeningAmount;
+                }
+            }
+        }
+        catch
+        {
+            // Si falla, usamos el default de 500
+            configuredOpeningAmount = 500.00m;
+        }
     }
 
     private async Task LoadSummaryData()
@@ -418,7 +442,8 @@
     private void OpenOpenBoxModal(CollectorCashSummaryItem item)
     {
         selectedCollector = item;
-        openStartingCash = 500.00m;
+        // Pre-rellenar con el monto configurado en cash_box_settings (editable por el admin)
+        openStartingCash = configuredOpeningAmount;
         showOpenBoxModal = true;
     }
 
@@ -719,5 +744,14 @@
     private sealed class ErrorResponse
     {
         public string? Message { get; set; }
+    }
+
+    private sealed class CashBoxSettingsResponse
+    {
+        public Guid TenantId { get; set; }
+        public decimal DefaultOpeningAmount { get; set; }
+        public bool IsConfigured { get; set; }
+        public Guid? UpdatedByUserId { get; set; }
+        public DateTime? UpdatedAt { get; set; }
     }
 }

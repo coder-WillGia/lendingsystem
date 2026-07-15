@@ -1,0 +1,296 @@
+.page-shell {
+    max-width: 1180px;
+    margin: 0 auto;
+    display: grid;
+    gap: 1.5rem;
+    font-family: 'Outfit', sans-serif;
+}
+
+.section-hero,
+.content-card,
+.modal-card {
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid rgba(131, 146, 184, 0.16);
+    box-shadow: 0 20px 45px rgba(64, 76, 115, 0.07);
+}
+
+.section-hero {
+    border-radius: 28px;
+    padding: 1.7rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    background:
+        radial-gradient(circle at top right, rgba(79, 70, 229, 0.10), transparent 26%),
+        rgba(255, 255, 255, 0.96);
+}
+
+.section-kicker {
+    display: inline-flex;
+    padding: 0.45rem 0.8rem;
+    border-radius: 999px;
+    background: rgba(79, 70, 229, 0.08);
+    color: #4338ca;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.section-hero h1 {
+    margin: 0.85rem 0 0.45rem;
+    font-size: clamp(2rem, 3vw, 2.6rem);
+    color: var(--text-primary);
+    letter-spacing: -0.05em;
+}
+
+.section-hero p {
+    margin: 0;
+    max-width: 700px;
+    color: var(--text-secondary);
+}
+
+.content-card {
+    border-radius: 28px;
+    overflow: hidden;
+    padding: 2.2rem;
+}
+
+.card-header-area {
+    margin-bottom: 1.8rem;
+}
+
+.card-header-area h2 {
+    margin: 0 0 0.45rem 0;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.card-header-area p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    line-height: 1.45;
+}
+
+/* Horizontal card specifically matching design requirements */
+.form-layout-inline {
+    display: flex;
+    align-items: flex-end;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+    background: rgba(247, 249, 252, 0.85);
+    border: 1px solid rgba(131, 146, 184, 0.14);
+    border-radius: 20px;
+    padding: 1.75rem;
+    max-width: 720px;
+    margin-top: 1rem;
+}
+
+.field-group {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.field-group label {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    font-weight: 700;
+}
+
+.field-input {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.98);
+    border: 1px solid rgba(131, 146, 184, 0.18);
+    border-radius: 14px;
+    padding: 0.8rem 1rem;
+    font-size: 0.95rem;
+    color: var(--text-primary);
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.field-input:focus {
+    outline: none;
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+}
+
+.input-with-symbol {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.input-symbol-prefix {
+    position: absolute;
+    left: 14px;
+    font-weight: 700;
+    color: var(--text-muted);
+    pointer-events: none;
+    font-size: 0.92rem;
+    z-index: 1;
+}
+
+.input-symbol-suffix {
+    position: absolute;
+    right: 14px;
+    font-weight: 700;
+    color: var(--text-muted);
+    pointer-events: none;
+    font-size: 0.92rem;
+    z-index: 1;
+}
+
+.primary-btn {
+    border: none;
+    background: linear-gradient(135deg, #4338ca 0%, #6366f1 100%);
+    color: #fff;
+    padding: 0.85rem 1.75rem;
+    border-radius: 14px;
+    font-weight: 700;
+    box-shadow: 0 10px 22px rgba(79, 70, 229, 0.18);
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s;
+}
+
+.primary-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 24px rgba(79, 70, 229, 0.24);
+}
+
+.primary-btn:disabled, .danger-btn:disabled, .secondary-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+.danger-btn {
+    border: none;
+    background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%);
+    color: #fff;
+    padding: 0.85rem 1.5rem;
+    border-radius: 14px;
+    font-weight: 700;
+    box-shadow: 0 10px 22px rgba(239, 68, 68, 0.18);
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.danger-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 24px rgba(239, 68, 68, 0.24);
+}
+
+.secondary-btn {
+    border: 1px solid rgba(131, 146, 184, 0.24);
+    background: rgba(244, 247, 255, 0.94);
+    color: #334155;
+    padding: 0.85rem 1.5rem;
+    border-radius: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.secondary-btn:hover:not(:disabled) {
+    background: #fff;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 16px rgba(64, 76, 115, 0.08);
+}
+
+/* Modal styles */
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(8px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.modal-card {
+    background: #fff;
+    border-radius: 24px;
+    width: 100%;
+    max-width: 480px;
+    padding: 1.75rem;
+    box-shadow: 0 25px 60px rgba(15, 23, 42, 0.15);
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.25rem;
+}
+
+.modal-header h3 {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.icon-close {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 1.6rem;
+    cursor: pointer;
+}
+
+.modal-body {
+    margin-bottom: 1.5rem;
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+}
+
+.loading-state, .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem;
+    color: var(--text-secondary);
+    text-align: center;
+}
+
+.loader {
+    width: 32px;
+    height: 32px;
+    border: 3px solid rgba(79, 70, 229, 0.1);
+    border-top-color: var(--accent-primary);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-bottom: 1rem;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.info-banner-details {
+    margin-top: 1rem;
+    padding: 0.85rem 1rem;
+    background: rgba(79, 70, 229, 0.04);
+    border-left: 3px solid var(--accent-primary);
+    border-radius: 0 10px 10px 0;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
