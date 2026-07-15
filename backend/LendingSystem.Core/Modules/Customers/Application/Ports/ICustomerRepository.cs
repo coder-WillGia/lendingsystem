@@ -60,6 +60,8 @@ namespace LendingSystem.Core.Modules.Customers.Application.Ports
 
         Task<CustomerReservation?> GetActiveReservationAsync(Guid tenantId, Guid customerId, CancellationToken ct);
         Task<CustomerReservation?> GetActiveReservationForCollectorAsync(Guid tenantId, Guid collectorId, CancellationToken ct);
+        Task<CustomerReservation?> GetRecentReservationForCollectorAsync(Guid tenantId, Guid collectorId, CancellationToken ct);
+        Task<ActiveRouteDetail?> GetActiveRouteForCollectorAsync(Guid tenantId, Guid collectorId, CancellationToken ct);
         Task AddReservationAsync(CustomerReservation reservation, CancellationToken ct);
         void DeleteReservation(CustomerReservation reservation);
     }

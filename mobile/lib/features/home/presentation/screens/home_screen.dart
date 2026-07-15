@@ -1,13 +1,19 @@
 // features/home/presentation/screens/home_screen.dart
+import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
+import 'package:url_launcher/url_launcher.dart';
 import 'package:lendingsystem_mobile/features/auth/application/auth_controller.dart';
 import 'package:lendingsystem_mobile/features/auth/application/auth_state.dart';
+import '../../../../core/config/app_config.dart';
+import '../../../../core/storage/secure_storage_service.dart';
 import '../../../../core/routing/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   static const Color _bgColor = AppColors.bgColor; 
@@ -18,7 +24,226 @@ class HomeScreen extends ConsumerWidget {
   static const Color _textSecondary = AppColors.textSecondary;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  Map<String, dynamic>? _activeRoute;
+  bool _loadingRoute = false;
+  Timer? _refreshTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    // Carga inicial al entrar al Home
+    _fetchActiveRoute();
+    // Temporizador de refresco en segundo plano cada 15 segundos para mantener actualizado el tiempo remanente
+    _refreshTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+      _fetchActiveRoute(silent: true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    super.dispose();
+  }
+
+  /// Consulta el endpoint en el backend para saber si el cobrador tiene una ruta activa
+  Future<void> _fetchActiveRoute({bool silent = false}) async {
+    if (!silent) {
+      setState(() => _loadingRoute = true);
+    }
+    try {
+      final secureStorage = ref.read(secureStorageProvider);
+      final token = await secureStorage.getAccessToken();
+
+      final response = await http.get(
+        Uri.parse('${AppConfig.apiUrl}/api/v1/tenant/customers/active-route'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        final bodyText = response.body;
+        if (bodyText.isEmpty || bodyText == 'null') {
+          if (mounted) {
+            setState(() {
+              _activeRoute = null;
+            });
+          }
+        } else {
+          final data = jsonDecode(bodyText);
+          if (mounted) {
+            setState(() {
+              _activeRoute = data as Map<String, dynamic>;
+            });
+          }
+        }
+      } else {
+        if (mounted) {
+          setState(() {
+            _activeRoute = null;
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Error al consultar ruta activa: $e');
+    } finally {
+      if (mounted && !silent) {
+        setState(() => _loadingRoute = false);
+      }
+    }
+  }
+
+  /// Abre la marcación telefónica directa del celular
+  Future<void> _makePhoneCall(String phoneNumber) async {
+    final Uri launchUri = Uri(
+      scheme: 'tel',
+      path: phoneNumber,
+    );
+    try {
+      if (await canLaunchUrl(launchUri)) {
+        await launchUrl(launchUri);
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('No se pudo iniciar la llamada.')),
+          );
+        }
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Error al intentar realizar la llamada.')),
+        );
+      }
+    }
+  }
+
+  /// Cancela o libera la reserva activa actual en el backend
+  Future<void> _releaseActiveRoute(String customerId) async {
+    setState(() => _loadingRoute = true);
+    try {
+      final secureStorage = ref.read(secureStorageProvider);
+      final token = await secureStorage.getAccessToken();
+
+      final response = await http.delete(
+        Uri.parse('${AppConfig.apiUrl}/api/v1/tenant/customers/$customerId/reserve'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Reserva de ruta cancelada. El cliente ahora está libre.'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+        _fetchActiveRoute();
+      } else {
+        String errorMsg = 'No se pudo cancelar la ruta.';
+        try {
+          final data = jsonDecode(response.body);
+          if (data is Map && data.containsKey('message')) {
+            errorMsg = data['message'].toString();
+          }
+        } catch (_) {}
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(errorMsg),
+              backgroundColor: Colors.redAccent,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error de conexión: $e')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _loadingRoute = false);
+      }
+    }
+  }
+
+  /// Abre las opciones de navegación (Google Maps / Waze) directamente desde la tarjeta del dashboard
+  void _openMapNavigation(double lat, double lon) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: HomeScreen._cardColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: HomeScreen._borderColor),
+        ),
+        title: const Text(
+          'Reabrir Navegación',
+          style: TextStyle(color: HomeScreen._textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
+          textAlign: TextAlign.center,
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.map_rounded, color: Colors.green),
+              title: const Text('Google Maps', style: TextStyle(color: HomeScreen._textPrimary, fontSize: 15)),
+              onTap: () async {
+                Navigator.of(dialogContext).pop();
+                final url = 'https://www.google.com/maps/search/?api=1&query=$lat,$lon';
+                final uri = Uri.parse(url);
+                if (await canLaunchUrl(uri)) {
+                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                }
+              },
+            ),
+            const Divider(color: HomeScreen._borderColor, height: 1),
+            ListTile(
+              leading: const Icon(Icons.navigation_rounded, color: Colors.blueAccent),
+              title: const Text('Waze', style: TextStyle(color: HomeScreen._textPrimary, fontSize: 15)),
+              onTap: () async {
+                Navigator.of(dialogContext).pop();
+                final url = 'waze://?ll=$lat,$lon&navigate=yes';
+                final uri = Uri.parse(url);
+                try {
+                  if (await canLaunchUrl(uri)) {
+                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                  } else {
+                    final webUrl = 'https://waze.com/ul?ll=$lat,$lon&navigate=yes';
+                    await launchUrl(Uri.parse(webUrl), mode: LaunchMode.externalApplication);
+                  }
+                } catch (_) {
+                  final webUrl = 'https://waze.com/ul?ll=$lat,$lon&navigate=yes';
+                  await launchUrl(Uri.parse(webUrl), mode: LaunchMode.externalApplication);
+                }
+              },
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cerrar', style: TextStyle(color: HomeScreen._textSecondary)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
 
     String collectorName = 'Cobrador';
@@ -39,7 +264,7 @@ class HomeScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      backgroundColor: _bgColor,
+      backgroundColor: HomeScreen._bgColor,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
@@ -58,7 +283,7 @@ class HomeScreen extends ConsumerWidget {
                           '$greeting,',
                           style: const TextStyle(
                             fontSize: 16,
-                            color: _textSecondary,
+                            color: HomeScreen._textSecondary,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -68,7 +293,7 @@ class HomeScreen extends ConsumerWidget {
                           style: const TextStyle(
                             fontSize: 26,
                             fontWeight: FontWeight.bold,
-                            color: _textPrimary,
+                            color: HomeScreen._textPrimary,
                             letterSpacing: -0.5,
                           ),
                         ),
@@ -80,10 +305,10 @@ class HomeScreen extends ConsumerWidget {
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
-                      color: _accentColor.withAlpha(30),
+                      color: HomeScreen._accentColor.withAlpha(30),
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: _accentColor.withAlpha(120),
+                        color: HomeScreen._accentColor.withAlpha(120),
                         width: 2,
                       ),
                     ),
@@ -102,16 +327,16 @@ class HomeScreen extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: _cardColor,
+                  color: HomeScreen._cardColor,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: _borderColor),
+                  border: Border.all(color: HomeScreen._borderColor),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Icon(
                       Icons.business_rounded,
-                      color: _accentColor,
+                      color: HomeScreen._accentColor,
                       size: 16,
                     ),
                     const SizedBox(width: 8),
@@ -119,14 +344,199 @@ class HomeScreen extends ConsumerWidget {
                       tenantName,
                       style: const TextStyle(
                         fontSize: 13,
-                        color: _textSecondary,
+                        color: HomeScreen._textSecondary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 40),
+              const SizedBox(height: 24),
+
+              // --- SECCIÓN DE RUTA ACTIVA (CARD DINÁMICO) ---
+              if (_activeRoute != null) ...[
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(18.0),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.withAlpha(15),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: Colors.orange.withAlpha(70), width: 1.5),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.directions_car_rounded, color: Colors.orange, size: 18),
+                              const SizedBox(width: 6),
+                              Text(
+                                'SERVICIO EN RUTA',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.orange.shade700,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: Colors.orange.withAlpha(40),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              '⏳ ${_activeRoute!['remainingMinutes']} min',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.orange.shade700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        _activeRoute!['fullName'] ?? 'Cliente',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: HomeScreen._textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _activeRoute!['address'] ?? 'Sin dirección',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: HomeScreen._textSecondary,
+                        ),
+                      ),
+                      if (_activeRoute!['totalOutstandingBalance'] != null && _activeRoute!['totalOutstandingBalance'] > 0) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          'Adeuda: S/ ${_activeRoute!['totalOutstandingBalance'].toStringAsFixed(2)} (${_activeRoute!['activeLoansCount']} préstamos)',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.redAccent,
+                          ),
+                        ),
+                      ],
+                      const Divider(color: HomeScreen._borderColor, height: 24),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          // Botón de Cancelar/Liberar
+                          OutlinedButton.icon(
+                            onPressed: () async {
+                              final confirm = await showDialog<bool>(
+                                context: context,
+                                builder: (confirmCtx) => AlertDialog(
+                                  backgroundColor: HomeScreen._cardColor,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(20),
+                                    side: const BorderSide(color: HomeScreen._borderColor),
+                                  ),
+                                  title: const Text(
+                                    'Liberar Ruta',
+                                    style: TextStyle(color: HomeScreen._textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
+                                  ),
+                                  content: const Text(
+                                    '¿Estás seguro de liberar tu reserva? Otro cobrador la va a poder tomar.',
+                                    style: TextStyle(color: HomeScreen._textPrimary, fontSize: 14),
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.of(confirmCtx).pop(false),
+                                      child: const Text('Cancelar', style: TextStyle(color: HomeScreen._textSecondary)),
+                                    ),
+                                    ElevatedButton(
+                                      onPressed: () => Navigator.of(confirmCtx).pop(true),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.redAccent,
+                                        foregroundColor: Colors.white,
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                      ),
+                                      child: const Text('Liberar'),
+                                    ),
+                                  ],
+                                ),
+                              );
+
+                              if (confirm == true && mounted) {
+                                _releaseActiveRoute(_activeRoute!['customerId'].toString());
+                              }
+                            },
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.redAccent,
+                              side: const BorderSide(color: Colors.redAccent, width: 1),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                            ),
+                            icon: const Icon(Icons.cancel_outlined, size: 14),
+                            label: const Text('Liberar', style: TextStyle(fontSize: 12)),
+                          ),
+                          const SizedBox(width: 8),
+                          // Botón de Llamar
+                          if (_activeRoute!['phoneNumber'] != null && _activeRoute!['phoneNumber'].toString().isNotEmpty) ...[
+                            ElevatedButton.icon(
+                              onPressed: () => _makePhoneCall(_activeRoute!['phoneNumber'].toString()),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.green,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                              ),
+                              icon: const Icon(Icons.phone_rounded, size: 14),
+                              label: const Text('Llamar', style: TextStyle(fontSize: 12)),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          // Botón de Navegar
+                          ElevatedButton.icon(
+                            onPressed: () => _openMapNavigation(
+                              _activeRoute!['latitude'] as double,
+                              _activeRoute!['longitude'] as double,
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: HomeScreen._accentColor,
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                            ),
+                            icon: const Icon(Icons.navigation_rounded, size: 14),
+                            label: const Text('Navegar', style: TextStyle(fontSize: 12)),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+              ] else if (_loadingRoute) ...[
+                const Center(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 20.0),
+                    child: SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(color: HomeScreen._accentColor, strokeWidth: 2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+              ],
 
               // --- GRID DE 2X2 DE BOTONES ---
               Expanded(
@@ -142,8 +552,10 @@ class HomeScreen extends ConsumerWidget {
                       title: 'Clientes\ncercanos',
                       bgColor: Colors.blue.withAlpha(20),
                       borderColor: Colors.blue.withAlpha(60),
-                      onTap: () {
-                        context.push(RouteNames.nearbyCustomers);
+                      onTap: () async {
+                        // Al volver de la pantalla de cercanos, refrescar ruta activa por si reservó
+                        await context.push(RouteNames.nearbyCustomers);
+                        _fetchActiveRoute();
                       },
                     ),
                     _MenuCard(

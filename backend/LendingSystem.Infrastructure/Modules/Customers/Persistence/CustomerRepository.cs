@@ -237,6 +237,57 @@ namespace LendingSystem.Infrastructure.Modules.Customers.Persistence
                 .FirstOrDefaultAsync(r => r.TenantId == tenantId && r.CollectorId == collectorId && r.ExpiresAt > DateTime.UtcNow, ct);
         }
 
+        public async Task<CustomerReservation?> GetRecentReservationForCollectorAsync(Guid tenantId, Guid collectorId, CancellationToken ct)
+        {
+            var limitTime = DateTime.UtcNow.AddMinutes(-15);
+            return await _context.CustomerReservations
+                .Where(r => r.TenantId == tenantId && r.CollectorId == collectorId && r.ExpiresAt > limitTime)
+                .OrderByDescending(r => r.ExpiresAt)
+                .FirstOrDefaultAsync(ct);
+        }
+
+        public async Task<ActiveRouteDetail?> GetActiveRouteForCollectorAsync(Guid tenantId, Guid collectorId, CancellationToken ct)
+        {
+            // 1. Buscar si hay una reserva activa (no expirada) asociada al cobrador
+            var activeReservation = await _context.CustomerReservations
+                .Where(r => r.TenantId == tenantId && r.CollectorId == collectorId && r.ExpiresAt > DateTime.UtcNow)
+                .OrderByDescending(r => r.ExpiresAt)
+                .FirstOrDefaultAsync(ct);
+
+            if (activeReservation == null)
+            {
+                return null;
+            }
+
+            // 2. Buscar los datos personales del cliente reservado
+            var customer = await _context.Customers
+                .Where(c => c.TenantId == tenantId && c.Id == activeReservation.CustomerId)
+                .FirstOrDefaultAsync(ct);
+
+            if (customer == null)
+            {
+                return null;
+            }
+
+            // 3. Obtener préstamos activos u atrasados del cliente para totalizar saldos y contadores
+            var loans = await _context.Loans
+                .Where(l => l.CustomerId == customer.Id && (l.Status == "Active" || l.Status == "Overdue") && !l.IsDeleted)
+                .ToListAsync(ct);
+
+            return new ActiveRouteDetail
+            {
+                CustomerId = customer.Id,
+                FullName = customer.FullName,
+                PhoneNumber = customer.PhoneNumber,
+                Address = customer.Address,
+                Latitude = customer.Location?.Latitude ?? 0.0,
+                Longitude = customer.Location?.Longitude ?? 0.0,
+                ExpiresAt = activeReservation.ExpiresAt,
+                ActiveLoansCount = loans.Count,
+                TotalOutstandingBalance = loans.Sum(l => l.OutstandingBalance)
+            };
+        }
+
         public async Task AddReservationAsync(CustomerReservation reservation, CancellationToken ct)
         {
             await _context.CustomerReservations.AddAsync(reservation, ct);
