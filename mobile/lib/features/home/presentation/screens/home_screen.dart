@@ -310,54 +310,97 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _showActiveLoansDialog(BuildContext context, String customerId, String fullName, List<dynamic> loans) {
     showDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: HomeScreen._cardColor,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: HomeScreen._borderColor),
-        ),
-        title: Text(
-          'Préstamos de $fullName',
-          style: const TextStyle(color: HomeScreen._textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
-        ),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: ListView.separated(
-            shrinkWrap: true,
-            itemCount: loans.length,
-            separatorBuilder: (_, __) => const Divider(color: HomeScreen._borderColor),
-            itemBuilder: (context, index) {
-              final loan = loans[index];
-              final loanId = (loan['id'] ?? loan['loanId'])?.toString();
-              final amount = loan['amount'] ?? 0.0;
-              final balance = loan['outstandingBalance'] ?? 0.0;
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          backgroundColor: HomeScreen._cardColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(color: HomeScreen._borderColor),
+          ),
+          title: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Seleccionar Crédito',
+                style: TextStyle(color: HomeScreen._textPrimary, fontWeight: FontWeight.bold, fontSize: 18),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                fullName,
+                style: const TextStyle(color: HomeScreen._accentColor, fontWeight: FontWeight.w600, fontSize: 14),
+              ),
+            ],
+          ),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: ListView.separated(
+              shrinkWrap: true,
+              itemCount: loans.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                final loan = loans[index];
+                final loanId = (loan['id'] ?? loan['loanId'])?.toString() ?? '';
+                final amount = loan['principalAmount'] ?? 0.0;
+                final balance = loan['outstandingBalance'] ?? 0.0;
+                final date = loan['startDate'] != null
+                    ? DateTime.parse(loan['startDate'].toString()).toLocal().toString().substring(0, 10)
+                    : '—';
 
-              return ListTile(
-                title: Text('Préstamo por S/ $amount', style: const TextStyle(color: HomeScreen._textPrimary, fontSize: 14)),
-                subtitle: Text('Saldo restante: S/ $balance', style: const TextStyle(color: HomeScreen._textSecondary, fontSize: 12)),
-                trailing: const Icon(Icons.arrow_forward_ios_rounded, color: HomeScreen._accentColor, size: 16),
-                onTap: () {
-                  Navigator.of(dialogContext).pop();
-                  context.push(
-                    '/loan-detail',
-                    extra: {
-                      'customerId': customerId,
-                      'fullName': fullName,
-                      'initialLoanId': loanId,
-                    },
-                  );
-                },
-              );
-            },
+                return InkWell(
+                  onTap: () {
+                    Navigator.of(dialogContext).pop();
+                    context.push(
+                      '/loan-detail',
+                      extra: {
+                        'customerId': customerId,
+                        'fullName': fullName,
+                        'initialLoanId': loanId,
+                      },
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: HomeScreen._bgColor.withAlpha(80),
+                      border: Border.all(color: HomeScreen._borderColor),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'S/ ${amount.toStringAsFixed(2)}',
+                              style: const TextStyle(color: HomeScreen._textPrimary, fontWeight: FontWeight.bold, fontSize: 14),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Otorgado: $date',
+                              style: const TextStyle(color: HomeScreen._textSecondary, fontSize: 11),
+                            ),
+                          ],
+                        ),
+                        Text(
+                          'Saldo: S/ ${balance.toStringAsFixed(2)}',
+                          style: const TextStyle(color: HomeScreen._accentColor, fontWeight: FontWeight.w600, fontSize: 13),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cerrar', style: TextStyle(color: HomeScreen._textSecondary)),
-          ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancelar', style: TextStyle(color: HomeScreen._textSecondary)),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -576,13 +619,114 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      Text(
-                        _activeRoute!['fullName'] ?? 'Cliente',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: HomeScreen._textPrimary,
-                        ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              _activeRoute!['fullName'] ?? 'Cliente',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: HomeScreen._textPrimary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          // Botón compacto superior de Cobrar o Permiso Remoto
+                          (() {
+                            final canCollect = _activeRoute!['canCollectPayment'] == true;
+                            final requiresOverride = _activeRoute!['requiresRemotePaymentOverride'] == true;
+                            final customerId = _activeRoute!['customerId'].toString();
+                            final fullName = _activeRoute!['fullName'] ?? 'Cliente';
+
+                            if (requiresOverride) {
+                              return SizedBox(
+                                height: 32,
+                                child: ElevatedButton.icon(
+                                  onPressed: () async {
+                                    final confirm = await showDialog<bool>(
+                                      context: context,
+                                      builder: (confirmCtx) => AlertDialog(
+                                        backgroundColor: HomeScreen._cardColor,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(20),
+                                          side: const BorderSide(color: HomeScreen._borderColor),
+                                        ),
+                                        title: const Text(
+                                          'Cobro Remoto',
+                                          style: TextStyle(color: HomeScreen._textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
+                                        ),
+                                        content: const Text(
+                                          '¿Deseas solicitar el permiso especial de cobro remoto y prorrogar la ruta 15 minutos más?',
+                                          style: TextStyle(color: HomeScreen._textPrimary, fontSize: 14),
+                                        ),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () => Navigator.of(confirmCtx).pop(false),
+                                            child: const Text('Cancelar', style: TextStyle(color: HomeScreen._textSecondary)),
+                                          ),
+                                          ElevatedButton(
+                                            onPressed: () => Navigator.of(confirmCtx).pop(true),
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: Colors.orange,
+                                              foregroundColor: Colors.white,
+                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                            ),
+                                            child: const Text('Permitir'),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+
+                                    if (confirm == true && mounted) {
+                                      _requestRemotePermission(customerId);
+                                    }
+                                  },
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.orange,
+                                    foregroundColor: Colors.white,
+                                    elevation: 0,
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  ),
+                                  icon: const Icon(Icons.vpn_key_rounded, size: 12),
+                                  label: const Text('Permiso', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                                ),
+                              );
+                            }
+
+                            return SizedBox(
+                              height: 32,
+                              child: ElevatedButton.icon(
+                                onPressed: canCollect ? () => _handleCobrarAction(customerId, fullName) : null,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: canCollect ? Colors.green : Colors.grey.withAlpha(80),
+                                  disabledBackgroundColor: Colors.grey.withAlpha(40),
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                ),
+                                icon: Icon(
+                                  Icons.payment_rounded,
+                                  size: 12,
+                                  color: canCollect ? Colors.white : HomeScreen._textSecondary.withAlpha(120),
+                                ),
+                                label: Text(
+                                  'Cobrar',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: canCollect ? Colors.white : HomeScreen._textSecondary.withAlpha(120),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }()),
+                        ],
                       ),
                       const SizedBox(height: 4),
                       Text(
@@ -607,177 +751,96 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ],
                       const Divider(color: HomeScreen._borderColor, height: 24),
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
                         children: [
                           // Botón de Cancelar/Liberar
-                          OutlinedButton.icon(
-                            onPressed: () async {
-                              final confirm = await showDialog<bool>(
-                                context: context,
-                                builder: (confirmCtx) => AlertDialog(
-                                  backgroundColor: HomeScreen._cardColor,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(20),
-                                    side: const BorderSide(color: HomeScreen._borderColor),
-                                  ),
-                                  title: const Text(
-                                    'Liberar Ruta',
-                                    style: TextStyle(color: HomeScreen._textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
-                                  ),
-                                  content: const Text(
-                                    '¿Estás seguro de liberar tu reserva? Otro cobrador la va a poder tomar.',
-                                    style: TextStyle(color: HomeScreen._textPrimary, fontSize: 14),
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () => Navigator.of(confirmCtx).pop(false),
-                                      child: const Text('Cancelar', style: TextStyle(color: HomeScreen._textSecondary)),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () async {
+                                final confirm = await showDialog<bool>(
+                                  context: context,
+                                  builder: (confirmCtx) => AlertDialog(
+                                    backgroundColor: HomeScreen._cardColor,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(20),
+                                      side: const BorderSide(color: HomeScreen._borderColor),
                                     ),
-                                    ElevatedButton(
-                                      onPressed: () => Navigator.of(confirmCtx).pop(true),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: Colors.redAccent,
-                                        foregroundColor: Colors.white,
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                    title: const Text(
+                                      'Liberar Ruta',
+                                      style: TextStyle(color: HomeScreen._textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
+                                    ),
+                                    content: const Text(
+                                      '¿Estás seguro de liberar tu reserva? Otro cobrador la va a poder tomar.',
+                                      style: TextStyle(color: HomeScreen._textPrimary, fontSize: 14),
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () => Navigator.of(confirmCtx).pop(false),
+                                        child: const Text('Cancelar', style: TextStyle(color: HomeScreen._textSecondary)),
                                       ),
-                                      child: const Text('Liberar'),
-                                    ),
-                                  ],
-                                ),
-                              );
+                                      ElevatedButton(
+                                        onPressed: () => Navigator.of(confirmCtx).pop(true),
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: Colors.redAccent,
+                                          foregroundColor: Colors.white,
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                        ),
+                                        child: const Text('Liberar'),
+                                      ),
+                                    ],
+                                  ),
+                                );
 
-                              if (confirm == true && mounted) {
-                                _releaseActiveRoute(_activeRoute!['customerId'].toString());
-                              }
-                            },
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.redAccent,
-                              side: const BorderSide(color: Colors.redAccent, width: 1),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                                if (confirm == true && mounted) {
+                                  _releaseActiveRoute(_activeRoute!['customerId'].toString());
+                                }
+                              },
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.redAccent,
+                                side: const BorderSide(color: Colors.redAccent, width: 1),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                padding: const EdgeInsets.symmetric(vertical: 10),
+                              ),
+                              icon: const Icon(Icons.cancel_outlined, size: 14),
+                              label: const Text('Liberar', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                             ),
-                            icon: const Icon(Icons.cancel_outlined, size: 14),
-                            label: const Text('Liberar', style: TextStyle(fontSize: 11)),
                           ),
-                          const SizedBox(width: 6),
+                          const SizedBox(width: 8),
                           // Botón de Llamar
                           if (_activeRoute!['phoneNumber'] != null && _activeRoute!['phoneNumber'].toString().isNotEmpty) ...[
-                            ElevatedButton.icon(
-                              onPressed: () => _makePhoneCall(_activeRoute!['phoneNumber'].toString()),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.green,
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                              ),
-                              icon: const Icon(Icons.phone_rounded, size: 14),
-                              label: const Text('Llamar', style: TextStyle(fontSize: 11)),
-                            ),
-                            const SizedBox(width: 6),
-                          ],
-                          // Botón de Navegar
-                          ElevatedButton.icon(
-                            onPressed: () => _openMapNavigation(
-                              _activeRoute!['latitude'] as double,
-                              _activeRoute!['longitude'] as double,
-                            ),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: HomeScreen._accentColor,
-                              foregroundColor: Colors.white,
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                            ),
-                            icon: const Icon(Icons.navigation_rounded, size: 14),
-                            label: const Text('Navegar', style: TextStyle(fontSize: 11)),
-                          ),
-                          const SizedBox(width: 6),
-                          // Botón de Cobrar / Permiso Remoto (Excepción)
-                          (() {
-                            final canCollect = _activeRoute!['canCollectPayment'] == true;
-                            final requiresOverride = _activeRoute!['requiresRemotePaymentOverride'] == true;
-                            final customerId = _activeRoute!['customerId'].toString();
-                            final fullName = _activeRoute!['fullName'] ?? 'Cliente';
-
-                            if (requiresOverride) {
-                              return ElevatedButton.icon(
-                                onPressed: () async {
-                                  final confirm = await showDialog<bool>(
-                                    context: context,
-                                    builder: (confirmCtx) => AlertDialog(
-                                      backgroundColor: HomeScreen._cardColor,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(20),
-                                        side: const BorderSide(color: HomeScreen._borderColor),
-                                      ),
-                                      title: const Text(
-                                        'Cobro Remoto',
-                                        style: TextStyle(color: HomeScreen._textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
-                                      ),
-                                      content: const Text(
-                                        '¿Deseas solicitar el permiso especial de cobro remoto y prorrogar la ruta 15 minutos más?',
-                                        style: TextStyle(color: HomeScreen._textPrimary, fontSize: 14),
-                                      ),
-                                      actions: [
-                                        TextButton(
-                                          onPressed: () => Navigator.of(confirmCtx).pop(false),
-                                          child: const Text('Cancelar', style: TextStyle(color: HomeScreen._textSecondary)),
-                                        ),
-                                        ElevatedButton(
-                                          onPressed: () => Navigator.of(confirmCtx).pop(true),
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: Colors.orange,
-                                            foregroundColor: Colors.white,
-                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                          ),
-                                          child: const Text('Permitir'),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-
-                                  if (confirm == true && mounted) {
-                                    _requestRemotePermission(customerId);
-                                  }
-                                },
+                            Expanded(
+                              child: ElevatedButton.icon(
+                                onPressed: () => _makePhoneCall(_activeRoute!['phoneNumber'].toString()),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.orange,
+                                  backgroundColor: Colors.green,
                                   foregroundColor: Colors.white,
                                   elevation: 0,
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                                  padding: const EdgeInsets.symmetric(vertical: 10),
                                 ),
-                                icon: const Icon(Icons.vpn_key_rounded, size: 14),
-                                label: const Text('Permiso Remoto', style: TextStyle(fontSize: 11)),
-                              );
-                            }
-
-                            // Botón de Cobrar normal (Activo si canCollect = true, de lo contrario deshabilitado)
-                            return ElevatedButton.icon(
-                              onPressed: canCollect ? () => _handleCobrarAction(customerId, fullName) : null,
+                                icon: const Icon(Icons.phone_rounded, size: 14),
+                                label: const Text('Llamar', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          // Botón de Navegar
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              onPressed: () => _openMapNavigation(
+                                _activeRoute!['latitude'] as double,
+                                _activeRoute!['longitude'] as double,
+                              ),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: canCollect ? Colors.green : Colors.grey.withAlpha(80),
-                                disabledBackgroundColor: Colors.grey.withAlpha(40),
+                                backgroundColor: HomeScreen._accentColor,
                                 foregroundColor: Colors.white,
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                                padding: const EdgeInsets.symmetric(vertical: 10),
                               ),
-                              icon: Icon(
-                                Icons.payment_rounded,
-                                size: 14,
-                                color: canCollect ? Colors.white : HomeScreen._textSecondary.withAlpha(120),
-                              ),
-                              label: Text(
-                                'Cobrar',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: canCollect ? Colors.white : HomeScreen._textSecondary.withAlpha(120),
-                                ),
-                              ),
-                            );
-                          }()),
+                              icon: const Icon(Icons.navigation_rounded, size: 14),
+                              label: const Text('Navegar', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                            ),
+                          ),
                         ],
                       ),
                     ],
