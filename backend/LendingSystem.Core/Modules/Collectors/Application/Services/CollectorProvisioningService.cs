@@ -231,6 +231,9 @@ namespace LendingSystem.Core.Modules.Collectors.Application.Services
                 await _userRepository.AddAsync(user);
                 await _collectorRepository.AddAsync(collector, ct);
 
+                // Guardar cambios intermedios para que exista el Cobrador antes de asociar su sesión de caja
+                await _unitOfWork.SaveChangesAsync(ct);
+
                 // 9. Leer monto de apertura configurado para el tenant
                 var cashSettings = await _cashBoxSettingsRepository.GetByTenantIdAsync(tenantId, ct);
                 decimal openingAmount = cashSettings?.DefaultOpeningAmount ?? 500m;
