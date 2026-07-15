@@ -103,12 +103,12 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
 
   Future<void> _makeCall(String phoneNumber) async {
     final url = Uri.parse('tel:$phoneNumber');
-    if (await canLaunchUrl(url)) {
+    try {
       await launchUrl(url);
-    } else {
+    } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No se pudo iniciar la llamada.')),
+          const SnackBar(content: Text('No se pudo iniciar la llamada. Verifique los permisos.')),
         );
       }
     }
@@ -116,15 +116,27 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
 
   Future<void> _openGoogleMaps(double lat, double lon) async {
     final url = Uri.parse('https://www.google.com/maps/search/?api=1&query=$lat,$lon');
-    if (await canLaunchUrl(url)) {
+    try {
       await launchUrl(url, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudo abrir Google Maps.')),
+        );
+      }
     }
   }
 
   Future<void> _openWaze(double lat, double lon) async {
     final url = Uri.parse('https://waze.com/ul?ll=$lat,$lon&navigate=yes');
-    if (await canLaunchUrl(url)) {
+    try {
       await launchUrl(url, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudo abrir Waze.')),
+        );
+      }
     }
   }
 

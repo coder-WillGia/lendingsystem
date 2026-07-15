@@ -429,7 +429,7 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
                                       children: [
                                         Text(
                                           _selectedLoan != null
-                                              ? 'Préstamo S/ ${(_selectedLoan?['amount'] ?? _selectedLoan?['principalAmount'] ?? 0.0).toStringAsFixed(2)} (#${(_selectedLoan?['id'] ?? _selectedLoan?['loanId'] ?? '').toString().substring(0, 8)})'
+                                              ? 'Préstamo S/ ${(_selectedLoan?['amount'] ?? _selectedLoan?['principalAmount'] ?? 0.0).toStringAsFixed(2)} (${_selectedLoan?['startDate'] != null ? DateTime.parse(_selectedLoan!['startDate'].toString()).toLocal().toString().substring(0, 10) : '—'})'
                                               : 'Seleccionar préstamo...',
                                           style: const TextStyle(color: _textPrimary, fontSize: 15),
                                         ),
@@ -459,7 +459,9 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
                                     child: Column(
                                       children: _customerLoans.map((l) {
                                         final amount = l['amount'] ?? l['principalAmount'] ?? 0.0;
-                                        final code = (l['id'] ?? l['loanId'] ?? '').toString().substring(0, 8);
+                                        final dateStr = l['startDate'] != null
+                                            ? DateTime.parse(l['startDate'].toString()).toLocal().toString().substring(0, 10)
+                                            : '—';
                                         final isSelected = l == _selectedLoan;
                                         return InkWell(
                                           onTap: () {
@@ -482,7 +484,7 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
                                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                               children: [
                                                 Text(
-                                                  'Préstamo S/ ${amount.toStringAsFixed(2)} (#$code)',
+                                                  'Préstamo S/ ${amount.toStringAsFixed(2)} ($dateStr)',
                                                   style: TextStyle(
                                                     color: isSelected ? _accentColor : _textPrimary,
                                                     fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
