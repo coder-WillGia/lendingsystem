@@ -14,6 +14,8 @@ namespace LendingSystem.Frontend.Services
         private readonly AuthState _authState;
         private readonly IHttpContextAccessor _httpContextAccessor;
 
+        public string BaseUrl => _httpClient.BaseAddress?.ToString() ?? string.Empty;
+
         public ApiClient(
             HttpClient httpClient, 
             AuthState authState, 

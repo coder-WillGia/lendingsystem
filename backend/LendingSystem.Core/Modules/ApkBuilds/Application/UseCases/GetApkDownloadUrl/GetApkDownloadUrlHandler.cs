@@ -38,7 +38,7 @@ namespace LendingSystem.Core.Modules.ApkBuilds.Application.UseCases.GetApkDownlo
 
             if (build.Status == ApkBuildStatus.Expired || (build.ExpiresAt.HasValue && build.ExpiresAt.Value < DateTime.UtcNow))
             {
-                return Result<string>.Failure(ResultErrorType.Conflict, "El enlace de descarga ha expirado (Límite de 40 minutos excedido).");
+                return Result<string>.Failure(ResultErrorType.Conflict, "El enlace de descarga ha expirado (Válido hasta las 11:00 PM del día de compilación).");
             }
 
             if (string.IsNullOrWhiteSpace(build.SecureUrl))

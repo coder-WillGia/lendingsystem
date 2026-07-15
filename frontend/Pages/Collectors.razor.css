@@ -671,3 +671,120 @@
         justify-content: center;
     }
 }
+
+/* Sección de estado de la APK activa */
+.apk-status-section {
+    margin-top: 1.5rem;
+    padding: 1.25rem;
+    border-radius: 20px;
+    background: rgba(79, 70, 229, 0.03);
+    border: 1px solid rgba(79, 70, 229, 0.1);
+}
+
+.apk-status-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+    margin-top: 0.75rem;
+}
+
+.apk-status-details div span {
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.apk-status-details div strong {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--text-primary);
+}
+
+.apk-share-box {
+    margin-top: 1.25rem;
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.share-url-input {
+    flex: 1;
+    min-width: 250px;
+    font-family: Consolas, monospace;
+    font-size: 0.88rem;
+    background: #fff;
+    cursor: default;
+    border: 1px solid rgba(131, 146, 184, 0.2);
+    padding: 0.75rem 1rem;
+    border-radius: 12px;
+}
+
+.share-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.75rem 1.15rem;
+}
+
+.share-btn svg {
+    margin-right: 0.15rem;
+}
+
+.download-link-btn {
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Estilos para el estado de compilación pendiente (Spinner animado) */
+.apk-pending-container {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    padding: 0.5rem 0;
+}
+
+.apk-pending-spinner {
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 3.5px solid rgba(79, 70, 229, 0.15);
+    border-top-color: #4338ca;
+    border-radius: 50%;
+    animation: apk-spin 1s linear infinite;
+    flex-shrink: 0;
+}
+
+.apk-pending-info strong {
+    display: block;
+    color: #4338ca;
+    font-size: 1.05rem;
+    margin-bottom: 0.25rem;
+    font-weight: 700;
+}
+
+.apk-pending-info p {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+    line-height: 1.45;
+}
+
+@keyframes apk-spin {
+    to { transform: rotate(360deg); }
+}
+
+.expired-helper-text {
+    margin-top: 1rem;
+    padding: 0.85rem 1rem;
+    border-radius: 12px;
+    background: rgba(245, 158, 11, 0.06);
+    border: 1px solid rgba(245, 158, 11, 0.15);
+    color: #b45309;
+    font-size: 0.88rem;
+    line-height: 1.5;
+}

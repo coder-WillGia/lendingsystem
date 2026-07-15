@@ -30,6 +30,40 @@ namespace LendingSystem.Core.Modules.ApkBuilds.Application.UseCases.RequestApkBu
 
         public async Task<Result<RequestApkBuildResult>> Handle(RequestApkBuildCommand request, CancellationToken cancellationToken)
         {
+            // Validar si ya hay una APK en proceso o activa y vigente
+            var builds = await _apkBuildRepository.GetHistoryByCollectorIdAsync(request.CollectorId, cancellationToken);
+            var activeBuild = System.Linq.Enumerable.FirstOrDefault(builds);
+
+            if (activeBuild is not null)
+            {
+                if (activeBuild.Status == Domain.Enums.ApkBuildStatus.Pending)
+                {
+                    return Result<RequestApkBuildResult>.Failure(
+                        ResultErrorType.Conflict,
+                        "Ya existe una compilación de APK en progreso para este cobrador. Por favor, espere a que termine."
+                    );
+                }
+
+                bool isVigente = activeBuild.Status == Domain.Enums.ApkBuildStatus.Completed &&
+                                 activeBuild.ExpiresAt.HasValue &&
+                                 activeBuild.ExpiresAt.Value > DateTime.UtcNow;
+
+                if (isVigente)
+                {
+                    if (!request.Force)
+                    {
+                        return Result<RequestApkBuildResult>.Failure(
+                            ResultErrorType.Conflict,
+                            "REQUIRES_CONFIRMATION|Ya existe una APK compilada activa y vigente. ¿Deseas generar una nueva compilación y sobrescribir la anterior?"
+                        );
+                    }
+
+                    // Forzar la expiración de la anterior
+                    activeBuild.Expire();
+                    _apkBuildRepository.Update(activeBuild);
+                }
+            }
+
             // 1. Generar la nueva credencial móvil (esto invalida y rota las anteriores automáticamente)
             var credentialCommand = new GenerateCollectorAppCredentialCommand(
                 request.TenantId,

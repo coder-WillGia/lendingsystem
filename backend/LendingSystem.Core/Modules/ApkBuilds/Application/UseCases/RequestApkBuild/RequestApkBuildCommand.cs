@@ -7,6 +7,7 @@ namespace LendingSystem.Core.Modules.ApkBuilds.Application.UseCases.RequestApkBu
         Guid TenantId,
         Guid CollectorId,
         Guid CreatedByUserId,
-        string ApiUrl
+        string ApiUrl,
+        bool Force = false
     ) : IRequest<Result<RequestApkBuildResult>>;
 }

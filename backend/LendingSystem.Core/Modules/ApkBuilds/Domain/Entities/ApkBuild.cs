@@ -40,7 +40,35 @@ namespace LendingSystem.Core.Modules.ApkBuilds.Domain.Entities
             SecureUrl = secureUrl;
             CloudinaryPublicId = cloudinaryPublicId;
             Status = ApkBuildStatus.Completed;
-            ExpiresAt = DateTime.UtcNow.AddMinutes(40); // TTL de 40 minutos exactos
+
+            // Calcular expiración: exactamente a las 11:00 PM (23:00) hora de Lima, Perú del día de compilación
+            TimeZoneInfo peruZone;
+            try
+            {
+                peruZone = TimeZoneInfo.FindSystemTimeZoneById("America/Lima");
+            }
+            catch (TimeZoneNotFoundException)
+            {
+                try
+                {
+                    peruZone = TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time");
+                }
+                catch (TimeZoneNotFoundException)
+                {
+                    peruZone = TimeZoneInfo.CreateCustomTimeZone("PET", TimeSpan.FromHours(-5), "Peru Time", "Peru Time");
+                }
+            }
+
+            var nowInPeru = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, peruZone);
+            var nextExecution = nowInPeru.Date.AddHours(23); // 23:00 de hoy en Lima
+
+            // Si ya pasó de las 11:00 PM del día actual, expira a las 11:00 PM de mañana
+            if (nowInPeru >= nextExecution)
+            {
+                nextExecution = nextExecution.AddDays(1);
+            }
+
+            ExpiresAt = TimeZoneInfo.ConvertTimeToUtc(nextExecution, peruZone);
             UpdateModifiedDate();
         }
 

@@ -66,6 +66,9 @@ namespace LendingSystem.Infrastructure.Persistence
         // ApkBuilds table
         public DbSet<ApkBuild> ApkBuilds => Set<ApkBuild>();
 
+        // CollectorCashSessions table
+        public DbSet<CollectorCashSession> CollectorCashSessions => Set<CollectorCashSession>();
+
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options, ITenantProvider tenantProvider)
             : base(options)
         {
@@ -88,6 +91,7 @@ namespace LendingSystem.Infrastructure.Persistence
             modelBuilder.Entity<CollectorAppCredential>().HasQueryFilter(e => CurrentTenantId == null || e.TenantId == CurrentTenantId);
             modelBuilder.Entity<SecretLauncherCode>().HasQueryFilter(e => CurrentTenantId == null || e.TenantId == CurrentTenantId);
             modelBuilder.Entity<ApkBuild>().HasQueryFilter(e => CurrentTenantId == null || e.TenantId == CurrentTenantId);
+            modelBuilder.Entity<CollectorCashSession>().HasQueryFilter(e => CurrentTenantId == null || e.TenantId == CurrentTenantId);
             
             // Installment does not support soft-delete directly (it is cascaded in database or modified via status)
             modelBuilder.Entity<Installment>().HasQueryFilter(e => CurrentTenantId == null || e.TenantId == CurrentTenantId);
@@ -265,6 +269,21 @@ namespace LendingSystem.Infrastructure.Persistence
                 {
                     d.Property(x => x.Amount).HasColumnName("amount").HasPrecision(18, 2).HasComment("Monto total del dinero movilizado.");
                 });
+            });
+
+            // CollectorCashSession mapping
+            modelBuilder.Entity<CollectorCashSession>(entity =>
+            {
+                entity.ToTable("collector_cash_sessions");
+                entity.Property(e => e.TenantId).HasColumnName("tenant_id");
+                entity.Property(e => e.CollectorId).HasColumnName("collector_id");
+                entity.Property(e => e.OpenedAt).HasColumnName("opened_at");
+                entity.Property(e => e.ClosedAt).HasColumnName("closed_at");
+                entity.Property(e => e.Status).HasColumnName("status").HasConversion<string>();
+                entity.Property(e => e.StartingCash).HasColumnName("starting_cash").HasPrecision(12, 2);
+                entity.Property(e => e.DeclaredCash).HasColumnName("declared_cash").HasPrecision(12, 2);
+                entity.Property(e => e.Difference).HasColumnName("difference").HasPrecision(12, 2);
+                entity.Property(e => e.Notes).HasColumnName("notes");
             });
 
             // Expense mapping

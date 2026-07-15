@@ -11,6 +11,7 @@ using LendingSystem.WebApi.Modules.LauncherSecrets.Api;
 using LendingSystem.WebApi.Modules.ApkBuilds.Api;
 using LendingSystem.WebApi.Modules.Geocoding.Api;
 using LendingSystem.WebApi.Modules.Dashboard.Api;
+using LendingSystem.WebApi.Modules.CashBox.Api;
 
 namespace LendingSystem.WebApi.Modules.Shared.Api
 {
@@ -29,6 +30,7 @@ namespace LendingSystem.WebApi.Modules.Shared.Api
             app.MapApkBuildsEndpoints();
             app.MapGeocodingModuleEndpoints();
             app.MapDashboardModuleEndpoints();
+            app.MapCashBoxModuleEndpoints();
 
             return app;
         }

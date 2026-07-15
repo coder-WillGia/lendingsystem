@@ -27,6 +27,7 @@ namespace LendingSystem.WebApi.Modules.ApkBuilds.Api
         private static async Task<IResult> Handle(
             Guid collectorId,
             ClaimsPrincipal user,
+            [FromQuery] bool force,
             [FromServices] IMediator mediator,
             [FromServices] IConfiguration configuration,
             CancellationToken ct)
@@ -48,7 +49,7 @@ namespace LendingSystem.WebApi.Modules.ApkBuilds.Api
                 return Results.BadRequest(new { Message = "La variable de entorno 'BACKEND_URL' no está configurada en el servidor." });
             }
 
-            var command = new RequestApkBuildCommand(tenantId, collectorId, userId, backendUrl);
+            var command = new RequestApkBuildCommand(tenantId, collectorId, userId, backendUrl, force);
             var result = await mediator.Send(command, ct);
 
             if (!result.IsSuccess)
@@ -57,6 +58,9 @@ namespace LendingSystem.WebApi.Modules.ApkBuilds.Api
                 {
                     ResultErrorType.NotFound => Results.NotFound(new { Message = result.ErrorMessage }),
                     ResultErrorType.Unauthorized => Results.Forbid(),
+                    ResultErrorType.Conflict => result.ErrorMessage.StartsWith("REQUIRES_CONFIRMATION|")
+                        ? Results.Json(new { RequiresConfirmation = true, Message = result.ErrorMessage.Substring("REQUIRES_CONFIRMATION|".Length) }, statusCode: StatusCodes.Status409Conflict)
+                        : Results.Conflict(new { Message = result.ErrorMessage }),
                     _ => Results.BadRequest(new { Message = result.ErrorMessage })
                 };
             }
