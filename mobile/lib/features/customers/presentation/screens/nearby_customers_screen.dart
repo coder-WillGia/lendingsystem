@@ -140,7 +140,116 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
     }
   }
 
-  void _showNavigationOptions(BuildContext context, String fullName, double lat, double lon) {
+  Future<bool> _reserveCustomer(String customerId) async {
+    setState(() => _isLoading = true);
+    try {
+      final secureStorage = ref.read(secureStorageProvider);
+      final token = await secureStorage.getAccessToken();
+
+      final response = await http.post(
+        Uri.parse('${AppConfig.apiUrl}/api/v1/tenant/customers/$customerId/reserve'
+            '?latitude=$_myLatitude&longitude=$_myLongitude'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        return true;
+      } else {
+        String errorMsg = 'No se pudo reservar el cliente.';
+        try {
+          final data = jsonDecode(response.body);
+          if (data is Map && data.containsKey('message')) {
+            errorMsg = data['message'].toString();
+          } else if (data is Map && data.containsKey('Message')) {
+            errorMsg = data['Message'].toString();
+          }
+        } catch (_) {}
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(errorMsg),
+              backgroundColor: Colors.redAccent,
+            ),
+          );
+        }
+        return false;
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error de conexión: $e')),
+        );
+      }
+      return false;
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  Future<void> _releaseCustomer(String customerId) async {
+    setState(() => _isLoading = true);
+    try {
+      final secureStorage = ref.read(secureStorageProvider);
+      final token = await secureStorage.getAccessToken();
+
+      final response = await http.delete(
+        Uri.parse('${AppConfig.apiUrl}/api/v1/tenant/customers/$customerId/reserve'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Reserva de ruta cancelada. El cliente ahora está visible para otros cobradores.'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+        _fetchLocationAndCustomers();
+      } else {
+        String errorMsg = 'No se pudo liberar el cliente.';
+        try {
+          final data = jsonDecode(response.body);
+          if (data is Map && data.containsKey('message')) {
+            errorMsg = data['message'].toString();
+          } else if (data is Map && data.containsKey('Message')) {
+            errorMsg = data['Message'].toString();
+          }
+        } catch (_) {}
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(errorMsg),
+              backgroundColor: Colors.redAccent,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error de conexión: $e')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  void _showNavigationOptions(BuildContext context, String customerId, String fullName, double lat, double lon) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -169,18 +278,26 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
             ListTile(
               leading: const Icon(Icons.map_rounded, color: Colors.green),
               title: const Text('Google Maps', style: TextStyle(color: _textPrimary, fontSize: 15)),
-              onTap: () {
+              onTap: () async {
                 Navigator.of(context).pop();
-                _openGoogleMaps(lat, lon);
+                final reserved = await _reserveCustomer(customerId);
+                if (reserved) {
+                  _openGoogleMaps(lat, lon);
+                  _fetchLocationAndCustomers();
+                }
               },
             ),
             const Divider(color: _borderColor, height: 1),
             ListTile(
               leading: const Icon(Icons.navigation_rounded, color: Colors.blueAccent),
               title: const Text('Waze', style: TextStyle(color: _textPrimary, fontSize: 15)),
-              onTap: () {
+              onTap: () async {
                 Navigator.of(context).pop();
-                _openWaze(lat, lon);
+                final reserved = await _reserveCustomer(customerId);
+                if (reserved) {
+                  _openWaze(lat, lon);
+                  _fetchLocationAndCustomers();
+                }
               },
             ),
           ],
@@ -420,6 +537,8 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
                         separatorBuilder: (context, index) => const SizedBox(height: 16),
                         itemBuilder: (context, index) {
                           final customer = _nearbyCustomers[index];
+                          final customerId = customer['customerId']?.toString() ?? '';
+                          final isReservedByMe = customer['isReservedByMe'] == true;
                           final fullName = customer['fullName'] ?? 'Sin Nombre';
                           final nationalId = customer['nationalId'] ?? '—';
                           final phoneNumber = customer['phoneNumber'] ?? '';
@@ -436,19 +555,42 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
                             decoration: BoxDecoration(
                               color: _cardColor,
                               borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: _borderColor),
+                              border: Border.all(color: isReservedByMe ? Colors.redAccent.withAlpha(80) : _borderColor),
                             ),
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
+                                if (isReservedByMe) ...[
+                                  Container(
+                                    margin: const EdgeInsets.only(bottom: 8),
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: Colors.redAccent.withAlpha(20),
+                                      border: Border.all(color: Colors.redAccent.withAlpha(80)),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.directions_car_rounded, color: Colors.redAccent, size: 12),
+                                        SizedBox(width: 4),
+                                        Text(
+                                          'En ruta / Reservado por ti',
+                                          style: TextStyle(color: Colors.redAccent, fontSize: 10, fontWeight: FontWeight.bold),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+
                                 // Fila 1: Avatar, Nombre y Distancia
                                 Row(
                                   children: [
                                     CircleAvatar(
                                       radius: 18,
-                                      backgroundColor: _accentColor.withAlpha(30),
-                                      foregroundColor: _accentColor,
+                                      backgroundColor: isReservedByMe ? Colors.redAccent.withAlpha(30) : _accentColor.withAlpha(30),
+                                      foregroundColor: isReservedByMe ? Colors.redAccent : _accentColor,
                                       child: Text(
                                         initials,
                                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
@@ -482,14 +624,14 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                       decoration: BoxDecoration(
-                                        color: _accentColor.withAlpha(25),
+                                        color: isReservedByMe ? Colors.redAccent.withAlpha(25) : _accentColor.withAlpha(25),
                                         borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(color: _accentColor.withAlpha(80)),
+                                        border: Border.all(color: isReservedByMe ? Colors.redAccent.withAlpha(80) : _accentColor.withAlpha(80)),
                                       ),
                                       child: Text(
                                         _formatDistance(distance.toDouble()),
-                                        style: const TextStyle(
-                                          color: _accentColor,
+                                        style: TextStyle(
+                                          color: isReservedByMe ? Colors.redAccent : _accentColor,
                                           fontSize: 11,
                                           fontWeight: FontWeight.bold,
                                         ),
@@ -595,19 +737,29 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
                                       const SizedBox(width: 12),
                                     ],
 
-                                    // Botón de Navegar (Google Maps / Waze)
+                                    // Botón de Navegar (Google Maps / Waze) o Cancelar Reserva (si ya está reservado por mí)
                                     Container(
                                       height: 38,
                                       width: 44,
                                       decoration: BoxDecoration(
-                                        color: _bgColor,
+                                        color: isReservedByMe ? Colors.redAccent.withAlpha(20) : _bgColor,
                                         borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(color: _borderColor),
+                                        border: Border.all(color: isReservedByMe ? Colors.redAccent.withAlpha(80) : _borderColor),
                                       ),
                                       child: IconButton(
                                         padding: EdgeInsets.zero,
-                                        icon: const Icon(Icons.navigation_rounded, color: _accentColor, size: 18),
-                                        onPressed: () => _showNavigationOptions(context, fullName, lat, lon),
+                                        icon: Icon(
+                                          isReservedByMe ? Icons.cancel_outlined : Icons.navigation_rounded, 
+                                          color: isReservedByMe ? Colors.redAccent : _accentColor, 
+                                          size: 18,
+                                        ),
+                                        onPressed: () {
+                                          if (isReservedByMe) {
+                                            _releaseCustomer(customerId);
+                                          } else {
+                                            _showNavigationOptions(context, customerId, fullName, lat, lon);
+                                          }
+                                        },
                                       ),
                                     ),
                                     const SizedBox(width: 12),
@@ -619,7 +771,7 @@ class _NearbyCustomersScreenState extends ConsumerState<NearbyCustomersScreen> {
                                         child: ElevatedButton(
                                           onPressed: () => _handleCobrarAction(customer),
                                           style: ElevatedButton.styleFrom(
-                                            backgroundColor: _accentColor,
+                                            backgroundColor: isReservedByMe ? Colors.redAccent : _accentColor,
                                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                             elevation: 0,
                                           ),

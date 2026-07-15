@@ -12,6 +12,7 @@ namespace LendingSystem.Core.Modules.Customers.Application.Ports
         double Longitude,
         double DistanceInMeters,
         int ActiveLoansCount,
-        decimal TotalOutstandingBalance
+        decimal TotalOutstandingBalance,
+        bool IsReservedByMe
     );
 }

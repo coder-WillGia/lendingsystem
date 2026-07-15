@@ -6,6 +6,7 @@ namespace LendingSystem.Core.Modules.Customers.Application.UseCases.GetNearbyCus
 {
     public sealed record GetNearbyCustomersQuery(
         Guid TenantId,
+        Guid? CurrentCollectorId,
         double Latitude,
         double Longitude,
         double? RadiusInMeters = null,
@@ -23,6 +24,7 @@ namespace LendingSystem.Core.Modules.Customers.Application.UseCases.GetNearbyCus
         double Longitude,
         double DistanceInMeters,
         int ActiveLoansCount,
-        decimal TotalOutstandingBalance
+        decimal TotalOutstandingBalance,
+        bool IsReservedByMe
     );
 }

@@ -49,6 +49,7 @@ namespace LendingSystem.Core.Modules.Customers.Application.Ports
 
         Task<(List<NearbyCustomerDetail> Items, int TotalCount)> GetNearbyCustomersWithActiveLoansAsync(
             Guid tenantId,
+            Guid? currentCollectorId,
             double latitude,
             double longitude,
             double? radiusInMeters,
@@ -56,5 +57,9 @@ namespace LendingSystem.Core.Modules.Customers.Application.Ports
             int pageSize,
             CancellationToken ct
         );
+
+        Task<CustomerReservation?> GetActiveReservationAsync(Guid tenantId, Guid customerId, CancellationToken ct);
+        Task AddReservationAsync(CustomerReservation reservation, CancellationToken ct);
+        void DeleteReservation(CustomerReservation reservation);
     }
 }

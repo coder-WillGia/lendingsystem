@@ -15,6 +15,8 @@ using LendingSystem.Core.Modules.Shared.Domain.ValueObjects;
 using LendingSystem.Core.Modules.Shared.Application.Ports;
 using MediatR;
 
+using LendingSystem.Core.Modules.Customers.Application.Ports;
+
 namespace LendingSystem.Core.Modules.Payments.Application.ProcessPayment
 {
     public class ProcessPaymentCommandHandler : IRequestHandler<ProcessPaymentCommand>
@@ -24,6 +26,7 @@ namespace LendingSystem.Core.Modules.Payments.Application.ProcessPayment
         private readonly ICollectorRepository _collectorRepository;
         private readonly ICashMovementRepository _cashMovementRepository;
         private readonly IReverseGeocodingService _geocodingService;
+        private readonly ICustomerRepository _customerRepository;
         private readonly IUnitOfWork _unitOfWork;
         private readonly ITenantProvider _tenantProvider;
 
@@ -33,6 +36,7 @@ namespace LendingSystem.Core.Modules.Payments.Application.ProcessPayment
             ICollectorRepository collectorRepository,
             ICashMovementRepository cashMovementRepository,
             IReverseGeocodingService geocodingService,
+            ICustomerRepository customerRepository,
             IUnitOfWork unitOfWork,
             ITenantProvider tenantProvider)
         {
@@ -41,6 +45,7 @@ namespace LendingSystem.Core.Modules.Payments.Application.ProcessPayment
             _collectorRepository = collectorRepository;
             _cashMovementRepository = cashMovementRepository;
             _geocodingService = geocodingService;
+            _customerRepository = customerRepository;
             _unitOfWork = unitOfWork;
             _tenantProvider = tenantProvider;
         }
@@ -172,6 +177,13 @@ namespace LendingSystem.Core.Modules.Payments.Application.ProcessPayment
             await _cashMovementRepository.AddAsync(cashMovement, cancellationToken);
 
             _loanRepository.Update(loan);
+
+            // Clean up any active customer route reservation upon payment completion
+            var activeReservation = await _customerRepository.GetActiveReservationAsync(tenantId.Value, loan.CustomerId, cancellationToken);
+            if (activeReservation != null)
+            {
+                _customerRepository.DeleteReservation(activeReservation);
+            }
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
         }

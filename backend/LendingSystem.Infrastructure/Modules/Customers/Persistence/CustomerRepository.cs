@@ -96,6 +96,7 @@ namespace LendingSystem.Infrastructure.Modules.Customers.Persistence
 
         public async Task<(List<NearbyCustomerDetail> Items, int TotalCount)> GetNearbyCustomersWithActiveLoansAsync(
             Guid tenantId,
+            Guid? currentCollectorId,
             double latitude,
             double longitude,
             double? radiusInMeters,
@@ -118,7 +119,8 @@ namespace LendingSystem.Infrastructure.Modules.Customers.Persistence
                            sub.longitude,
                            sub.distance_in_meters,
                            sub.active_loans_count,
-                           sub.total_debt
+                           sub.total_debt,
+                           sub.is_reserved_by_me
                     FROM (
                         SELECT c.id, 
                                c.name, 
@@ -134,7 +136,14 @@ namespace LendingSystem.Infrastructure.Modules.Customers.Persistence
                                    ))
                                )) AS distance_in_meters,
                                (SELECT COUNT(*) FROM loans l WHERE l.customer_id = c.id AND l.status IN ('Active', 'Overdue') AND l.is_deleted = false) as active_loans_count,
-                               (SELECT COALESCE(SUM(l.outstanding_balance), 0) FROM loans l WHERE l.customer_id = c.id AND l.status IN ('Active', 'Overdue') AND l.is_deleted = false) as total_debt
+                               (SELECT COALESCE(SUM(l.outstanding_balance), 0) FROM loans l WHERE l.customer_id = c.id AND l.status IN ('Active', 'Overdue') AND l.is_deleted = false) as total_debt,
+                               (EXISTS (
+                                   SELECT 1 FROM customer_reservations r
+                                   WHERE r.customer_id = c.id
+                                     AND r.expires_at > NOW()
+                                     AND CAST(@CurrentCollectorId AS uuid) IS NOT NULL
+                                     AND r.collector_id = CAST(@CurrentCollectorId AS uuid)
+                               )) AS is_reserved_by_me
                         FROM customers c
                         WHERE c.tenant_id = @TenantId
                           AND c.is_active = true
@@ -144,6 +153,12 @@ namespace LendingSystem.Infrastructure.Modules.Customers.Persistence
                               WHERE l.customer_id = c.id 
                                 AND l.status IN ('Active', 'Overdue') 
                                 AND l.is_deleted = false
+                          )
+                          AND NOT EXISTS (
+                              SELECT 1 FROM customer_reservations r
+                              WHERE r.customer_id = c.id
+                                AND r.expires_at > NOW()
+                                AND (CAST(@CurrentCollectorId AS uuid) IS NULL OR r.collector_id != CAST(@CurrentCollectorId AS uuid))
                           )
                     ) sub
                     WHERE (@RadiusInMeters IS NULL OR sub.distance_in_meters <= @RadiusInMeters)
@@ -169,6 +184,11 @@ namespace LendingSystem.Infrastructure.Modules.Customers.Persistence
                 radParam.Value = (object)radiusInMeters ?? DBNull.Value;
                 command.Parameters.Add(radParam);
 
+                var collParam = command.CreateParameter();
+                collParam.ParameterName = "@CurrentCollectorId";
+                collParam.Value = (object)currentCollectorId ?? DBNull.Value;
+                command.Parameters.Add(collParam);
+
                 bool wasOpen = connection.State == System.Data.ConnectionState.Open;
                 if (!wasOpen) await connection.OpenAsync(ct);
 
@@ -188,7 +208,8 @@ namespace LendingSystem.Infrastructure.Modules.Customers.Persistence
                                 Longitude: reader.GetDouble(6),
                                 DistanceInMeters: reader.GetDouble(7),
                                 ActiveLoansCount: reader.GetInt32(8),
-                                TotalOutstandingBalance: reader.GetDecimal(9)
+                                TotalOutstandingBalance: reader.GetDecimal(9),
+                                IsReservedByMe: reader.GetBoolean(10)
                             ));
                         }
                     }
@@ -202,6 +223,22 @@ namespace LendingSystem.Infrastructure.Modules.Customers.Persistence
             var totalCount = items.Count;
             var pagedItems = items.Skip((page - 1) * pageSize).Take(pageSize).ToList();
             return (pagedItems, totalCount);
+        }
+
+        public async Task<CustomerReservation?> GetActiveReservationAsync(Guid tenantId, Guid customerId, CancellationToken ct)
+        {
+            return await _context.CustomerReservations
+                .FirstOrDefaultAsync(r => r.TenantId == tenantId && r.CustomerId == customerId && r.ExpiresAt > DateTime.UtcNow, ct);
+        }
+
+        public async Task AddReservationAsync(CustomerReservation reservation, CancellationToken ct)
+        {
+            await _context.CustomerReservations.AddAsync(reservation, ct);
+        }
+
+        public void DeleteReservation(CustomerReservation reservation)
+        {
+            _context.CustomerReservations.Remove(reservation);
         }
     }
 }

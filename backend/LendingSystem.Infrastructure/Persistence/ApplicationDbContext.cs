@@ -26,6 +26,7 @@ namespace LendingSystem.Infrastructure.Persistence
         private Guid? CurrentTenantId => _tenantProvider.GetTenantId();
 
         public DbSet<Customer> Customers => Set<Customer>();
+        public DbSet<CustomerReservation> CustomerReservations => Set<CustomerReservation>();
         public DbSet<Loan> Loans => Set<Loan>();
         public DbSet<Installment> Installments => Set<Installment>();
         public DbSet<Payment> Payments => Set<Payment>();
@@ -78,6 +79,7 @@ namespace LendingSystem.Infrastructure.Persistence
             // Multitenancy + Soft Delete Global Query Filters
             modelBuilder.Entity<User>().HasQueryFilter(e => (CurrentTenantId == null || e.TenantId == CurrentTenantId) && !e.IsDeleted);
             modelBuilder.Entity<Customer>().HasQueryFilter(e => (CurrentTenantId == null || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+            modelBuilder.Entity<CustomerReservation>().HasQueryFilter(e => CurrentTenantId == null || e.TenantId == CurrentTenantId);
             modelBuilder.Entity<Loan>().HasQueryFilter(e => (CurrentTenantId == null || e.TenantId == CurrentTenantId) && !e.IsDeleted);
             modelBuilder.Entity<Payment>().HasQueryFilter(e => (CurrentTenantId == null || e.TenantId == CurrentTenantId) && !e.IsDeleted);
             modelBuilder.Entity<Collector>().HasQueryFilter(e => (CurrentTenantId == null || e.TenantId == CurrentTenantId) && !e.IsDeleted);

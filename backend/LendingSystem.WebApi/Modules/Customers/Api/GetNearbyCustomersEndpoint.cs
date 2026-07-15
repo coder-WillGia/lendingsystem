@@ -47,6 +47,14 @@ namespace LendingSystem.WebApi.Modules.Customers.Api
                     statusCode: StatusCodes.Status403Forbidden);
             }
 
+            // Extract collector_id if present in claims
+            var collectorClaim = claimsPrincipal.FindFirst("collector_id")?.Value;
+            Guid? collectorId = null;
+            if (!string.IsNullOrEmpty(collectorClaim) && Guid.TryParse(collectorClaim, out var parsedId))
+            {
+                collectorId = parsedId;
+            }
+
             // 2. Validar coordenadas requeridas
             if (!latitude.HasValue || !longitude.HasValue)
             {
@@ -60,6 +68,7 @@ namespace LendingSystem.WebApi.Modules.Customers.Api
             // 3. Enviar consulta a MediatR
             var query = new GetNearbyCustomersQuery(
                 TenantId: tenantId,
+                CurrentCollectorId: collectorId,
                 Latitude: latitude.Value,
                 Longitude: longitude.Value,
                 RadiusInMeters: radiusInMeters,

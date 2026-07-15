@@ -24,6 +24,7 @@ namespace LendingSystem.Core.Modules.Customers.Application.UseCases.GetNearbyCus
 
             var (details, totalCount) = await _customerRepository.GetNearbyCustomersWithActiveLoansAsync(
                 request.TenantId,
+                request.CurrentCollectorId,
                 request.Latitude,
                 request.Longitude,
                 request.RadiusInMeters,
@@ -42,7 +43,8 @@ namespace LendingSystem.Core.Modules.Customers.Application.UseCases.GetNearbyCus
                 d.Longitude,
                 d.DistanceInMeters,
                 d.ActiveLoansCount,
-                d.TotalOutstandingBalance
+                d.TotalOutstandingBalance,
+                d.IsReservedByMe
             )).ToList();
 
             return PagedResult<NearbyCustomerDto>.Create(dtos, totalCount, page, pageSize);
